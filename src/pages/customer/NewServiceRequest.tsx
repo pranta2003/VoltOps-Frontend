@@ -129,8 +129,16 @@ export function NewServiceRequest() {
       setErrorMessage("Please enter a descriptive problem title.");
       return;
     }
+    if (problemTitle.trim().length < 3) {
+      setErrorMessage("Problem summary must be at least 3 characters.");
+      return;
+    }
     if (!problemDescription.trim()) {
       setErrorMessage("Please describe the facility problem symptoms and location.");
+      return;
+    }
+    if (problemDescription.trim().length < 5) {
+      setErrorMessage("Problem description must be at least 5 characters.");
       return;
     }
 
@@ -138,6 +146,7 @@ export function NewServiceRequest() {
     setErrorMessage(null);
 
     try {
+      const facilityAddress = user?.company?.trim() || "Plot 14-18, Sector 3, Savar DEPZ, Dhaka";
       const res = await customerService.createRequest(
         {
           category: selectedCategory,
@@ -145,6 +154,7 @@ export function NewServiceRequest() {
           problemTitle: problemTitle.trim(),
           problemDescription: problemDescription.trim(),
           priority,
+          facilityAddress,
           preferredDateTime: `${preferredDate} ${preferredTime}`,
           coveragePlan: activePlan,
           isAdditionalPaidQuotation: requestAsQuotation,
@@ -152,7 +162,7 @@ export function NewServiceRequest() {
         {
           id: user?.id,
           name: user?.name,
-          address: user?.company || "Apex Spinning & Weaving Mills, Savar",
+          address: facilityAddress,
           coveragePlan: activePlan,
         }
       );
