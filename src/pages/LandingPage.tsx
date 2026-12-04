@@ -2197,23 +2197,23 @@ export function LandingPage() {
           </div>
 
           {/* Planned Payment Brands & Ecosystem Strip */}
-          <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col lg:flex-row items-center justify-between gap-5">
-            <div className="space-y-1 text-center lg:text-left">
-              <div className="flex items-center justify-center lg:justify-start gap-2">
-                <span className="text-xs font-bold text-slate-200">
+          <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col lg:flex-row items-center justify-between gap-5">
+            <div className="space-y-1.5 text-center lg:text-left">
+              <div className="flex items-center justify-center lg:justify-start gap-2.5">
+                <span className="text-base font-semibold text-slate-100">
                   Payment Ecosystem
                 </span>
-                <span className="text-[9px] uppercase tracking-wider font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                <span className="text-[10px] uppercase tracking-wider font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
                   Planned Gateway Methods
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 max-w-md">
+              <p className="text-sm text-slate-300/90 max-w-md leading-relaxed">
                 Multi-gateway architecture designed for corporate cards, local MFS settlements, and automated recurring subscriptions.
               </p>
             </div>
 
-            {/* Horizontal Brand Strip: 6 Recognizable Brands with Consistent Proportions */}
-            <div className="flex items-center gap-3 sm:gap-4 flex-wrap justify-center py-1">
+            {/* Horizontal Brand Strip: 6 Recognizable Brands on Single Row on Desktop */}
+            <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap lg:flex-nowrap justify-center lg:justify-end py-1 shrink-0">
               {[
                 { name: "Stripe", src: "/images/payment-methods/stripe.svg", alt: "Stripe Secure Payments" },
                 { name: "SSLCommerz", src: "/images/payment-methods/sslcommerz.svg", alt: "SSLCommerz Gateway" },
@@ -2224,13 +2224,13 @@ export function LandingPage() {
               ].map((brand) => (
                 <div
                   key={brand.name}
-                  className="h-11 sm:h-12 px-3 py-1.5 rounded-xl bg-white/95 dark:bg-white/10 border border-slate-200/80 dark:border-white/15 shadow-sm flex items-center justify-center transition-transform hover:scale-105"
+                  className="h-9 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-white/10 border border-slate-200/80 dark:border-white/15 shadow-sm flex items-center justify-center transition-transform hover:scale-105 shrink-0"
                   title={brand.alt}
                 >
                   <img
                     src={brand.src}
                     alt={brand.alt}
-                    className="h-7 sm:h-8 w-auto max-w-[125px] object-contain"
+                    className="h-5 w-auto max-w-[84px] object-contain"
                     loading="lazy"
                   />
                 </div>
