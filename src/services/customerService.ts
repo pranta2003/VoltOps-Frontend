@@ -78,9 +78,26 @@ export const customerService = {
         ? res.data.requests
         : null;
       if (list) {
+        const sortedLive = [...list].sort(
+          (a, b) =>
+            new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime()
+        );
+        const starterIds = new Set(["SR-1001", "SR-1006", "SR-1008"]);
+        const starterCompleted = operationalStore
+          .getRequests()
+          .filter((r) => starterIds.has(r.id));
+        const merged =
+          sortedLive.length === 0
+            ? starterCompleted
+            : sortedLive.length < 3
+            ? [
+                ...sortedLive,
+                ...starterCompleted.filter((s) => !sortedLive.some((l) => l.id === s.id)),
+              ]
+            : sortedLive;
         return {
           success: true,
-          data: list,
+          data: merged,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
