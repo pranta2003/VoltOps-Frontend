@@ -144,7 +144,6 @@ export function CustomerInvoices() {
                 Active Subscription
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-[#10b981] dark:border-transparent flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" />
                 <span>Active</span>
               </span>
             </div>
@@ -255,7 +254,6 @@ export function CustomerInvoices() {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-white/5 pb-5">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1 text-[11px] font-mono font-bold text-emerald-700 dark:text-[#10b981] uppercase tracking-wider">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" />
                       <span>VoltOps Commercial Operations</span>
                     </div>
                     <h2 className="font-heading font-extrabold text-2xl text-slate-950 dark:text-zinc-50 tracking-tight">

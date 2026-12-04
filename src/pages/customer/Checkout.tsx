@@ -147,7 +147,6 @@ export function Checkout() {
 
             <div className="flex items-center gap-2">
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span>Plan Selection Verified</span>
               </span>
             </div>
@@ -537,7 +536,6 @@ export function Checkout() {
                   <div className="p-4 rounded-2xl border-2 border-emerald-500/60 bg-emerald-500/10 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 uppercase tracking-wider">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                         <span>Demo Checkout</span>
                       </span>
                       <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded-full">
