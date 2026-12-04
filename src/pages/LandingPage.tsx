@@ -867,7 +867,7 @@ export function LandingPage() {
       {/* ══════════════════════════════════════════════════════════════════ */}
       <header
         data-section-tone={isDark ? "dark" : "light"}
-        className="relative overflow-hidden bg-gradient-to-b from-white via-[#f4f7fb] to-[#e8edf3] dark:bg-zinc-950 dark:bg-none text-slate-900 dark:text-white border-b border-slate-300/80 dark:border-white/10 dark:pt-20 dark:sm:pt-22 dark:lg:pt-24 dark:pb-20 dark:lg:pb-24 dark:text-center transition-colors"
+        className="relative overflow-hidden bg-gradient-to-b from-white via-[#f4f7fb] to-[#e8edf3] dark:bg-zinc-950 dark:bg-none text-slate-900 dark:text-white border-b border-slate-300/80 dark:border-white/10 dark:pt-14 dark:sm:pt-16 dark:lg:pt-20 dark:pb-20 dark:lg:pb-24 dark:text-center transition-colors"
       >
         {/* Light Mode Architectural Backdrop: Engineering Grid & Ambient Soft Radial Glows */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 block dark:hidden">
@@ -912,22 +912,11 @@ export function LandingPage() {
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
-          className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 sm:pt-32 pb-16 lg:pb-20 block dark:hidden"
+          className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-16 lg:pb-20 block dark:hidden"
         >
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center text-left">
             {/* Left Column (lg:col-span-6, left-aligned) */}
             <div className="lg:col-span-6 space-y-6">
-              {/* Animated Eyebrow Pill */}
-              <motion.div
-                variants={heroItemVariants}
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 shadow-xs transition-colors"
-              >
-                <ShieldCheckIcon size={14} className="text-emerald-600 shrink-0" />
-                <span className="text-xs font-semibold tracking-wide">
-                  20–40m Physical Arrival SLA
-                </span>
-              </motion.div>
-
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
@@ -987,24 +976,13 @@ export function LandingPage() {
           </div>
         </motion.div>
 
-        {/* ── DARK MODE: FULL-BLEED CENTERED CINEMATIC HERO (100% UNTOUCHED) ── */}
+        {/* ── DARK MODE: FULL-BLEED CENTERED CINEMATIC HERO ── */}
         <motion.div
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
           className="relative z-10 max-w-6xl mx-auto px-5 hidden dark:block"
         >
-          {/* Animated Eyebrow Pill */}
-          <motion.div
-            variants={heroItemVariants}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 backdrop-blur-md mb-6 shadow-sm shadow-emerald-500/10"
-          >
-            <ShieldCheckIcon size={14} className="text-emerald-400 shrink-0" />
-            <span className="text-xs font-semibold tracking-wide text-emerald-300">
-              7 Commercial Trades · 20–40m Physical Arrival SLA
-            </span>
-          </motion.div>
-
           {/* Editorial Headline */}
           <motion.h1
             variants={heroItemVariants}
