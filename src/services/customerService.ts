@@ -70,10 +70,17 @@ export const customerService = {
   async getRequests(customerId?: string): Promise<CustomerApiResponse<ServiceRequest[]>> {
     try {
       const res = await api.get("/requests");
-      if (res.data?.success && Array.isArray(res.data.data)) {
+      const list = Array.isArray(res.data)
+        ? res.data
+        : Array.isArray(res.data?.data)
+        ? res.data.data
+        : Array.isArray(res.data?.requests)
+        ? res.data.requests
+        : null;
+      if (list) {
         return {
           success: true,
-          data: res.data.data,
+          data: list,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -118,16 +125,42 @@ export const customerService = {
 
     try {
       const res = await api.post("/requests", dto);
-      if (res.data?.success && res.data.data) {
+      const created =
+        res.data?.data ??
+        res.data?.request ??
+        (res.data &&
+        typeof res.data === "object" &&
+        !Array.isArray(res.data) &&
+        res.data.success !== false &&
+        (res.data.id || res.data._id || res.data.problemTitle)
+          ? res.data
+          : null);
+
+      if (created && typeof created === "object") {
         return {
           success: true,
-          data: res.data.data,
+          data: created as ServiceRequest,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
       }
-    } catch {
-      // Fall through to local operational store
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const isNetworkOrUnmounted =
+        !err?.response ||
+        err?.code === "ERR_NETWORK" ||
+        (status === 404 &&
+          (err?.response?.data?.message === "Route not found" ||
+            String(err?.response?.data?.message || "").toLowerCase().includes("cannot post")));
+      if (!isNetworkOrUnmounted) {
+        const msg =
+          err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          err?.message ||
+          "Failed to submit service request.";
+        throw new CustomerApiError(msg, { status, code: err?.response?.data?.code });
+      }
+      // Network offline or unmounted route: fall through to local operational store
     }
 
     const currentRequests = operationalStore.getRequests();
