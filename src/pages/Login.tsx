@@ -5,7 +5,7 @@ import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { getCoveragePlanPricing, CoveragePlanId } from "../config/coveragePricing";
 
 export function Login() {
-  const { login, loginWithGoogle, enterPreviewRole } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -26,11 +26,6 @@ export function Login() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
-  const showDemoPreview =
-    import.meta.env.DEV ||
-    !import.meta.env.VITE_API_BASE_URL ||
-    !import.meta.env.VITE_API_URL ||
-    import.meta.env.VITE_DEMO_MODE !== "false";
 
   function continueAfterAuth(role: "ADMIN" | "DISPATCHER" | "TECHNICIAN" | "CUSTOMER") {
     const pendingPlan = selectedPlanId || sessionStorage.getItem("voltops_pending_plan");
@@ -38,13 +33,6 @@ export function Login() {
       navigate(`/checkout?plan=${pendingPlan}`);
     } else {
       navigate("/");
-    }
-  }
-
-  function handleSelectPreview(role: "ADMIN" | "DISPATCHER" | "TECHNICIAN" | "CUSTOMER") {
-    if (enterPreviewRole) {
-      enterPreviewRole(role);
-      continueAfterAuth(role);
     }
   }
 
@@ -216,62 +204,6 @@ export function Login() {
             </Link>
           </p>
         </div>
-
-        {/* Role Preview (Enabled in Dev, Local Preview, and Vercel Deployments) */}
-        {showDemoPreview && (
-          <div
-            className="mt-5 border rounded-2xl p-4 shadow-[var(--shadow-sm)]"
-            style={{
-              background: "var(--bg-surface)",
-              borderColor: "var(--border)",
-            }}
-          >
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Developer Preview
-              </span>
-              <span className="text-[11px] text-[var(--text-muted)]">Demo roles</span>
-            </div>
-            <p className="text-[11px] text-[var(--text-muted)] leading-relaxed mb-3">
-              Explore role-guarded operational portals directly without requiring a live backend session.
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                type="button"
-                onClick={() => handleSelectPreview("ADMIN")}
-                className="px-2 py-1.5 text-xs font-semibold rounded-xl border transition-all text-purple-400 bg-purple-500/10 border-purple-500/20 hover:bg-purple-500/20 active:scale-[0.98] text-center truncate"
-                title="Preview as Admin (/admin)"
-              >
-                Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectPreview("DISPATCHER")}
-                className="px-2 py-1.5 text-xs font-semibold rounded-xl border transition-all text-blue-400 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20 active:scale-[0.98] text-center truncate"
-                title="Preview as Dispatcher (/dispatcher)"
-              >
-                Dispatcher
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectPreview("TECHNICIAN")}
-                className="px-2 py-1.5 text-xs font-semibold rounded-xl border transition-all text-emerald-400 bg-emerald-500/10 border-emerald-500/20 hover:bg-emerald-500/20 active:scale-[0.98] text-center truncate"
-                title="Preview as Field Technician (/technician)"
-              >
-                Technician
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectPreview("CUSTOMER")}
-                className="px-2 py-1.5 text-xs font-bold rounded-xl border transition-all text-cyan-400 bg-cyan-500/10 border-cyan-500/20 hover:bg-cyan-500/20 active:scale-[0.98] text-center truncate"
-                title="Preview as Facility Customer (/customer)"
-              >
-                Customer
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
