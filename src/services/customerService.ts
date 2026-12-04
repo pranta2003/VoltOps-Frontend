@@ -5,8 +5,9 @@
 // billing retrieval, and payment gateway integration boundaries.
 //
 // INTEGRATION CONTRACTS (Future Backend):
-// - GET   /api/customer/requests                -> Breakdown requests for customer
-// - POST  /api/customer/requests                -> Submit breakdown request
+// - GET   /api/requests                         -> Breakdown requests for customer
+// - POST  /api/requests                         -> Submit breakdown request
+// - GET   /api/customers/assets                 -> Commercial facility assets
 // - GET   /api/customer/invoices                -> Itemized billing statements
 // - POST  /api/customer/invoices/:id/initiate-payment -> Create gateway payment intent
 // - POST  /api/webhooks/payment                 -> Backend gateway webhook confirming PAID
@@ -68,7 +69,7 @@ export const customerService = {
    */
   async getRequests(customerId?: string): Promise<CustomerApiResponse<ServiceRequest[]>> {
     try {
-      const res = await api.get("/customer/requests");
+      const res = await api.get("/requests");
       if (res.data?.success && Array.isArray(res.data.data)) {
         return {
           success: true,
@@ -116,7 +117,7 @@ export const customerService = {
     }
 
     try {
-      const res = await api.post("/customer/requests", dto);
+      const res = await api.post("/requests", dto);
       if (res.data?.success && res.data.data) {
         return {
           success: true,
@@ -211,7 +212,7 @@ export const customerService = {
    */
   async getAssets(_customerId?: string): Promise<CustomerApiResponse<CustomerAsset[]>> {
     try {
-      const res = await api.get("/customer/assets");
+      const res = await api.get("/customers/assets");
       if (res.data?.success && Array.isArray(res.data.data)) {
         return {
           success: true,
