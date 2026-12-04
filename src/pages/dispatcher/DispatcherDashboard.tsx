@@ -59,7 +59,7 @@ export const DispatcherDashboard: FC = () => {
       const [metricsRes, ordersRes, requestsRes, eventsRes] = await Promise.all([
         dispatcherService.getMetrics(),
         dispatcherService.getWorkOrders(),
-        dispatcherService.getServiceRequests({ priority: "URGENT", status: "NEW" }),
+        dispatcherService.getServiceRequests(),
         dispatcherService.getDispatchEvents(),
       ]);
 
@@ -71,7 +71,15 @@ export const DispatcherDashboard: FC = () => {
       setPendingReviews(
         ordersRes.data.filter((w) => w.status === "WORK_COMPLETED_AWAITING_CONFIRMATION")
       );
-      setUrgentRequests(requestsRes.data.slice(0, 3));
+      const priorityRank: Record<string, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+      const incomingRequests = requestsRes.data
+        .filter((r) => r.status !== "CONVERTED" && r.status !== "CANCELLED")
+        .sort((a, b) => {
+          const pDiff = (priorityRank[a.priority] ?? 9) - (priorityRank[b.priority] ?? 9);
+          if (pDiff !== 0) return pDiff;
+          return new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime();
+        });
+      setUrgentRequests(incomingRequests.slice(0, 6));
       setRecentEvents(eventsRes.data.slice(0, 4));
       setErrorMessage(null);
       setIsStale(false);
@@ -358,17 +366,31 @@ export const DispatcherDashboard: FC = () => {
             />
           </Link>
 
-          <MetricCard
-            label="SLA Watch (Urgent)"
-            value={isLoading ? "—" : metrics?.urgentSlaWatch ?? 0}
-            icon={ClockIcon}
-            alert={(metrics?.urgentSlaWatch ?? 0) > 0}
-            trend={
-              (metrics?.urgentSlaWatch ?? 0) > 0
-                ? { direction: "down", label: "Countdown Active" }
-                : { direction: "neutral", label: "Compliant" }
-            }
-          />
+          {metrics?.slaComplianceRate != null ? (
+            <MetricCard
+              label="SLA Compliance"
+              value={isLoading ? "—" : `${metrics.slaComplianceRate}%`}
+              icon={ClockIcon}
+              alert={metrics.slaComplianceRate < 90}
+              trend={
+                metrics.slaComplianceRate >= 90
+                  ? { direction: "up", label: "On Target" }
+                  : { direction: "down", label: "Attention" }
+              }
+            />
+          ) : (
+            <MetricCard
+              label="SLA Watch (Urgent)"
+              value={isLoading ? "—" : metrics?.urgentSlaWatch ?? 0}
+              icon={ClockIcon}
+              alert={(metrics?.urgentSlaWatch ?? 0) > 0}
+              trend={
+                (metrics?.urgentSlaWatch ?? 0) > 0
+                  ? { direction: "down", label: "Countdown Active" }
+                  : { direction: "neutral", label: "Compliant" }
+              }
+            />
+          )}
         </div>
 
         {/* ── Pending Completion Reviews Area ────────────────────────────── */}
@@ -509,11 +531,11 @@ export const DispatcherDashboard: FC = () => {
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[#b8287a] animate-ping" />
                 <h3 className="text-xs font-bold text-[#8a1858] dark:text-[#e879b9] uppercase tracking-wide">
-                  Critical breakdown queue
+                  Incoming breakdown queue
                 </h3>
               </div>
               <span className="text-xs text-[#8a1858] dark:text-[#e879b9] font-mono tabular-nums font-bold">
-                {urgentRequests.length} critical breakdown{urgentRequests.length > 1 ? "s" : ""}
+                {urgentRequests.length} incoming request{urgentRequests.length > 1 ? "s" : ""}
               </span>
             </div>
 
