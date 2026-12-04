@@ -133,7 +133,6 @@ export function AdminDashboard() {
           <div className="flex items-center gap-2">
             {isLive && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 Live Telemetry
               </span>
             )}
@@ -183,7 +182,6 @@ export function AdminDashboard() {
               <span className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
                 Platform status
               </span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
             </div>
             <div className="text-base font-bold font-heading text-slate-950 dark:text-zinc-50">
               System Active
@@ -378,7 +376,6 @@ export function AdminDashboard() {
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     Guarded
                   </span>
                 </div>
@@ -391,7 +388,6 @@ export function AdminDashboard() {
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     Active
                   </span>
                 </div>
@@ -404,7 +400,6 @@ export function AdminDashboard() {
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     Enforced
                   </span>
                 </div>

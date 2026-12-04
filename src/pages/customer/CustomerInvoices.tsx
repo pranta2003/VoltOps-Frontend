@@ -14,6 +14,9 @@ import {
   AlertTriangleIcon,
 } from "../../components/Icons";
 
+const formatBDT = (amount: number) =>
+  `৳${amount.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 export function CustomerInvoices() {
   const { user } = useAuth();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -126,14 +129,14 @@ export function CustomerInvoices() {
                 Outstanding Balance
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-transparent">
-                Settlement Due
+                Due
               </span>
             </div>
             <div className="text-2xl font-bold font-heading tabular-nums text-slate-950 dark:text-zinc-100">
-              ${outstandingBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatBDT(outstandingBalance)}
             </div>
             <div className="text-[11px] text-slate-700 dark:text-zinc-400 font-medium">
-              Across {dueInvoicesCount} pending statement{dueInvoicesCount === 1 ? "" : "s"}
+              {dueInvoicesCount} unpaid invoice{dueInvoicesCount === 1 ? "" : "s"}
             </div>
           </div>
 
@@ -144,7 +147,6 @@ export function CustomerInvoices() {
                 Active Subscription
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-[#10b981] dark:border-transparent flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" />
                 <span>Active</span>
               </span>
             </div>
@@ -152,7 +154,7 @@ export function CustomerInvoices() {
               {subscription.planName}
             </div>
             <div className="text-[11px] text-slate-700 dark:text-zinc-400 font-medium">
-              Billing cycle resets {subscription.billingCycleResetDate}
+              Resets {subscription.billingCycleResetDate}
             </div>
           </div>
 
@@ -172,20 +174,20 @@ export function CustomerInvoices() {
               {dueInvoicesCount}
             </div>
             <div className="text-[11px] text-slate-700 dark:text-zinc-400 font-medium">
-              {dueInvoicesCount > 0 ? "Settlement requested prior to due date" : "All statements current"}
+              {dueInvoicesCount > 0 ? "Payment due" : "All paid"}
             </div>
           </div>
         </div>
 
         {isLoading ? (
           <div className="p-12 text-center text-xs text-slate-600 bg-white dark:bg-zinc-900 rounded-xl border border-slate-200/90 dark:border-white/5">
-            Loading commercial invoices and itemized statements…
+            Loading invoices…
           </div>
         ) : invoices.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-600 bg-white dark:bg-zinc-900 rounded-xl border border-slate-200/90 dark:border-white/5 space-y-3">
-            <div className="text-base font-bold text-slate-950 dark:text-zinc-100">No Billing Statements Available</div>
+            <div className="text-base font-bold text-slate-950 dark:text-zinc-100">No Invoices Yet</div>
             <p className="max-w-md mx-auto text-slate-700 dark:text-zinc-400 font-medium">
-              Invoices are automatically generated upon technician completion and verification of on-site work orders.
+              Invoices appear here once work orders are completed and verified.
             </p>
             <Link
               to="/customer"
@@ -200,7 +202,7 @@ export function CustomerInvoices() {
             {/* Left: Invoice Listing (Master) */}
             <div className="lg:col-span-4 space-y-2.5">
               <div className="text-xs font-semibold text-slate-700 dark:text-zinc-400 flex items-center justify-between px-1">
-                <span>Billing Statements</span>
+                <span>Invoices</span>
                 <span className="font-mono tabular-nums text-xs font-bold text-emerald-700 dark:text-[#10b981]">
                   {invoices.length} Total
                 </span>
@@ -230,8 +232,8 @@ export function CustomerInvoices() {
                           {inv.status === "PAID"
                             ? "Paid"
                             : inv.status === "PAYMENT_PENDING"
-                            ? "Gateway Pending"
-                            : "Payment Due"}
+                            ? "Pending"
+                            : "Due"}
                         </span>
                       </div>
                       <div className="mt-1.5 text-xs font-semibold text-slate-950 dark:text-zinc-200 truncate">
@@ -240,7 +242,7 @@ export function CustomerInvoices() {
                       <div className="mt-1 flex items-center justify-between text-[11px] text-slate-600 dark:text-zinc-400">
                         <span className="font-medium">Due {inv.dueDate}</span>
                         <span className="font-mono font-bold text-slate-950 dark:text-zinc-100 tabular-nums">
-                          ${inv.totalAmount.toFixed(2)}
+                          {formatBDT(inv.totalAmount)}
                         </span>
                       </div>
                     </button>
@@ -255,7 +257,6 @@ export function CustomerInvoices() {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-white/5 pb-5">
                   <div>
                     <div className="flex items-center gap-1.5 mb-1 text-[11px] font-mono font-bold text-emerald-700 dark:text-[#10b981] uppercase tracking-wider">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" />
                       <span>VoltOps Commercial Operations</span>
                     </div>
                     <h2 className="font-heading font-extrabold text-2xl text-slate-950 dark:text-zinc-50 tracking-tight">
@@ -277,10 +278,10 @@ export function CustomerInvoices() {
                       )}`}
                     >
                       {selectedInvoice.status === "PAID"
-                        ? "Paid in Full"
+                        ? "Paid"
                         : selectedInvoice.status === "PAYMENT_PENDING"
-                        ? "Gateway Pending"
-                        : "Payment Due"}
+                        ? "Pending"
+                        : "Due"}
                     </span>
 
                     <button
@@ -300,12 +301,12 @@ export function CustomerInvoices() {
                         disabled={isPaying}
                         className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 dark:hover:bg-[#34d399] transition-all shadow-sm disabled:opacity-50"
                       >
-                        {isPaying ? "Connecting Gateway…" : "Initiate Payment"}
+                        {isPaying ? "Processing…" : "Pay Now"}
                       </button>
                     )}
                     {selectedInvoice.status === "PAYMENT_PENDING" && (
                       <span className="text-[11px] text-cyan-800 dark:text-cyan-400 font-semibold italic">
-                        Webhook Pending
+                        Awaiting Confirmation
                       </span>
                     )}
                   </div>
@@ -314,14 +315,14 @@ export function CustomerInvoices() {
                 {paySuccess && (
                   <div className="p-3.5 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-900 dark:bg-cyan-500/10 dark:border-cyan-500/20 dark:text-cyan-300 text-xs font-semibold flex items-center gap-2 animate-fade-in">
                     <CheckCircleIcon size={16} />
-                    <span>Payment initiated (Demo Mode). Gateway webhook confirmation pending.</span>
+                    <span>Payment initiated. Awaiting confirmation.</span>
                   </div>
                 )}
 
                 {/* Metadata Grid (Generous spacing, no awkward truncation) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                   <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-zinc-950/60 border border-slate-300/80 dark:border-white/5">
-                    <span className="text-slate-600 dark:text-zinc-500 text-[10px] uppercase font-bold tracking-wider block">Customer Account</span>
+                    <span className="text-slate-600 dark:text-zinc-500 text-[10px] uppercase font-bold tracking-wider block">Account</span>
                     <span className="font-semibold text-slate-950 dark:text-zinc-200 block mt-1 leading-snug">
                       {selectedInvoice.customerName}
                     </span>
@@ -333,13 +334,13 @@ export function CustomerInvoices() {
                     </span>
                   </div>
                   <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-zinc-950/60 border border-slate-300/80 dark:border-white/5">
-                    <span className="text-slate-600 dark:text-zinc-500 text-[10px] uppercase font-bold tracking-wider block">Payment Due</span>
+                    <span className="text-slate-600 dark:text-zinc-500 text-[10px] uppercase font-bold tracking-wider block">Due Date</span>
                     <span className="font-semibold text-slate-950 dark:text-zinc-200 block mt-1 tabular-nums">
                       {selectedInvoice.dueDate}
                     </span>
                   </div>
                   <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-zinc-950/60 border border-slate-300/80 dark:border-white/5">
-                    <span className="text-slate-600 dark:text-zinc-500 text-[10px] uppercase font-bold tracking-wider block">Coverage Plan</span>
+                    <span className="text-slate-600 dark:text-zinc-500 text-[10px] uppercase font-bold tracking-wider block">Plan</span>
                     <span className="font-semibold text-emerald-700 dark:text-[#10b981] block mt-1">
                       {subscription.planName}
                     </span>
@@ -351,7 +352,7 @@ export function CustomerInvoices() {
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="text-slate-700 dark:text-zinc-400 border-b border-slate-300/80 dark:border-white/5 bg-slate-100 dark:bg-zinc-950/80 text-[11px] font-semibold">
-                        <th className="py-3 px-4">Line Item Description</th>
+                        <th className="py-3 px-4">Description</th>
                         <th className="py-3 px-3 text-center w-20">Qty</th>
                         <th className="py-3 px-3 text-right w-28">Unit Price</th>
                         <th className="py-3 px-4 text-right w-28">Total</th>
@@ -363,10 +364,10 @@ export function CustomerInvoices() {
                           <td className="py-3.5 px-4 font-medium text-slate-950 dark:text-zinc-200">{item.description}</td>
                           <td className="py-3.5 px-3 text-center text-slate-700 dark:text-zinc-400 font-medium tabular-nums">{item.quantity}</td>
                           <td className="py-3.5 px-3 text-right text-slate-700 dark:text-zinc-400 font-medium tabular-nums">
-                            ${item.unitPrice.toFixed(2)}
+                            {formatBDT(item.unitPrice)}
                           </td>
                           <td className="py-3.5 px-4 text-right font-bold text-slate-950 dark:text-zinc-100 tabular-nums">
-                            ${item.totalPrice.toFixed(2)}
+                            {formatBDT(item.totalPrice)}
                           </td>
                         </tr>
                       ))}
@@ -379,26 +380,26 @@ export function CustomerInvoices() {
                   <div className="flex justify-between w-64 text-slate-700 dark:text-zinc-400">
                     <span className="font-medium">Subtotal:</span>
                     <span className="font-mono tabular-nums font-semibold text-slate-950 dark:text-zinc-200">
-                      ${selectedInvoice.subtotal.toFixed(2)}
+                      {formatBDT(selectedInvoice.subtotal)}
                     </span>
                   </div>
                   <div className="flex justify-between w-64 text-slate-700 dark:text-zinc-400">
-                    <span className="font-medium">VAT / Tax ({(selectedInvoice.taxRate * 100).toFixed(0)}%):</span>
+                    <span className="font-medium">VAT ({(selectedInvoice.taxRate * 100).toFixed(0)}%):</span>
                     <span className="font-mono tabular-nums font-semibold text-slate-950 dark:text-zinc-200">
-                      ${selectedInvoice.taxAmount.toFixed(2)}
+                      {formatBDT(selectedInvoice.taxAmount)}
                     </span>
                   </div>
                   <div className="flex justify-between w-64 font-heading font-extrabold text-base text-slate-950 dark:text-zinc-100 border-t border-slate-200 dark:border-white/10 pt-2.5">
-                    <span>Total Amount:</span>
+                    <span>Total:</span>
                     <span className="text-emerald-700 dark:text-[#10b981] font-mono tabular-nums">
-                      ${selectedInvoice.totalAmount.toFixed(2)}
+                      {formatBDT(selectedInvoice.totalAmount)}
                     </span>
                   </div>
                 </div>
 
                 {/* Truthful Preview Disclaimer */}
                 <div className="text-[11px] text-slate-600 dark:text-zinc-500 border-t border-slate-200 dark:border-white/5 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span>UI preview only · No live banking transaction processed</span>
+                  <span>Preview only · No live charge processed</span>
                   {selectedInvoice.paymentNotice && (
                     <span className="italic">{selectedInvoice.paymentNotice}</span>
                   )}

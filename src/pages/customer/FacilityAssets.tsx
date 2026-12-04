@@ -314,7 +314,6 @@ export function FacilityAssets() {
                     : "bg-slate-50 dark:bg-zinc-950 text-slate-700 dark:text-zinc-400 border border-slate-300 dark:border-white/5 hover:text-emerald-800 dark:hover:text-[#10b981] hover:bg-slate-100 hover:border-emerald-400 dark:hover:border-[#10b981]/20"
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" />
                 <span>Operational</span>
                 <span className="font-mono tabular-nums text-[11px] font-semibold opacity-85">({operationalCount})</span>
               </button>

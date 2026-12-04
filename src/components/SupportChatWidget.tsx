@@ -165,7 +165,6 @@ export function SupportChatWidget() {
                     <h3 className="font-heading font-extrabold text-xs text-[var(--text-primary)]">
                       VoltOps Support
                     </h3>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   </div>
                   <p className="text-[10px] text-[var(--text-muted)]">
                     Customer Assistance • Demo Support Offline

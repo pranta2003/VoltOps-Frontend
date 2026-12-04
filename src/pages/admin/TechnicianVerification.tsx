@@ -230,7 +230,6 @@ export function TechnicianVerification() {
           <div className="flex items-center gap-2">
             {isLiveConnected && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 Live API
               </span>
             )}
@@ -486,7 +485,6 @@ export function TechnicianVerification() {
                         <td className="py-3.5 px-4">
                           {t.verificationStatus === "VERIFIED" && (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                               Verified
                             </span>
                           )}

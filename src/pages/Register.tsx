@@ -5,7 +5,7 @@ import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { getCoveragePlanPricing, CoveragePlanId } from "../config/coveragePricing";
 
 export function Register() {
-  const { register, loginWithGoogle, enterPreviewRole } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -29,28 +29,12 @@ export function Register() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
-  // Local Preview demonstration registration state
-  const [demoName, setDemoName] = useState("Karim Rahman");
-  const [demoEmail, setDemoEmail] = useState("karim@pacificepz.com");
-  const [demoCompany, setDemoCompany] = useState("Pacific Fabrics EPZ, Savar");
-
   function continueAfterAuth() {
     const pendingPlan = selectedPlanId || sessionStorage.getItem("voltops_pending_plan");
     if (pendingPlan && pendingPlan !== "custom") {
       navigate(`/checkout?plan=${pendingPlan}`);
     } else {
       navigate("/customer");
-    }
-  }
-
-  function handleDemoRegister() {
-    if (enterPreviewRole) {
-      enterPreviewRole("CUSTOMER", {
-        name: demoName.trim() || "Karim Rahman (Preview)",
-        email: demoEmail.trim() || "karim@pacificepz.com",
-        company: demoCompany.trim() || "Pacific Fabrics EPZ, Savar",
-      });
-      continueAfterAuth();
     }
   }
 
@@ -247,52 +231,6 @@ export function Register() {
               {isSubmitting ? "Creating account..." : "Create Account"}
             </button>
           </form>
-
-          {/* Dedicated Local Preview Demonstration Registration */}
-          <div
-            className="mt-4 pt-4 border-t border-[var(--border)] rounded-xl p-3.5 bg-emerald-500/5 border border-emerald-500/20 space-y-2.5"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Local Preview Registration
-              </span>
-              <span className="text-[11px] text-[var(--text-muted)]">Demo mode</span>
-            </div>
-            <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-              Demonstrate customer registration, session establishment, and automated plan preservation without a running backend.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div>
-                <label className="text-[10px] text-[var(--text-muted)] block mb-0.5">Demo Name</label>
-                <input
-                  type="text"
-                  value={demoName}
-                  onChange={(e) => setDemoName(e.target.value)}
-                  className="w-full border rounded-lg px-2.5 py-1 text-xs"
-                  style={{ background: "var(--bg-surface)", borderColor: "var(--border)", color: "var(--text-primary)" }}
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-[var(--text-muted)] block mb-0.5">Facility / Company</label>
-                <input
-                  type="text"
-                  value={demoCompany}
-                  onChange={(e) => setDemoCompany(e.target.value)}
-                  className="w-full border rounded-lg px-2.5 py-1 text-xs"
-                  style={{ background: "var(--bg-surface)", borderColor: "var(--border)", color: "var(--text-primary)" }}
-                />
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleDemoRegister}
-              className="w-full py-2 px-3 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 border border-emerald-500/40 transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99]"
-            >
-              <span>Demonstrate Registration as Customer</span>
-              {selectedPlanId && <span className="opacity-90">→ Continue to Checkout</span>}
-            </button>
-          </div>
 
           <p className="text-center text-xs text-[var(--text-muted)] pt-2 border-t border-[var(--border)]">
             Already have an account?{" "}
