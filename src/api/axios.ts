@@ -1,7 +1,11 @@
 import axios from "axios";
 
+const rawApiUrl = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+).replace(/\/+$/, "");
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL: rawApiUrl.endsWith("/api") ? rawApiUrl : `${rawApiUrl}/api`,
 });
 
 // This runs before EVERY request this instance makes. Instead of manually
