@@ -179,7 +179,6 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
             className="shrink-0 bg-emerald-50 dark:bg-emerald-500/10 border-b border-emerald-200 dark:border-emerald-500/20 px-3.5 py-1.5 flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-400 font-medium select-none z-20"
           >
             <div className="flex items-center gap-2 truncate">
-              <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse shrink-0" />
               <span className="font-bold tracking-tight text-xs uppercase text-emerald-800 dark:text-emerald-400">
                 LOCAL PREVIEW · {role}
               </span>
