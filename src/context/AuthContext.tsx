@@ -6,8 +6,8 @@ import { authService, formatFirebaseErrorMessage } from "../services/authService
 interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean; // true while checking saved login or Firebase session
-  login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
+  register: (name: string, email: string, password: string) => Promise<AuthUser>;
   loginWithGoogle: () => Promise<AuthUser>;
   logout: () => Promise<void>;
   isPreview?: boolean;
@@ -193,18 +193,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setIsLoading(false));
   }, []);
 
-  async function login(email: string, password: string) {
+  async function login(email: string, password: string): Promise<AuthUser> {
     const res = await api.post<LoginResponse>("/auth/login", { email, password });
+    setIsPreview(false);
+    sessionStorage.removeItem("voltops_preview_role");
+    sessionStorage.removeItem("voltops_preview_user");
     localStorage.setItem("voltops_token", res.data.token);
     localStorage.setItem("voltops_user", JSON.stringify(res.data.user));
     setUser(res.data.user);
+    return res.data.user;
   }
 
-  async function register(name: string, email: string, password: string) {
+  async function register(name: string, email: string, password: string): Promise<AuthUser> {
     const res = await api.post<LoginResponse>("/auth/register", { name, email, password });
+    setIsPreview(false);
+    sessionStorage.removeItem("voltops_preview_role");
+    sessionStorage.removeItem("voltops_preview_user");
     localStorage.setItem("voltops_token", res.data.token);
     localStorage.setItem("voltops_user", JSON.stringify(res.data.user));
     setUser(res.data.user);
+    return res.data.user;
   }
 
   async function loginWithGoogle(): Promise<AuthUser> {
@@ -212,6 +220,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { voltOpsUser, voltOpsToken } = await authService.signInWithGoogle();
 
       // Store application token and user
+      setIsPreview(false);
+      sessionStorage.removeItem("voltops_preview_role");
+      sessionStorage.removeItem("voltops_preview_user");
       localStorage.setItem("voltops_token", voltOpsToken);
       localStorage.setItem("voltops_user", JSON.stringify(voltOpsUser));
       setUser(voltOpsUser);
@@ -226,12 +237,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function logout() {
     setIsPreview(false);
     sessionStorage.removeItem("voltops_preview_role");
+    sessionStorage.removeItem("voltops_preview_user");
     localStorage.removeItem("voltops_token");
     localStorage.removeItem("voltops_user");
+    delete api.defaults.headers.common["Authorization"];
     setUser(null);
 
     // Also sign out of Firebase identity if active
-    await authService.signOut();
+    try {
+      await authService.signOut();
+    } catch {
+      // Ignore Firebase sign-out errors so local session logout always succeeds
+    }
   }
 
   return (

@@ -80,8 +80,8 @@ export function Login() {
     setIsSubmitting(true);
 
     try {
-      await login(trimmedEmail, password);
-      continueAfterAuth("CUSTOMER");
+      const loggedInUser = await login(trimmedEmail, password);
+      continueAfterAuth(loggedInUser.role);
     } catch (err: any) {
       setPassword("");
 
