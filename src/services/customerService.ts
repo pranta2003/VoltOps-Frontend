@@ -133,16 +133,46 @@ export const customerService = {
     if (!dto.problemTitle?.trim()) {
       throw new CustomerApiError("Problem title is required.", { code: "VALIDATION_ERROR" });
     }
+    if (dto.problemTitle.trim().length < 3) {
+      throw new CustomerApiError("Problem summary must be at least 3 characters.", { code: "VALIDATION_ERROR" });
+    }
     if (!dto.problemDescription?.trim()) {
       throw new CustomerApiError("Problem description is required.", { code: "VALIDATION_ERROR" });
+    }
+    if (dto.problemDescription.trim().length < 5) {
+      throw new CustomerApiError("Problem description must be at least 5 characters.", { code: "VALIDATION_ERROR" });
     }
     if (!dto.assetName?.trim()) {
       throw new CustomerApiError("Asset selection is required.", { code: "VALIDATION_ERROR" });
     }
 
+    const resolvedFacilityAddress =
+      dto.facilityAddress?.trim() ||
+      customer?.address?.trim() ||
+      "Plot 14-18, Sector 3, Savar DEPZ, Dhaka";
+
+    const apiPayload: Record<string, any> = {
+      category: dto.category,
+      problemTitle: dto.problemTitle.trim(),
+      problemDescription: dto.problemDescription.trim(),
+      priority: dto.priority,
+      facilityAddress: resolvedFacilityAddress,
+      assetName: dto.assetName.trim(),
+    };
+    if (dto.contactPhone?.trim() && dto.contactPhone.trim().length >= 5) {
+      apiPayload.contactPhone = dto.contactPhone.trim();
+    } else if (customer?.phone?.trim() && customer.phone.trim().length >= 5) {
+      apiPayload.contactPhone = customer.phone.trim();
+    }
+    const rawAssetId = (dto as any).assetId;
+    if (typeof rawAssetId === "string" && /^c[a-z0-9]{20,}$/i.test(rawAssetId.trim())) {
+      apiPayload.assetId = rawAssetId.trim();
+    }
+
     try {
-      const res = await api.post("/requests", dto);
+      const res = await api.post("/requests", apiPayload);
       const created =
+        res.data?.serviceRequest ??
         res.data?.data ??
         res.data?.request ??
         (res.data &&
@@ -170,12 +200,34 @@ export const customerService = {
           (err?.response?.data?.message === "Route not found" ||
             String(err?.response?.data?.message || "").toLowerCase().includes("cannot post")));
       if (!isNetworkOrUnmounted) {
-        const msg =
-          err?.response?.data?.message ||
-          err?.response?.data?.error ||
+        const resData = err?.response?.data;
+        const baseMsg =
+          resData?.message ||
+          resData?.error ||
           err?.message ||
           "Failed to submit service request.";
-        throw new CustomerApiError(msg, { status, code: err?.response?.data?.code });
+
+        // Extract field-level validation details (Zod issues / details / errors)
+        const rawDetails = resData?.details || resData?.issues || resData?.errors;
+        let detailText = "";
+        if (Array.isArray(rawDetails) && rawDetails.length > 0) {
+          detailText = rawDetails
+            .map((d: any) => {
+              const path = Array.isArray(d.path) ? d.path.join(".") : d.path || d.field || "";
+              const m = d.message || d.msg || String(d);
+              return path ? `${path}: ${m}` : m;
+            })
+            .join("; ");
+        } else if (resData?.fieldErrors && typeof resData.fieldErrors === "object") {
+          detailText = Object.entries(resData.fieldErrors)
+            .map(([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join(", ") : msgs}`)
+            .join("; ");
+        } else if (typeof rawDetails === "string" && rawDetails.trim()) {
+          detailText = rawDetails.trim();
+        }
+
+        const fullMsg = detailText ? `${baseMsg} — ${detailText}` : baseMsg;
+        throw new CustomerApiError(fullMsg, { status, code: resData?.code });
       }
       // Network offline or unmounted route: fall through to local operational store
     }
