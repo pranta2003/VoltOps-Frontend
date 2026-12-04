@@ -2246,13 +2246,13 @@ export function LandingPage() {
               ].map((brand) => (
                 <div
                   key={brand.name}
-                  className="h-8 sm:h-9 px-2.5 py-1 rounded-xl bg-white/95 dark:bg-white/[0.08] border border-white/20 shadow-sm flex items-center justify-center transition-transform hover:scale-105"
+                  className="h-11 sm:h-12 px-3 py-1.5 rounded-xl bg-white/95 dark:bg-white/10 border border-slate-200/80 dark:border-white/15 shadow-sm flex items-center justify-center transition-transform hover:scale-105"
                   title={brand.alt}
                 >
                   <img
                     src={brand.src}
                     alt={brand.alt}
-                    className="h-5 sm:h-5.5 w-auto max-w-[85px] object-contain"
+                    className="h-7 sm:h-8 w-auto max-w-[125px] object-contain"
                     loading="lazy"
                   />
                 </div>
