@@ -172,6 +172,19 @@ function handleDispatcherHttpError(
   });
 }
 
+/**
+ * Unwrap array payloads from direct arrays, `{ success, data }`, or paginated `{ data, meta }` responses.
+ */
+function unwrapArrayResponse<T>(payload: any): T[] | null {
+  if (Array.isArray(payload)) return payload;
+  if (payload && typeof payload === "object") {
+    if (payload.success === false) return null;
+    if (Array.isArray(payload.data)) return payload.data;
+    if (Array.isArray(payload.data?.data)) return payload.data.data;
+  }
+  return null;
+}
+
 export const dispatcherService = {
   /**
    * Probe backend connectivity to provide truthful UI state indicator
@@ -253,10 +266,11 @@ export const dispatcherService = {
   async getServiceRequests(params?: ServiceRequestFilterParams): Promise<DispatcherApiResponse<ServiceRequest[]>> {
     try {
       const res = await api.get("/dispatcher/requests", { params });
-      if (res.data?.success && Array.isArray(res.data.data)) {
+      const items = unwrapArrayResponse<ServiceRequest>(res.data);
+      if (items !== null) {
         return {
           success: true,
-          data: res.data.data,
+          data: items,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -409,10 +423,11 @@ export const dispatcherService = {
   async getWorkOrders(params?: WorkOrderFilterParams): Promise<DispatcherApiResponse<WorkOrder[]>> {
     try {
       const res = await api.get("/dispatcher/work-orders", { params });
-      if (res.data?.success && Array.isArray(res.data.data)) {
+      const items = unwrapArrayResponse<WorkOrder>(res.data);
+      if (items !== null) {
         return {
           success: true,
-          data: res.data.data,
+          data: items,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -470,10 +485,11 @@ export const dispatcherService = {
   async getTechnicians(category?: ServiceCategory, branch?: string): Promise<DispatcherApiResponse<TechnicianProfile[]>> {
     try {
       const res = await api.get("/dispatcher/technicians", { params: { category, branch } });
-      if (res.data?.success && Array.isArray(res.data.data)) {
+      const items = unwrapArrayResponse<TechnicianProfile>(res.data);
+      if (items !== null) {
         return {
           success: true,
-          data: res.data.data,
+          data: items,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -520,10 +536,11 @@ export const dispatcherService = {
   async getMatchingTechnicians(workOrderId: string): Promise<DispatcherApiResponse<TechnicianRecommendation[]>> {
     try {
       const res = await api.get(`/dispatcher/work-orders/${workOrderId}/matching`);
-      if (res.data?.success && Array.isArray(res.data.data)) {
+      const items = unwrapArrayResponse<TechnicianRecommendation>(res.data);
+      if (items !== null) {
         return {
           success: true,
-          data: res.data.data,
+          data: items,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -889,10 +906,11 @@ export const dispatcherService = {
   async getDispatchEvents(): Promise<DispatcherApiResponse<DispatchEventLog[]>> {
     try {
       const res = await api.get("/dispatcher/events");
-      if (res.data?.success && Array.isArray(res.data.data)) {
+      const items = unwrapArrayResponse<DispatchEventLog>(res.data);
+      if (items !== null) {
         return {
           success: true,
-          data: res.data.data,
+          data: items,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };

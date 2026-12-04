@@ -1,5 +1,5 @@
 import { ReactNode, useState, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ThemeToggle } from "./ThemeToggle";
 import { NotificationCenter } from "./NotificationCenter";
@@ -27,7 +27,13 @@ interface LayoutProps {
 export function Layout({ children, title, subtitle, action }: LayoutProps) {
   const { user, logout, isPreview, exitPreview } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  async function handleSignOut() {
+    await logout();
+    navigate("/login", { replace: true });
+  }
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -153,7 +159,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
               </div>
             </div>
             <button
-              onClick={logout}
+              onClick={handleSignOut}
               type="button"
               className="text-[11px] text-slate-400 hover:text-white transition-colors px-2 py-1 rounded-md hover:bg-white/10 shrink-0"
               title="Sign out"
@@ -281,7 +287,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
                 <span className="text-xs text-slate-400 truncate">{user?.name}</span>
                 <button
                   type="button"
-                  onClick={logout}
+                  onClick={handleSignOut}
                   className="text-xs text-[#10b981] font-semibold hover:underline"
                 >
                   Sign out
