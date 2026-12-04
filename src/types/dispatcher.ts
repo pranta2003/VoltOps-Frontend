@@ -70,6 +70,7 @@ export interface DispatcherMetrics {
   activeWorkOrders: number;
   techniciansOnDuty: number;
   urgentSlaWatch: number;
+  slaComplianceRate?: number;
   totalCompletedToday: number;
   tradeCoverage: {
     category: ServiceCategory;

@@ -275,15 +275,21 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ---
 
-### 4.3 1-Click Demonstration Accounts
-When navigating to `/login`, you can immediately explore any of the 4 role-based portals using the built-in **Demo Preview buttons** (or by logging in with the default seeded password `password123`):
+### 4.3 Demo Accounts & Test Payment Credentials
+When navigating to `/login`, you can immediately explore any of the 4 role-based portals using the built-in **Demo Preview buttons** or by signing in with the seeded credentials below:
 
-| Role | Demo Credentials | Immediate Access Scope |
-|---|---|---|
-| **Admin** | `admin@voltops.test` | User directory, credential audits, recruiter CV parser |
-| **Dispatcher** | `dispatcher@voltops.test` | SLA triage board, technician matching engine, work order Kanban |
-| **Technician** | `technician@voltops.test` | Active job tracker, status progression, trade skill passport |
-| **Customer** | `customer@voltops.test` | Service requests, SLA arrival tracking, facility assets, invoices |
+| Role | Email | Password | Immediate Access Scope |
+|---|---|---|---|
+| **Customer** | `customer@voltops.test` | `password123` *(or Google Sign-In)* | Service requests, SLA arrival tracking, facility assets, BDT checkout, invoices |
+| **Dispatcher** *(Single Demo Account)* | `dispatcher@voltops.test` | `password123` | SLA triage board, technician matching engine, work order Kanban |
+| **Technician** | `technician@voltops.test` | `password123` | Active job tracker, status progression, trade skill passport |
+| **Admin** | `admin@voltops.test` | `password123` | User directory, credential audits, recruiter CV parser |
+
+#### Valid Demo Transaction IDs (for `/checkout`)
+When verifying a BDT payment via **bKash**, **Nagad**, **Rocket**, or **SSLCommerz** on `/checkout`, enter any of the following test Transaction IDs:
+- `VOLT2026TXN`
+- `8N70O2M4RB`
+- Any alphanumeric reference matching `VOLT...` or `TXN...` (e.g., `VOLT9988AA`, `TXN1234AB`)
 
 ---
 

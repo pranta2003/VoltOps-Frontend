@@ -181,8 +181,68 @@ function unwrapArrayResponse<T>(payload: any): T[] | null {
     if (payload.success === false) return null;
     if (Array.isArray(payload.data)) return payload.data;
     if (Array.isArray(payload.data?.data)) return payload.data.data;
+    if (Array.isArray(payload.requests)) return payload.requests;
+    if (Array.isArray(payload.workOrders)) return payload.workOrders;
+    if (Array.isArray(payload.technicians)) return payload.technicians;
+    if (Array.isArray(payload.items)) return payload.items;
   }
   return null;
+}
+
+/**
+ * Unwrap dispatcher metrics from either a flat object or `{ success, data }` / `{ data }` envelope.
+ */
+function unwrapMetricsResponse(payload: any): DispatcherMetrics | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  if (payload.success === false) return null;
+
+  const raw =
+    payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+      ? payload.data
+      : payload;
+
+  const hasKnownMetricField =
+    "activeWorkOrders" in raw ||
+    "unassignedWorkOrders" in raw ||
+    "pendingRequests" in raw ||
+    "unassignedRequests" in raw ||
+    "availableTechnicians" in raw ||
+    "techniciansOnDuty" in raw ||
+    "slaComplianceRate" in raw ||
+    "urgentSlaWatch" in raw ||
+    "totalCompletedToday" in raw;
+
+  if (!hasKnownMetricField) return null;
+
+  const unassignedRequests = Number(
+    raw.unassignedRequests ?? raw.pendingRequests ?? raw.unassignedWorkOrders ?? 0
+  );
+  const activeWorkOrders = Number(raw.activeWorkOrders ?? 0);
+  const techniciansOnDuty = Number(raw.techniciansOnDuty ?? raw.availableTechnicians ?? 0);
+  const slaComplianceRate =
+    typeof raw.slaComplianceRate === "number" ? raw.slaComplianceRate : undefined;
+  const urgentSlaWatch = Number(
+    raw.urgentSlaWatch ??
+      (slaComplianceRate !== undefined ? Math.max(0, Math.round(100 - slaComplianceRate)) : 0)
+  );
+  const totalCompletedToday = Number(raw.totalCompletedToday ?? raw.completedToday ?? 0);
+  const tradeCoverage = Array.isArray(raw.tradeCoverage)
+    ? raw.tradeCoverage
+    : CANONICAL_SERVICE_CATEGORIES.map((category) => ({
+        category,
+        availableCount: 0,
+        activeCount: 0,
+      }));
+
+  return {
+    unassignedRequests,
+    activeWorkOrders,
+    techniciansOnDuty,
+    urgentSlaWatch,
+    slaComplianceRate,
+    totalCompletedToday,
+    tradeCoverage,
+  };
 }
 
 export const dispatcherService = {
@@ -204,10 +264,11 @@ export const dispatcherService = {
   async getMetrics(): Promise<DispatcherApiResponse<DispatcherMetrics>> {
     try {
       const res = await api.get("/dispatcher/metrics");
-      if (res.data?.success && res.data?.data && typeof res.data.data === "object") {
+      const metrics = unwrapMetricsResponse(res.data);
+      if (metrics) {
         return {
           success: true,
-          data: res.data.data,
+          data: metrics,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -265,7 +326,15 @@ export const dispatcherService = {
    */
   async getServiceRequests(params?: ServiceRequestFilterParams): Promise<DispatcherApiResponse<ServiceRequest[]>> {
     try {
-      const res = await api.get("/dispatcher/requests", { params });
+      const cleanParams: Record<string, string> = {};
+      if (params?.search?.trim()) cleanParams.search = params.search.trim();
+      if (params?.status && params.status !== "ALL") cleanParams.status = params.status;
+      if (params?.category && params.category !== "ALL") cleanParams.category = params.category;
+      if (params?.priority && params.priority !== "ALL") cleanParams.priority = params.priority;
+
+      const res = await api.get("/dispatcher/requests", {
+        params: Object.keys(cleanParams).length > 0 ? cleanParams : undefined,
+      });
       const items = unwrapArrayResponse<ServiceRequest>(res.data);
       if (items !== null) {
         return {

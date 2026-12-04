@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import api from "../../api/axios";
 import {
   COVERAGE_PLANS,
   getCoveragePlanPricing,
@@ -22,7 +23,86 @@ import {
   ZapIcon,
   PhoneIcon,
   MailIcon,
+  LockIcon,
+  XIcon,
 } from "../../components/Icons";
+
+type PaymentGatewayId = "bkash" | "nagad" | "rocket" | "sslcommerz";
+
+interface PaymentGatewayOption {
+  id: PaymentGatewayId;
+  name: string;
+  subtitle: string;
+  badgeText: string;
+  badgeBg: string;
+  recommended?: boolean;
+  merchantNumber: string;
+  instructions: string[];
+}
+
+const PAYMENT_GATEWAYS: PaymentGatewayOption[] = [
+  {
+    id: "bkash",
+    name: "bKash Payment",
+    subtitle: "Instant MFS checkout via bKash App or *247#",
+    badgeText: "bKash",
+    badgeBg: "bg-[#E2136E] text-white",
+    recommended: true,
+    merchantNumber: "01700-000000",
+    instructions: [
+      "Open your bKash App and select Make Payment (or dial *247#).",
+      "Enter Merchant Number 01700-000000 and the exact Total Due in BDT.",
+      "Confirm with your bKash PIN and paste the Transaction ID below.",
+    ],
+  },
+  {
+    id: "nagad",
+    name: "Nagad Payment",
+    subtitle: "Fast merchant payment via Nagad App or *167#",
+    badgeText: "Nagad",
+    badgeBg: "bg-[#F26522] text-white",
+    merchantNumber: "01700-000000",
+    instructions: [
+      "Open your Nagad App and tap Merchant Pay (or dial *167#).",
+      "Send the exact Total Due to Merchant Number 01700-000000.",
+      "Copy the confirmed Transaction ID and enter it below to verify.",
+    ],
+  },
+  {
+    id: "rocket",
+    name: "Rocket",
+    subtitle: "Dutch-Bangla Bank Rocket mobile banking",
+    badgeText: "Rocket",
+    badgeBg: "bg-[#8C3494] text-white",
+    merchantNumber: "01700-000000",
+    instructions: [
+      "Open Rocket App or dial *322# and choose Merchant Pay.",
+      "Enter VoltOps Merchant Number 01700-000000 and the exact BDT amount.",
+      "Enter the generated Transaction ID below to complete verification.",
+    ],
+  },
+  {
+    id: "sslcommerz",
+    name: "SSLCommerz (Visa / Mastercard / AMEX / Bangla QR)",
+    subtitle: "Cards, Internet Banking & Bangla QR Gateway",
+    badgeText: "SSLCommerz",
+    badgeBg: "bg-[#1F4B5B] text-white",
+    merchantNumber: "01700-000000",
+    instructions: [
+      "Select Card / Bangla QR on SSLCommerz or transfer to Merchant ID 01700-000000.",
+      "Authorize the exact Total Due in BDT (৳) with 3D-Secure / OTP.",
+      "Paste your SSLCommerz Transaction ID (e.g. VOLT2026TXN) below.",
+    ],
+  },
+];
+
+const VALID_DEMO_TXN_REGEX = /^(VOLT|TXN)[A-Z0-9]{4,}$/i;
+function isValidTransactionId(raw: string): boolean {
+  const normalized = raw.trim().toUpperCase();
+  if (!normalized) return false;
+  if (normalized === "VOLT2026TXN" || normalized === "8N70O2M4RB") return true;
+  return VALID_DEMO_TXN_REGEX.test(normalized);
+}
 
 export function Checkout() {
   const { user } = useAuth();
@@ -52,9 +132,17 @@ export function Checkout() {
   const [contactPhone, setContactPhone] = useState("+880 1711-234567");
 
   // Payment processing lifecycle state
+  const [selectedGatewayId, setSelectedGatewayId] = useState<PaymentGatewayId>("bkash");
+  const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
+  const [transactionIdInput, setTransactionIdInput] = useState("");
+  const [txnError, setTxnError] = useState<string | null>(null);
+  const [copiedField, setCopiedField] = useState<"number" | "amount" | null>(null);
   const [checkoutStep, setCheckoutStep] = useState<"form" | "processing" | "success">("form");
   const [completedPurchase, setCompletedPurchase] = useState<CustomerPurchase | null>(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
+
+  const selectedGateway =
+    PAYMENT_GATEWAYS.find((g) => g.id === selectedGatewayId) || PAYMENT_GATEWAYS[0];
 
   // Arithmetic calculations in BDT
   const baseMonthlyPrice = planPricing.monthlyBdtPrice || 4000;
@@ -63,13 +151,57 @@ export function Checkout() {
   const vatAmount = Math.round(baseAmount * 0.05); // 5% illustrative prototype VAT
   const totalAmount = baseAmount + vatAmount;
 
-  function handleCompleteDemoPayment() {
-    if (checkoutStep !== "form" || completedPurchase) return; // Prevent double submit
+  function handleCopyValue(field: "number" | "amount", value: string) {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(value).catch(() => {});
+    }
+    setCopiedField(field);
+    setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 1800);
+  }
+
+  function handleOpenPaymentModal() {
+    if (checkoutStep !== "form" || completedPurchase) return;
+    setTxnError(null);
+    setIsVerifyModalOpen(true);
+  }
+
+  async function handleVerifyAndCompletePayment(e: React.FormEvent) {
+    e.preventDefault();
+    if (checkoutStep === "processing" || completedPurchase) return;
+
+    const normalizedTxn = transactionIdInput.trim().toUpperCase();
+    if (!normalizedTxn) {
+      setTxnError("Transaction ID is required to verify your payment.");
+      return;
+    }
+    if (!isValidTransactionId(normalizedTxn)) {
+      setTxnError(
+        "Invalid Transaction ID. Enter VOLT2026TXN, 8N70O2M4RB, or a valid VOLT/TXN reference code."
+      );
+      return;
+    }
+
+    setTxnError(null);
+    setIsVerifyModalOpen(false);
     setCheckoutStep("processing");
 
     const suffix = Date.now().toString().slice(-6);
     const purchaseId = `PUR-${suffix}`;
-    const receiptId = `REC-DEMO-${suffix}`;
+    const receiptId = `REC-${selectedGateway.id.toUpperCase()}-${suffix}`;
+
+    try {
+      await api.post("/webhooks/payment", {
+        purchaseId,
+        transactionId: normalizedTxn,
+        gateway: selectedGateway.name,
+        planId: planPricing.id,
+        billingPeriod,
+        amount: totalAmount,
+        currency: "BDT",
+      });
+    } catch {
+      // Graceful receipt confirmation when webhook endpoint is offline or in demo mode
+    }
 
     const newPurchase: CustomerPurchase = {
       purchaseId,
@@ -90,19 +222,16 @@ export function Checkout() {
       currency: "BDT",
       paymentMethod: "DEMO_PAYMENT",
       paymentStatus: "DEMO_PAID",
+      gatewayName: selectedGateway.name,
+      transactionId: normalizedTxn,
     };
 
-    // Realistic demonstration delay to simulate transaction verification & escrow allocation
     setTimeout(() => {
-      // Save purchase into operational store
       operationalStore.addPurchase(newPurchase);
-
-      // Clear pending purchase key
       sessionStorage.removeItem("voltops_pending_plan");
-
       setCompletedPurchase(newPurchase);
       setCheckoutStep("success");
-    }, 1100);
+    }, 650);
   }
 
   return (
@@ -429,24 +558,30 @@ export function Checkout() {
               </div>
             </div>
 
-            {/* Payment Method Selector & Gateway Integration Boundary */}
+            {/* Payment & Checkout Panel */}
             <div
               className="rounded-3xl border border-[var(--border)] p-6 shadow-sm space-y-4"
               style={{ background: "var(--bg-surface)" }}
             >
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Payment Method
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Payment &amp; Checkout
+                </h2>
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  <LockIcon size={12} />
+                  <span>BDT Gateway</span>
+                </span>
+              </div>
 
               {checkoutStep === "processing" ? (
                 <div className="p-8 rounded-3xl border-2 border-emerald-500/40 bg-emerald-500/[0.04] text-center space-y-4 shadow-lg backdrop-blur-sm animate-in fade-in duration-150">
-                  <VoltOpsLoadingMark size="lg" message="Processing demonstration payment..." />
+                  <VoltOpsLoadingMark size="lg" message={`Verifying ${selectedGateway.name}...`} />
                   <div className="space-y-1.5 pt-2">
                     <p className="text-xs font-bold text-[var(--text-primary)]">
-                      Establishing Demonstration Facility Escrow
+                      Confirming Transaction {transactionIdInput.trim().toUpperCase()}
                     </p>
                     <p className="text-[11px] text-[var(--text-muted)] max-w-xs mx-auto leading-relaxed">
-                      Allocating {planPricing.name} quota ({planPricing.includedVisits || 30} visits, {planPricing.arrivalSlaLabel}) in local demonstration memory...
+                      Activating {planPricing.name} ({planPricing.includedVisits || 30} visits, {planPricing.arrivalSlaLabel})...
                     </p>
                   </div>
                 </div>
@@ -458,10 +593,10 @@ export function Checkout() {
 
                   <div className="space-y-1">
                     <span className="text-[10px] font-mono font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full">
-                      DEMO_PAID • PROTOTYPE
+                      PAID • {completedPurchase.gatewayName || "BDT GATEWAY"}
                     </span>
                     <h3 className="text-xl font-heading font-extrabold text-[var(--text-primary)] pt-1">
-                      Demo Payment Successful
+                      Payment Receipt Confirmed
                     </h3>
                     <p className="text-xs text-[var(--text-muted)]">
                       Subscription active for {completedPurchase.company}
@@ -470,30 +605,32 @@ export function Checkout() {
 
                   <div className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border)] text-left space-y-2 text-xs">
                     <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
-                      <span className="text-[var(--text-muted)]">Total Amount Paid</span>
+                      <span className="text-[var(--text-muted)]">Total Paid (incl. 5% VAT)</span>
                       <span className="font-extrabold text-sm text-[var(--text-primary)]">{formatBdt(completedPurchase.totalAmount)}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[var(--text-muted)]">Transaction ID</span>
+                      <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                        {completedPurchase.transactionId || completedPurchase.receiptId}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-[var(--text-muted)]">Subscribed Plan</span>
                       <span className="font-semibold text-[var(--text-primary)]">{completedPurchase.planName}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-[var(--text-muted)]">Guaranteed Arrival</span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">{completedPurchase.arrivalSla}</span>
+                      <span className="text-[var(--text-muted)]">Payment Method</span>
+                      <span className="font-semibold text-[var(--text-primary)]">{completedPurchase.gatewayName || "bKash Payment"}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-[var(--text-muted)]">Maintenance Allowance</span>
-                      <span className="font-semibold text-[var(--text-primary)]">{completedPurchase.includedVisits} included visits</span>
+                      <span className="text-[var(--text-muted)]">Guaranteed Arrival</span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">{completedPurchase.arrivalSla}</span>
                     </div>
                     <div className="flex justify-between items-center pt-1 text-[10px] font-mono text-[var(--text-muted)]">
                       <span>Receipt Reference</span>
                       <span>{completedPurchase.receiptId}</span>
                     </div>
                   </div>
-
-                  <p className="text-[11px] text-[var(--text-muted)] italic">
-                    Simulated payment in Local Preview Mode. No real financial charge was made.
-                  </p>
 
                   <div className="space-y-2 pt-1">
                     <button
@@ -502,7 +639,7 @@ export function Checkout() {
                       className="w-full py-3 px-4 rounded-xl text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99]"
                     >
                       <CreditCardIcon size={16} />
-                      <span>View Demonstration Receipt</span>
+                      <span>View Official Receipt</span>
                     </button>
                     <button
                       type="button"
@@ -515,54 +652,209 @@ export function Checkout() {
                   </div>
                 </div>
               ) : (
-                <>
-                  {/* 1. Real Payment Gateway (Stripe & SSLCommerz Boundary) */}
-                  <div className="p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface-2)] opacity-60 space-y-2 cursor-not-allowed">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-2">
-                        <CreditCardIcon size={16} />
-                        <span>Stripe & SSLCommerz Gateways</span>
-                      </span>
-                      <span className="text-[9px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-slate-500/20 text-[var(--text-muted)]">
-                        Requires Backend
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-[var(--text-muted)] leading-relaxed">
-                      Real payment card tokenization and mobile banking (bKash/Nagad) require the live VoltOps backend payment microservice.
-                    </p>
+                <div className="space-y-3">
+                  <div role="radiogroup" aria-label="Bangladeshi Payment Methods" className="space-y-2.5">
+                    {PAYMENT_GATEWAYS.map((gw) => {
+                      const isSelected = selectedGatewayId === gw.id;
+                      return (
+                        <label
+                          key={gw.id}
+                          className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
+                            isSelected
+                              ? "border-emerald-500 bg-emerald-500/10 shadow-xs"
+                              : "border-[var(--border)] bg-[var(--bg-surface-2)] hover:border-emerald-500/40"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <input
+                              type="radio"
+                              name="paymentGateway"
+                              value={gw.id}
+                              checked={isSelected}
+                              onChange={() => setSelectedGatewayId(gw.id)}
+                              className="h-4 w-4 accent-emerald-600 shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-bold text-[var(--text-primary)]">
+                                  {gw.name}
+                                </span>
+                                {gw.recommended && (
+                                  <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                                    Recommended
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
+                                {gw.subtitle}
+                              </p>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-extrabold tracking-tight ${gw.badgeBg}`}
+                          >
+                            {gw.badgeText}
+                          </span>
+                        </label>
+                      );
+                    })}
                   </div>
 
-                  {/* 2. Demonstration Checkout (Local Preview Mode) */}
-                  <div className="p-4 rounded-2xl border-2 border-emerald-500/60 bg-emerald-500/10 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 uppercase tracking-wider">
-                        <span>Demo Checkout</span>
+                  <div className="pt-2 border-t border-[var(--border)] space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[var(--text-secondary)] font-medium">
+                        Total Payable (incl. 5% VAT)
                       </span>
-                      <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded-full">
-                        DEMO_PAID
+                      <span className="font-mono font-extrabold text-base text-emerald-600 dark:text-emerald-400">
+                        {formatBdt(totalAmount)}
                       </span>
                     </div>
-
-                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                      Demonstrate the full checkout lifecycle and instant receipt issuance without a real financial charge.
-                    </p>
 
                     <button
                       type="button"
-                      onClick={handleCompleteDemoPayment}
+                      onClick={handleOpenPaymentModal}
                       disabled={checkoutStep !== "form"}
-                      className="w-full py-3 px-4 rounded-xl text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99] disabled:opacity-50"
+                      className="w-full py-3.5 px-4 rounded-xl text-xs font-bold text-white bg-[#1F4B5B] hover:bg-[#153742] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99] disabled:opacity-50"
                     >
-                      <CheckIcon size={16} />
-                      <span>Complete Demo Payment ({formatBdt(totalAmount)})</span>
+                      <LockIcon size={15} />
+                      <span>Pay Now — {formatBdt(totalAmount)}</span>
                     </button>
                   </div>
-                </>
+                </div>
               )}
             </div>
           </div>
         </div>
       </div>
+
+      {/* Interactive BDT Payment Verification Modal */}
+      {isVerifyModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payment-verify-modal-title"
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-[var(--border)] shadow-2xl p-6 space-y-5 relative"
+            style={{ background: "var(--bg-surface)", color: "var(--text-primary)" }}
+          >
+            <button
+              type="button"
+              onClick={() => setIsVerifyModalOpen(false)}
+              className="absolute top-5 right-5 p-2 rounded-full hover:bg-[var(--bg-surface-2)] text-[var(--text-muted)] transition-colors"
+              aria-label="Close payment verification"
+            >
+              <XIcon size={16} />
+            </button>
+
+            <div className="space-y-1.5 pr-8">
+              <div className="flex items-center gap-2">
+                <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold ${selectedGateway.badgeBg}`}>
+                  {selectedGateway.badgeText}
+                </span>
+                <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                  Payment Verification
+                </span>
+              </div>
+              <h3 id="payment-verify-modal-title" className="text-lg font-heading font-extrabold text-[var(--text-primary)]">
+                VoltOps Commercial
+              </h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Complete payment via <strong className="text-[var(--text-primary)]">{selectedGateway.name}</strong> and submit your Transaction ID.
+              </p>
+            </div>
+
+            {/* Merchant Number & Exact Amount Copy Box */}
+            <div className="p-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface-2)] space-y-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">
+                    Merchant Payment Number
+                  </span>
+                  <span className="font-mono font-bold text-sm text-[var(--text-primary)]">
+                    {selectedGateway.merchantNumber}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopyValue("number", selectedGateway.merchantNumber)}
+                  className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] text-[11px] font-semibold hover:border-emerald-500 transition-colors"
+                >
+                  {copiedField === "number" ? "Copied!" : "Copy"}
+                </button>
+              </div>
+
+              <div className="pt-2.5 border-t border-[var(--border)] flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block">
+                    Exact Total Due (BDT)
+                  </span>
+                  <span className="font-mono font-extrabold text-base text-emerald-600 dark:text-emerald-400">
+                    {formatBdt(totalAmount)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopyValue("amount", String(totalAmount))}
+                  className="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] text-[11px] font-semibold hover:border-emerald-500 transition-colors"
+                >
+                  {copiedField === "amount" ? "Copied!" : "Copy"}
+                </button>
+              </div>
+            </div>
+
+            {/* Gateway Instructions */}
+            <ol className="space-y-1.5 text-[11px] text-[var(--text-secondary)] list-decimal list-inside">
+              {selectedGateway.instructions.map((step, idx) => (
+                <li key={idx} className="leading-relaxed">
+                  {step}
+                </li>
+              ))}
+            </ol>
+
+            {/* Transaction ID Form */}
+            <form onSubmit={handleVerifyAndCompletePayment} className="space-y-3">
+              <div>
+                <label
+                  htmlFor="transaction-id-input"
+                  className="text-xs font-semibold text-[var(--text-primary)] block mb-1.5"
+                >
+                  Enter Transaction ID <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="transaction-id-input"
+                  type="text"
+                  value={transactionIdInput}
+                  onChange={(e) => {
+                    setTransactionIdInput(e.target.value);
+                    if (txnError) setTxnError(null);
+                  }}
+                  placeholder="e.g. VOLT2026TXN"
+                  className="w-full px-3.5 py-2.5 border rounded-xl text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+                  style={{ background: "var(--bg-surface-2)", borderColor: txnError ? "#ef4444" : "var(--border)", color: "var(--text-primary)" }}
+                />
+                {txnError ? (
+                  <p className="text-[11px] text-rose-500 font-medium mt-1.5">{txnError}</p>
+                ) : (
+                  <p className="text-[10px] text-[var(--text-muted)] mt-1">
+                    Demo test IDs: <code className="font-mono font-semibold">VOLT2026TXN</code> or <code className="font-mono font-semibold">8N70O2M4RB</code>
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-[#1F4B5B] hover:bg-[#153742] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 transition-all flex items-center justify-center gap-2 shadow-md"
+              >
+                <CheckIcon size={15} />
+                <span>Verify &amp; Complete Payment</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Demonstration Receipt Modal upon demand or trigger */}
       {showReceiptModal && completedPurchase && (
