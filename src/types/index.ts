@@ -227,5 +227,7 @@ export interface CustomerPurchase {
   currency: "BDT";
   paymentMethod: "DEMO_PAYMENT" | "REAL_GATEWAY";
   paymentStatus: "DEMO_PAID" | "PENDING_INTEGRATION";
+  gatewayName?: string;
+  transactionId?: string;
 }
 
