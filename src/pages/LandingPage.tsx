@@ -17,6 +17,7 @@ import {
   ServerIcon,
   WrenchIcon,
   ClockIcon,
+  CalendarIcon,
   CheckCircleIcon,
   MapPinIcon,
   UserCheckIcon,
@@ -675,32 +676,6 @@ export function LandingPage() {
                       ))}
                     </motion.div>
                   )}
-                  {/* Vibrant breathing status dot with outer pulsing ring */}
-                  <span className="relative flex h-3 w-3 items-center justify-center">
-                    <motion.span
-                      animate={
-                        shouldReduceMotion
-                          ? undefined
-                          : {
-                              scale: [1, 2.4, 1],
-                              opacity: [0.75, 0.05, 0.75],
-                              transition: { duration: 1.8, repeat: Infinity, ease: "easeInOut" as const },
-                            }
-                      }
-                      className="absolute inset-0 rounded-full bg-emerald-400 pointer-events-none"
-                    />
-                    <motion.span
-                      variants={shouldReduceMotion ? {} : statusDotVariants}
-                      initial={shouldReduceMotion ? "visible" : "hidden"}
-                      animate="visible"
-                      className="relative flex items-center justify-center"
-                    >
-                      <motion.span
-                        animate={shouldReduceMotion ? undefined : dotPulseAnimation}
-                        className="inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.9)]"
-                      />
-                    </motion.span>
-                  </span>
                 </div>
               </a>
 
@@ -945,12 +920,9 @@ export function LandingPage() {
               {/* Animated Eyebrow Pill */}
               <motion.div
                 variants={heroItemVariants}
-                className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 shadow-xs transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 shadow-xs transition-colors"
               >
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
-                </span>
+                <ShieldCheckIcon size={14} className="text-emerald-600 shrink-0" />
                 <span className="text-xs font-semibold tracking-wide">
                   20–40m Physical Arrival SLA
                 </span>
@@ -1025,12 +997,9 @@ export function LandingPage() {
           {/* Animated Eyebrow Pill */}
           <motion.div
             variants={heroItemVariants}
-            className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 backdrop-blur-md mb-6 shadow-sm shadow-emerald-500/10"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 backdrop-blur-md mb-6 shadow-sm shadow-emerald-500/10"
           >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
+            <ShieldCheckIcon size={14} className="text-emerald-400 shrink-0" />
             <span className="text-xs font-semibold tracking-wide text-emerald-300">
               7 Commercial Trades · 20–40m Physical Arrival SLA
             </span>
@@ -1087,21 +1056,21 @@ export function LandingPage() {
             className="mt-12 inline-flex flex-wrap items-center justify-center gap-3 sm:gap-6 px-6 py-2.5 rounded-full border border-white/15 bg-zinc-950/85 backdrop-blur-xl shadow-2xl"
           >
             <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <ZapIcon size={13} className="text-emerald-400 shrink-0" />
               <span className="text-xs font-semibold text-slate-200">
                 Plan C: <strong className="text-emerald-400 font-bold">20m Arrival</strong>
               </span>
             </div>
             <span className="hidden sm:inline text-white/20">·</span>
             <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+              <ClockIcon size={13} className="text-cyan-400 shrink-0" />
               <span className="text-xs font-semibold text-slate-200">
                 Plan B: <strong className="text-cyan-400 font-bold">40m Arrival</strong>
               </span>
             </div>
             <span className="hidden sm:inline text-white/20">·</span>
             <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+              <CalendarIcon size={13} className="text-slate-400 shrink-0" />
               <span className="text-xs font-semibold text-slate-200">
                 Plan A: <strong className="text-slate-300 font-bold">8h Daily</strong>
               </span>
@@ -2149,16 +2118,11 @@ export function LandingPage() {
                 <span className="font-heading font-extrabold text-[18px] tracking-tight text-white group-hover:text-emerald-400 transition-colors">
                   VoltOps
                 </span>
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                </span>
               </a>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                 Commercial field-service coordination platform. Deterministic 20–40 minute physical arrival SLAs and verified multi-trade dispatching for mission-critical facilities.
               </p>
               <div className="flex items-center gap-2 pt-1 text-[11px] font-semibold text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 <span>Enterprise Dispatch Engine & Skill Passport Verification</span>
               </div>
             </div>

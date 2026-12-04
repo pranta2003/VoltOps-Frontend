@@ -38,10 +38,6 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
           {/* Top-left micro-label */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
-              </span>
               <span className="text-[11px] font-bold tracking-widest text-emerald-700 uppercase">
                 PHYSICAL ARRIVAL SLA
               </span>
