@@ -141,6 +141,37 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
     return [];
   });
 
+  // Inline star-only rating state persisted per request ID
+  const [starRatings, setStarRatings] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem("voltops_star_ratings_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch {}
+    return {};
+  });
+  const [hoverStar, setHoverStar] = useState<number | null>(null);
+
+  const handleRateStar = (req: CustomerViewRequest, rating: number) => {
+    setStarRatings((prev) => {
+      const next = { ...prev, [req.id]: rating };
+      try {
+        localStorage.setItem("voltops_star_ratings_v1", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    const feedbackKey = req.workOrderId || req.id;
+    notificationService.submitFeedback({
+      workOrderId: feedbackKey,
+      rating,
+      comment: "",
+      submittedAt: new Date().toISOString(),
+      customerName: user?.name,
+    });
+  };
+
   const handleDismissFeedback = (workOrderId?: string) => {
     if (workOrderId) {
       setDismissedFeedbackWos((prev) => {
@@ -957,6 +988,80 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                   </div>
                 </div>
 
+                {/* ── Prominent Work Completed & Verified Card (immediately below progress bar) ── */}
+                {activeRequestObj.displayStatus === "COMPLETED" && (() => {
+                  const savedRating =
+                    starRatings[activeRequestObj.id] ??
+                    notificationService.getFeedback(activeRequestObj.workOrderId || activeRequestObj.id)?.rating ??
+                    0;
+                  const techName =
+                    activeRequestObj.completionReport?.technicianName || activeRequestObj.assignedTech;
+                  const resolutionSummary =
+                    activeRequestObj.completionReport?.workPerformed ||
+                    activeRequestObj.completionReport?.notes ||
+                    activeRequestObj.workNotes ||
+                    "Service verified and completed.";
+
+                  return (
+                    <div className="bg-emerald-50/80 dark:bg-zinc-900 rounded-xl p-5 space-y-3 border border-emerald-300 dark:border-[#10b981]/35 shadow-sm dark:shadow-md">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-[#10b981] flex items-center gap-1.5">
+                          <CheckCircleIcon size={15} />
+                          <span>Work Completed &amp; Verified</span>
+                        </div>
+                        {techName && (
+                          <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                            {techName}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-slate-900 dark:text-zinc-200 font-medium truncate" title={resolutionSummary}>
+                        {resolutionSummary}
+                      </p>
+
+                      {/* Star-Only Feedback Control */}
+                      <div className="pt-2 border-t border-emerald-200/80 dark:border-white/10 flex items-center justify-between gap-3">
+                        {savedRating > 0 ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-[#10b981]/20 dark:text-[#10b981] dark:border-[#10b981]/30">
+                            Thank you — Rated {savedRating}/5 ★
+                          </span>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-semibold text-slate-700 dark:text-zinc-400">
+                              Rate service:
+                            </span>
+                            <div
+                              className="flex items-center gap-1"
+                              onMouseLeave={() => setHoverStar(null)}
+                            >
+                              {[1, 2, 3, 4, 5].map((star) => {
+                                const active = (hoverStar ?? 0) >= star;
+                                return (
+                                  <button
+                                    key={star}
+                                    type="button"
+                                    onMouseEnter={() => setHoverStar(star)}
+                                    onClick={() => handleRateStar(activeRequestObj, star)}
+                                    aria-label={`Rate ${star} out of 5 stars`}
+                                    className={`text-lg leading-none transition-transform hover:scale-110 focus:outline-none ${
+                                      active
+                                        ? "text-amber-500"
+                                        : "text-slate-300 dark:text-zinc-600 hover:text-amber-400"
+                                    }`}
+                                  >
+                                    ★
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* ── Detail Card 2: Assigned Technician (hidden if unassigned) ── */}
                 {activeRequestObj.assignedTech && (
                   <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 flex items-center justify-between border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
@@ -1038,37 +1143,6 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                     </div>
                   </div>
                 </div>
-
-                {/* Minimal Work Completed Card (when signed off / completed) */}
-                {activeRequestObj.displayStatus === "COMPLETED" && (
-                  <div className="bg-emerald-50/70 dark:bg-zinc-900 rounded-xl p-5 space-y-2.5 border border-emerald-200 dark:border-[#10b981]/30 shadow-sm dark:shadow-md">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-[#10b981] flex items-center gap-1.5">
-                        <CheckCircleIcon size={15} />
-                        <span>Work Completed</span>
-                      </div>
-                      <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-transparent px-2 py-0.5 rounded-full">
-                        Verified &amp; Completed
-                      </span>
-                    </div>
-
-                    {(activeRequestObj.completionReport?.technicianName || activeRequestObj.assignedTech) && (
-                      <div className="text-xs text-slate-700 dark:text-zinc-300">
-                        <span className="text-slate-500 dark:text-zinc-400">Technician: </span>
-                        <span className="font-semibold text-slate-950 dark:text-white">
-                          {activeRequestObj.completionReport?.technicianName || activeRequestObj.assignedTech}
-                        </span>
-                      </div>
-                    )}
-
-                    <p className="text-xs text-slate-900 dark:text-zinc-200 leading-relaxed font-medium">
-                      {activeRequestObj.completionReport?.workPerformed ||
-                        activeRequestObj.completionReport?.notes ||
-                        activeRequestObj.workNotes ||
-                        "Service verified and completed."}
-                    </p>
-                  </div>
-                )}
               </>
             ) : (
               <div className="bg-white dark:bg-zinc-900 rounded-xl p-12 text-center text-slate-500 dark:text-zinc-400 space-y-2 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
