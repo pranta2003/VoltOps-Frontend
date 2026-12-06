@@ -82,22 +82,9 @@ export const customerService = {
           (a, b) =>
             new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime()
         );
-        const starterIds = new Set(["SR-1001", "SR-1006", "SR-1008"]);
-        const starterCompleted = operationalStore
-          .getRequests()
-          .filter((r) => starterIds.has(r.id));
-        const merged =
-          sortedLive.length === 0
-            ? starterCompleted
-            : sortedLive.length < 3
-            ? [
-                ...sortedLive,
-                ...starterCompleted.filter((s) => !sortedLive.some((l) => l.id === s.id)),
-              ]
-            : sortedLive;
         return {
           success: true,
-          data: merged,
+          data: sortedLive,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -427,5 +414,49 @@ export const customerService = {
     const workOrders = operationalStore.getWorkOrders();
     const activePlan = planId !== undefined ? planId : getCustomerActivePlan(customerId);
     return getSubscriptionEntitlement(customerId || "cust-epz-01", requests, workOrders, activePlan, customNegotiatedAllowance);
+  },
+
+  async fetchLiveSubscription(): Promise<SubscriptionEntitlement | null> {
+    try {
+      const res = await api.get("/customers/subscription");
+      const sub = res.data?.subscription;
+      if (!sub || !sub.plan) return null;
+
+      const planCode = String(sub.plan.code || "PLAN_A");
+      const allowance = sub.visitAllowance;
+      const includedVisits =
+        allowance?.includedVisits ?? sub.customIncludedVisits ?? sub.plan.includedVisits ?? 15;
+      const consumedVisits = allowance?.consumedVisits ?? 0;
+      const remainingVisits =
+        allowance?.remainingVisits ?? Math.max(0, includedVisits - consumedVisits);
+
+      const planMap: Record<string, CoveragePlanId> = {
+        PLAN_A: "8hr",
+        PLAN_B: "247-standard",
+        PLAN_C: "247-priority",
+        PLAN_D: "custom",
+      };
+      const mappedPlanId: CoveragePlanId = planMap[planCode] ?? "8hr";
+
+      return {
+        hasActiveSubscription: sub.status === "ACTIVE",
+        planId: mappedPlanId,
+        planName: sub.plan.name || "Standard Coverage",
+        includedVisits,
+        usedVisits: consumedVisits,
+        remainingVisits,
+        billingCycleResetDate: sub.renewalDate || sub.currentPeriodEnd || new Date().toISOString(),
+        isExhausted: remainingVisits <= 0,
+        isNegotiated: planCode === "PLAN_D",
+        needsConfiguration: false,
+        statusMessage:
+          remainingVisits > 0
+            ? `${remainingVisits} of ${includedVisits} visits remaining`
+            : "Visit allowance exhausted for current period",
+        eligibleWorkOrderIds: [],
+      };
+    } catch {
+      return null;
+    }
   },
 };
