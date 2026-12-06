@@ -285,9 +285,11 @@ When navigating to `/login`, you can immediately explore any of the 4 role-based
 | **Technician** | `technician@voltops.test` | `password123` | Active job tracker, status progression, trade skill passport |
 | **Admin** | `admin@voltops.test` | `password123` | User directory, credential audits, recruiter CV parser |
 
-#### Valid Demo Transaction IDs (for `/checkout`)
-When verifying a BDT payment via **bKash**, **Nagad**, **Rocket**, or **SSLCommerz** on `/checkout`, enter any of the following test Transaction IDs:
-- `VOLT2026TXN`
+#### Demo Payment Verification (for `/checkout`)
+> **Note:** For demo/sandbox presentation only — no real money or live payment gateway charges occur.
+
+When verifying a BDT payment via **bKash**, **Nagad**, **Rocket**, or **SSLCommerz** on `/checkout`, use the official demo Transaction ID **`VOLT2026TXN`** (case-insensitive) or click **Use Demo ID (VOLT2026TXN)** next to `Enter Transaction ID *` to auto-fill it in one click:
+- `VOLT2026TXN` *(official demo Transaction ID)*
 - `8N70O2M4RB`
 - Any alphanumeric reference matching `VOLT...` or `TXN...` (e.g., `VOLT9988AA`, `TXN1234AB`)
 
