@@ -50,7 +50,9 @@ export * from "./coverage";
 export type RequestStatus = "NEW" | "REVIEWING" | "CONVERTED" | "RESOLVED" | "CANCELLED";
 
 export interface ServiceRequest {
-  id: string; // e.g. "SR-001" or "SR-1024"
+  id: string; // e.g. "SR-001" or "SR-1024" or CUID from backend
+  requestNumber?: string;
+  trackingNumber?: string;
   customerId: string;
   customerName: string;
   facilityAddress: string;

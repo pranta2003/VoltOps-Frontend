@@ -182,6 +182,59 @@ export function formatWorkOrderCode(wo: { id: string; orderNumber?: string | nul
 }
 
 /**
+ * Format a ServiceRequest ID into a clean human-readable code (e.g., SR-XXXX).
+ */
+export function formatServiceRequestCode(req: {
+  id: string;
+  requestNumber?: string | null;
+  trackingNumber?: string | null;
+}): string {
+  const code = req.requestNumber?.trim() || req.trackingNumber?.trim();
+  if (code) return code;
+  if (req.id.startsWith("SR-")) return req.id;
+  return `SR-${req.id.slice(-6).toUpperCase()}`;
+}
+
+/**
+ * Normalize a ServiceRequest payload from either Prisma/backend nested shape or flat local baseline.
+ */
+export function normalizeServiceRequest(raw: any): ServiceRequest {
+  const cust = raw?.customer;
+  const customerName =
+    raw?.customerName ||
+    cust?.companyName ||
+    cust?.contactPerson ||
+    "Customer Facility";
+  const facilityAddress =
+    raw?.facilityAddress ||
+    cust?.address ||
+    cust?.hub ||
+    "Facility address on file";
+  const assetName =
+    raw?.assetName ||
+    raw?.equipmentName ||
+    "";
+
+  return {
+    ...raw,
+    id: raw.id,
+    requestNumber: raw.requestNumber ?? raw.trackingNumber ?? undefined,
+    trackingNumber: raw.trackingNumber ?? raw.requestNumber ?? undefined,
+    customerId: raw.customerId ?? cust?.id ?? "",
+    customerName,
+    facilityAddress,
+    contactPhone: raw.contactPhone ?? cust?.phone ?? undefined,
+    category: raw.category ?? "Facility maintenance",
+    assetName,
+    problemTitle: raw.problemTitle ?? "Service Breakdown",
+    problemDescription: raw.problemDescription ?? raw.problemTitle ?? "",
+    priority: raw.priority ?? "MEDIUM",
+    status: raw.status ?? "NEW",
+    submittedAt: raw.submittedAt ?? raw.createdAt ?? new Date().toISOString(),
+  };
+}
+
+/**
  * Normalize a WorkOrder payload from either Prisma/backend nested shape or flat local baseline.
  */
 export function normalizeWorkOrder(raw: any): WorkOrder {
@@ -219,6 +272,24 @@ export function normalizeWorkOrder(raw: any): WorkOrder {
     sr?.problemTitle ||
     "Service breakdown reported";
 
+  const rawReport = raw?.completionReport;
+  const completionReport = rawReport
+    ? {
+        ...rawReport,
+        completedAt: rawReport.completedAt ?? rawReport.createdAt ?? raw?.completedAt ?? new Date().toISOString(),
+        notes: rawReport.notes ?? rawReport.workPerformed ?? rawReport.diagnosticFindings ?? "",
+        diagnosis: rawReport.diagnosis ?? rawReport.diagnosticFindings ?? undefined,
+        workPerformed: rawReport.workPerformed ?? undefined,
+        materialsUsed:
+          typeof rawReport.materialsUsed === "string"
+            ? rawReport.materialsUsed
+            : rawReport.materialsUsed
+            ? JSON.stringify(rawReport.materialsUsed)
+            : undefined,
+        technicianName: rawReport.technicianName ?? techName ?? "Assigned Technician",
+      }
+    : undefined;
+
   return {
     ...raw,
     id: raw.id,
@@ -234,6 +305,7 @@ export function normalizeWorkOrder(raw: any): WorkOrder {
     status: raw.status ?? "UNASSIGNED",
     assignedTechnicianId: raw.assignedTechnicianId ?? tech?.id ?? undefined,
     assignedTechnicianName: techName,
+    completionReport,
     slaDeadline: raw.slaDeadline ?? null,
     createdAt: raw.createdAt ?? new Date().toISOString(),
   };
@@ -445,11 +517,11 @@ export const dispatcherService = {
       const res = await api.get("/dispatcher/requests", {
         params: Object.keys(cleanParams).length > 0 ? cleanParams : undefined,
       });
-      const items = unwrapArrayResponse<ServiceRequest>(res.data);
+      const items = unwrapArrayResponse<any>(res.data);
       if (items !== null) {
         return {
           success: true,
-          data: items,
+          data: items.map(normalizeServiceRequest),
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -1124,6 +1196,25 @@ export const dispatcherService = {
     workOrderId: string,
     dispatcherName: string = "Tania Akter (Dispatcher)"
   ): Promise<DispatcherApiResponse<WorkOrder>> {
+    try {
+      const res = await api.post(`/work-orders/${workOrderId}/sign-off`);
+      const workOrderData = res.data?.workOrder ?? res.data?.data;
+      if (workOrderData && typeof workOrderData === "object") {
+        return {
+          success: true,
+          data: normalizeWorkOrder(workOrderData),
+          isOffline: false,
+          timestamp: new Date().toISOString(),
+        };
+      }
+      throw new DispatcherApiError("Malformed response: expected signed-off work order from server", {
+        isMalformedResponse: true,
+      });
+    } catch (err: any) {
+      if (err instanceof DispatcherApiError) throw err;
+      handleDispatcherHttpError(err, { resourceId: workOrderId, actionName: "approveCompletionReport" });
+    }
+
     const localWorkOrders = getLocalWorkOrders();
     const order = localWorkOrders.find((w) => w.id === workOrderId);
     if (!order) {
@@ -1250,6 +1341,28 @@ export const dispatcherService = {
     reason: string,
     dispatcherName: string = "Tania Akter (Dispatcher)"
   ): Promise<DispatcherApiResponse<WorkOrder>> {
+    try {
+      const res = await api.patch(`/work-orders/${workOrderId}/status`, {
+        status: "ON_SITE",
+        reason,
+      });
+      const workOrderData = res.data?.workOrder ?? res.data?.data;
+      if (workOrderData && typeof workOrderData === "object") {
+        return {
+          success: true,
+          data: normalizeWorkOrder(workOrderData),
+          isOffline: false,
+          timestamp: new Date().toISOString(),
+        };
+      }
+      throw new DispatcherApiError("Malformed response: expected updated work order from server", {
+        isMalformedResponse: true,
+      });
+    } catch (err: any) {
+      if (err instanceof DispatcherApiError) throw err;
+      handleDispatcherHttpError(err, { resourceId: workOrderId, actionName: "requestCompletionCorrection" });
+    }
+
     const localWorkOrders = getLocalWorkOrders();
     const order = localWorkOrders.find((w) => w.id === workOrderId);
     if (!order) {
