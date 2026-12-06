@@ -96,9 +96,11 @@ export interface WorkOrderCompletionReport {
 }
 
 export interface WorkOrder {
-  id: string; // e.g. "WO-1024" or "WO-2048"
+  id: string; // e.g. "WO-1024" or "WO-2048" or CUID from backend
+  orderNumber?: string;
   requestId: string;
   customerName: string;
+  customerPhone?: string;
   facilityAddress: string;
   category: ServiceCategory;
   assetName: string;

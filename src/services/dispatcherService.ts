@@ -173,6 +173,116 @@ function handleDispatcherHttpError(
 }
 
 /**
+ * Format a WorkOrder ID into a clean human-readable code (e.g., WO-XXXX).
+ */
+export function formatWorkOrderCode(wo: { id: string; orderNumber?: string | null }): string {
+  if (wo.orderNumber && wo.orderNumber.trim()) return wo.orderNumber.trim();
+  if (wo.id.startsWith("WO-")) return wo.id;
+  return `WO-${wo.id.slice(-6).toUpperCase()}`;
+}
+
+/**
+ * Normalize a WorkOrder payload from either Prisma/backend nested shape or flat local baseline.
+ */
+export function normalizeWorkOrder(raw: any): WorkOrder {
+  const sr = raw?.serviceRequest;
+  const cust = raw?.customer;
+  const tech = raw?.assignedTechnician;
+  const techName =
+    raw?.assignedTechnicianName ??
+    tech?.user?.name ??
+    undefined;
+
+  const customerName =
+    raw?.customerName ||
+    cust?.companyName ||
+    cust?.contactPerson ||
+    "Customer Facility";
+
+  const facilityAddress =
+    raw?.facilityAddress ||
+    sr?.facilityAddress ||
+    cust?.address ||
+    cust?.hub ||
+    "Facility address on file";
+
+  const assetName =
+    raw?.assetName ||
+    sr?.assetName ||
+    sr?.problemTitle ||
+    raw?.category ||
+    "Facility Equipment";
+
+  const problemSummary =
+    raw?.problemSummary ||
+    sr?.problemDescription ||
+    sr?.problemTitle ||
+    "Service breakdown reported";
+
+  return {
+    ...raw,
+    id: raw.id,
+    orderNumber: raw.orderNumber ?? undefined,
+    requestId: raw.requestId ?? sr?.trackingNumber ?? raw.serviceRequestId ?? "",
+    customerName,
+    customerPhone: raw.customerPhone ?? sr?.contactPhone ?? cust?.phone ?? undefined,
+    facilityAddress,
+    category: raw.category ?? sr?.category ?? "Facility maintenance",
+    assetName,
+    problemSummary,
+    priority: raw.priority ?? sr?.priority ?? "MEDIUM",
+    status: raw.status ?? "UNASSIGNED",
+    assignedTechnicianId: raw.assignedTechnicianId ?? tech?.id ?? undefined,
+    assignedTechnicianName: techName,
+    slaDeadline: raw.slaDeadline ?? null,
+    createdAt: raw.createdAt ?? new Date().toISOString(),
+  };
+}
+
+function normalizeCandidate(
+  raw: any,
+  fallbackCategory: ServiceCategory = "Facility maintenance"
+): TechnicianRecommendation {
+  const activeJobCount =
+    raw.activeJobCount ?? raw.activeWorkOrdersCount ?? raw.activeJobs ?? 0;
+  const technicianName =
+    raw.technicianName ?? raw.fullName ?? raw.name ?? "Technician";
+  const recommendationTier: "TIER_1_PREFERRED" | "TIER_2_ELIGIBLE" | "INELIGIBLE" =
+    raw.recommendationTier ??
+    raw.tier ??
+    (activeJobCount === 0 ? "TIER_1_PREFERRED" : "TIER_2_ELIGIBLE");
+  const etaMinutes = raw.etaMinutes ?? 25;
+  const matchScore = raw.matchScore ?? raw.score ?? 0;
+  const branch = raw.branch ?? "Dhaka";
+  const designation = raw.designation ?? `${branch} Hub`;
+
+  return {
+    ...raw,
+    technicianId: raw.technicianId ?? raw.id,
+    technicianName,
+    employeeId: raw.employeeId ?? "",
+    designation,
+    category: raw.category ?? raw.trade ?? fallbackCategory,
+    branch,
+    status: raw.status ?? "AVAILABLE",
+    etaMinutes,
+    matchScore,
+    recommendationTier,
+    eligibilityFactors: raw.eligibilityFactors ?? {
+      tradeMatched: true,
+      licenseVerifiedAndActive: true,
+      standbyAvailable: activeJobCount === 0,
+      branchMatched: raw.scoreBreakdown?.proximityScore === 35,
+    },
+    skills: Array.isArray(raw.skills) ? raw.skills : [],
+    certifications: Array.isArray(raw.certifications) ? raw.certifications : [],
+    explanation: raw.explanation ?? "",
+    isEligible: raw.isEligible ?? true,
+    activeJobCount,
+  };
+}
+
+/**
  * Unwrap array payloads from direct arrays, `{ success, data }`, or paginated `{ data, meta }` responses.
  */
 function unwrapArrayResponse<T>(payload: any): T[] | null {
@@ -496,11 +606,11 @@ export const dispatcherService = {
   async getWorkOrders(params?: WorkOrderFilterParams): Promise<DispatcherApiResponse<WorkOrder[]>> {
     try {
       const res = await api.get("/dispatcher/work-orders", { params });
-      const items = unwrapArrayResponse<WorkOrder>(res.data);
+      const items = unwrapArrayResponse<any>(res.data);
       if (items !== null) {
         return {
           success: true,
-          data: items,
+          data: items.map(normalizeWorkOrder),
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -609,11 +719,11 @@ export const dispatcherService = {
   async getMatchingTechnicians(workOrderId: string): Promise<DispatcherApiResponse<TechnicianRecommendation[]>> {
     try {
       const res = await api.get(`/dispatch/match/${workOrderId}`);
-      const items = unwrapArrayResponse<TechnicianRecommendation>(res.data?.candidates ?? res.data);
+      const items = unwrapArrayResponse<any>(res.data?.candidates ?? res.data);
       if (items !== null) {
         return {
           success: true,
-          data: items,
+          data: items.map((c) => normalizeCandidate(c)),
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -760,7 +870,7 @@ export const dispatcherService = {
       if (workOrderData && typeof workOrderData === "object") {
         return {
           success: true,
-          data: workOrderData,
+          data: normalizeWorkOrder(workOrderData),
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -873,7 +983,7 @@ export const dispatcherService = {
       if (workOrderData && typeof workOrderData === "object") {
         return {
           success: true,
-          data: workOrderData,
+          data: normalizeWorkOrder(workOrderData),
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
