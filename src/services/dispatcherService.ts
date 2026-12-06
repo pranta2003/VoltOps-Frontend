@@ -392,11 +392,15 @@ export const dispatcherService = {
    */
   async convertRequestToWorkOrder(dto: CreateWorkOrderDTO): Promise<DispatcherApiResponse<WorkOrder>> {
     try {
-      const res = await api.post("/dispatcher/work-orders", dto);
-      if (res.data?.success && res.data.data && typeof res.data.data === "object") {
+      const res = await api.post("/work-orders", {
+        serviceRequestId: dto.requestId,
+        ...dto,
+      });
+      const workOrderData = res.data?.data ?? res.data?.workOrder;
+      if (workOrderData && typeof workOrderData === "object") {
         return {
           success: true,
-          data: res.data.data,
+          data: workOrderData,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -604,8 +608,8 @@ export const dispatcherService = {
    */
   async getMatchingTechnicians(workOrderId: string): Promise<DispatcherApiResponse<TechnicianRecommendation[]>> {
     try {
-      const res = await api.get(`/dispatcher/work-orders/${workOrderId}/matching`);
-      const items = unwrapArrayResponse<TechnicianRecommendation>(res.data);
+      const res = await api.get(`/dispatch/match/${workOrderId}`);
+      const items = unwrapArrayResponse<TechnicianRecommendation>(res.data?.candidates ?? res.data);
       if (items !== null) {
         return {
           success: true,
@@ -751,11 +755,12 @@ export const dispatcherService = {
    */
   async assignTechnician(dto: AssignTechnicianDTO): Promise<DispatcherApiResponse<WorkOrder>> {
     try {
-      const res = await api.post(`/dispatcher/work-orders/${dto.workOrderId}/assign`, dto);
-      if (res.data?.success && res.data.data && typeof res.data.data === "object") {
+      const res = await api.patch(`/work-orders/${dto.workOrderId}/assign`, dto);
+      const workOrderData = res.data?.data ?? res.data?.workOrder;
+      if (workOrderData && typeof workOrderData === "object") {
         return {
           success: true,
-          data: res.data.data,
+          data: workOrderData,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -863,11 +868,12 @@ export const dispatcherService = {
     }
 
     try {
-      const res = await api.patch(`/dispatcher/work-orders/${id}/status`, { status, notes });
-      if (res.data?.success && res.data.data && typeof res.data.data === "object") {
+      const res = await api.patch(`/work-orders/${id}/status`, { status, notes });
+      const workOrderData = res.data?.data ?? res.data?.workOrder;
+      if (workOrderData && typeof workOrderData === "object") {
         return {
           success: true,
-          data: res.data.data,
+          data: workOrderData,
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
