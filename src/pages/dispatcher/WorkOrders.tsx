@@ -7,7 +7,7 @@ import { Layout } from "../../components/Layout";
 import { WorkOrder, ServiceCategory, PriorityLevel, WorkOrderStatus } from "../../types";
 import { CANONICAL_SERVICE_CATEGORIES } from "../../types";
 import { TechnicianRecommendation } from "../../types/dispatcher";
-import { dispatcherService, VALID_WORK_ORDER_TRANSITIONS, formatWorkOrderCode } from "../../services/dispatcherService";
+import { dispatcherService, formatWorkOrderCode } from "../../services/dispatcherService";
 import {
   SearchIcon,
   XIcon,
@@ -33,8 +33,6 @@ export const WorkOrders: FC = () => {
 
   // Inspect Drawer / Modal State
   const [inspectOrder, setInspectOrder] = useState<WorkOrder | null>(null);
-  const [lifecycleNotes, setLifecycleNotes] = useState("");
-  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   // Assignment Modal State
   const [assignOrder, setAssignOrder] = useState<WorkOrder | null>(null);
@@ -85,7 +83,6 @@ export const WorkOrders: FC = () => {
   const handleOpenInspect = (wo: WorkOrder, e: React.MouseEvent<HTMLButtonElement>) => {
     lastFocusedTriggerRef.current = e.currentTarget;
     setInspectOrder(wo);
-    setLifecycleNotes("");
   };
 
   const handleOpenAssign = async (wo: WorkOrder, e: React.MouseEvent<HTMLButtonElement>) => {
@@ -143,28 +140,6 @@ export const WorkOrders: FC = () => {
       alert(`Assignment failed: ${err.message}`);
     } finally {
       setIsAssigning(false);
-    }
-  };
-
-  const handleTransitionStatus = async (nextStatus: WorkOrderStatus) => {
-    if (!inspectOrder) return;
-    setIsUpdatingStatus(true);
-
-    try {
-      const res = await dispatcherService.updateWorkOrderStatus(
-        inspectOrder.id,
-        nextStatus,
-        lifecycleNotes.trim() || undefined
-      );
-
-      if (res.success) {
-        setInspectOrder(res.data);
-        fetchOrders();
-      }
-    } catch (err: any) {
-      alert(`Status transition failed: ${err.message}`);
-    } finally {
-      setIsUpdatingStatus(false);
     }
   };
 
@@ -542,7 +517,7 @@ export const WorkOrders: FC = () => {
         )}
       </div>
 
-      {/* ── Slide-Over Operations Inspection Drawer ─────────────────────── */}
+      {/* ── Minimal Order Details Slide-Over Drawer ──────────────────────── */}
       {inspectOrder && (
         <div
           role="dialog"
@@ -550,256 +525,133 @@ export const WorkOrders: FC = () => {
           aria-labelledby={inspectModalHeadingId}
           className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-fade-in"
         >
-          <div className="w-full max-w-lg h-full bg-white dark:bg-zinc-900 border-l border-slate-300 dark:border-white/10 shadow-2xl flex flex-col justify-between overflow-y-auto">
-            {/* Drawer Header */}
-            <div className="p-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  Order Details
-                </span>
-                <h3 id={inspectModalHeadingId} className="text-sm font-bold text-slate-950 dark:text-zinc-50">
-                  {formatWorkOrderCode(inspectOrder)} — {inspectOrder.customerName}
+          <div className="w-full max-w-md h-full bg-white dark:bg-zinc-900 border-l border-slate-300 dark:border-white/10 shadow-2xl flex flex-col justify-between overflow-y-auto">
+            {/* Drawer Header: WO-XXXX + Status Badge */}
+            <div className="p-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <h3 id={inspectModalHeadingId} className="text-sm font-bold font-mono tabular-nums text-slate-950 dark:text-zinc-50">
+                  {formatWorkOrderCode(inspectOrder)}
                 </h3>
-              </div>
-              <div className="flex items-center gap-2">
                 {getStatusBadge(inspectOrder.status)}
-                <button
-                  type="button"
-                  onClick={handleCloseModals}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-950 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                >
-                  <XIcon size={16} />
-                </button>
-              </div>
-            </div>
-
-            {/* Drawer Content */}
-            <div className="p-4 space-y-3.5 flex-1 text-xs">
-              {/* Operational Lifecycle Stepper */}
-              <div className="p-3 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2">
-                  Lifecycle status
-                </div>
-                <div className="grid grid-cols-5 gap-1 text-center text-[9px]">
-                  <div
-                    className={`p-1 rounded-lg border ${
-                      inspectOrder.status === "UNASSIGNED"
-                        ? "border-[#b8287a] bg-rose-50 dark:bg-[#b8287a]/20 text-[#8a1858] dark:text-[#e879b9] font-bold"
-                        : "border-slate-200 dark:border-white/5 text-slate-500 dark:text-zinc-500"
-                    }`}
-                  >
-                    1. Unassigned
-                  </div>
-                  <div
-                    className={`p-1 rounded-lg border ${
-                      inspectOrder.status === "ASSIGNED"
-                        ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-bold"
-                        : "border-slate-200 dark:border-white/5 text-slate-500 dark:text-zinc-500"
-                    }`}
-                  >
-                    2. Assigned
-                  </div>
-                  <div
-                    className={`p-1 rounded-lg border ${
-                      inspectOrder.status === "TRAVELLING" || inspectOrder.status === "ON_SITE"
-                        ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-[#06b6d4] font-bold"
-                        : "border-slate-200 dark:border-white/5 text-slate-500 dark:text-zinc-500"
-                    }`}
-                  >
-                    3. On Site
-                  </div>
-                  <div
-                    className={`p-1 rounded-lg border ${
-                      inspectOrder.status === "WORK_COMPLETED_AWAITING_CONFIRMATION"
-                        ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-[#06b6d4] font-bold"
-                        : "border-slate-200 dark:border-white/5 text-slate-500 dark:text-zinc-500"
-                    }`}
-                  >
-                    4. Sign-Off
-                  </div>
-                  <div
-                    className={`p-1 rounded-lg border ${
-                      inspectOrder.status === "COMPLETED"
-                        ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-bold"
-                        : "border-slate-200 dark:border-white/5 text-slate-500 dark:text-zinc-500"
-                    }`}
-                  >
-                    5. Completed
-                  </div>
-                </div>
-              </div>
-
-              {/* Facility & Equipment Information */}
-              <div className="p-3 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">Facility</span>
-                    <span className="font-semibold text-slate-950 dark:text-zinc-50">{inspectOrder.facilityAddress}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">Trade Category</span>
-                    <span className="font-semibold text-slate-950 dark:text-zinc-50">{inspectOrder.category}</span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-white/5">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">Equipment Asset</span>
-                    <span className="font-semibold text-slate-950 dark:text-zinc-50">{inspectOrder.assetName}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">Arrival Target SLA</span>
-                    <span className="font-semibold text-slate-950 dark:text-zinc-50">
-                      {inspectOrder.slaDeadline ? (
-                        <span className="tabular-nums">
-                          {new Date(inspectOrder.slaDeadline).toLocaleTimeString()} ({inspectOrder.coveragePlan === "247-priority" ? "20m Rapid" : "40m Standard"})
-                        </span>
-                      ) : (
-                        <span className="text-slate-600 dark:text-zinc-400">
-                          {inspectOrder.coveragePlan === "8hr" ? "Plan A (08:00–17:00, No Arrival SLA)" : "Plan D (Negotiated)"}
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-slate-200 dark:border-white/5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">Problem Summary</span>
-                  <p className="font-medium text-slate-950 dark:text-zinc-100 mt-0.5">{inspectOrder.problemSummary}</p>
-                </div>
-
-                {inspectOrder.workNotes && (
-                  <div className="pt-2 border-t border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">Dispatch Notes</span>
-                    <p className="text-[11px] text-slate-800 dark:text-zinc-200 mt-0.5">{inspectOrder.workNotes}</p>
-                  </div>
-                )}
-
-                {inspectOrder.completionReport && (
-                  <div className="pt-2 border-t border-slate-200 dark:border-white/5 p-2 rounded-lg bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/20">
-                    <span className="text-[10px] font-bold text-cyan-800 dark:text-cyan-300 block">
-                      Technician Completion Report
-                    </span>
-                    <p className="text-[11px] text-slate-900 dark:text-zinc-50 mt-0.5 font-medium">
-                      {inspectOrder.completionReport.notes}
-                    </p>
-                    {inspectOrder.completionReport.materialsUsed && (
-                      <p className="text-[10px] text-slate-600 dark:text-zinc-400 mt-0.5">
-                        Materials: {inspectOrder.completionReport.materialsUsed}
-                      </p>
-                    )}
-                    <div className="text-[10px] tabular-nums text-cyan-700 dark:text-cyan-400 mt-1 font-semibold">
-                      Submitted: {new Date(inspectOrder.completionReport.completedAt).toLocaleTimeString()} by {inspectOrder.completionReport.technicianName}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Assigned Technician Profile Strip */}
-              <div className="p-3 rounded-xl border border-slate-200 dark:border-white/5 bg-white dark:bg-zinc-950 space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
-                  Dispatched Technician
-                </span>
-                {inspectOrder.assignedTechnicianName ? (
-                  <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold text-xs flex items-center justify-center border border-emerald-300 dark:border-emerald-500/30">
-                        {inspectOrder.assignedTechnicianName.substring(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <div className="font-bold text-xs text-slate-950 dark:text-zinc-50">
-                          {inspectOrder.assignedTechnicianName}
-                        </div>
-                        <div className="text-[10px] text-slate-600 dark:text-zinc-400">Verified Field Lead</div>
-                      </div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
-                      Dispatched
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-rose-600 dark:text-[#e879b9] font-semibold text-xs">
-                      No technician currently assigned
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        const wo = inspectOrder;
-                        handleCloseModals();
-                        handleOpenAssign(wo, e);
-                      }}
-                      className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs active:scale-95 transition-all"
-                    >
-                      Assign Now
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Linear Status Transition Controls */}
-              {inspectOrder.status !== "COMPLETED" && (
-                <div className="p-3 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 space-y-2">
-                  <div className="text-xs font-bold text-slate-950 dark:text-zinc-50">Advance Status:</div>
-                  <div className="flex flex-wrap gap-2">
-                    {VALID_WORK_ORDER_TRANSITIONS[inspectOrder.status]?.includes("TRAVELLING") && (
-                      <button
-                        type="button"
-                        onClick={() => handleTransitionStatus("TRAVELLING")}
-                        disabled={isUpdatingStatus}
-                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-700 text-white hover:bg-cyan-800 active:scale-95 transition-all disabled:opacity-50"
-                      >
-                        {isUpdatingStatus ? "Updating..." : "Mark In Transit (TRAVELLING)"}
-                      </button>
-                    )}
-                    {VALID_WORK_ORDER_TRANSITIONS[inspectOrder.status]?.includes("ON_SITE") && (
-                      <button
-                        type="button"
-                        onClick={() => handleTransitionStatus("ON_SITE")}
-                        disabled={isUpdatingStatus}
-                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 active:scale-95 transition-all disabled:opacity-50"
-                      >
-                        {isUpdatingStatus ? "Updating..." : "Mark Arrived (ON_SITE)"}
-                      </button>
-                    )}
-                    {VALID_WORK_ORDER_TRANSITIONS[inspectOrder.status]?.includes("COMPLETED") && (
-                      <button
-                        type="button"
-                        onClick={() => handleTransitionStatus("COMPLETED")}
-                        disabled={isUpdatingStatus}
-                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all disabled:opacity-50"
-                      >
-                        {isUpdatingStatus ? "Updating..." : "Mark Sign-off Complete (COMPLETED)"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Drawer Footer Actions */}
-            <div className="p-4 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 flex items-center justify-between">
-              <div>
-                {inspectOrder.status === "UNASSIGNED" && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      const wo = inspectOrder;
-                      handleCloseModals();
-                      handleOpenAssign(wo, e);
-                    }}
-                    className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-xs"
-                  >
-                    Match & Assign Technician
-                  </button>
-                )}
               </div>
               <button
                 type="button"
                 onClick={handleCloseModals}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50"
+                aria-label="Close"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-950 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors"
               >
-                Close Drawer
+                <XIcon size={16} />
+              </button>
+            </div>
+
+            {/* Drawer Content */}
+            <div className="p-4 space-y-4 flex-1 text-xs">
+              {/* Compact 1-Row Lifecycle Indicator */}
+              <div className="grid grid-cols-5 gap-1 text-center text-[10px]">
+                <div
+                  className={`py-1.5 px-1 rounded-md border ${
+                    inspectOrder.status === "UNASSIGNED"
+                      ? "border-[#b8287a] bg-rose-50 dark:bg-[#b8287a]/20 text-[#8a1858] dark:text-[#e879b9] font-bold"
+                      : "border-slate-200 dark:border-white/10 text-slate-500 dark:text-zinc-500"
+                  }`}
+                >
+                  Unassigned
+                </div>
+                <div
+                  className={`py-1.5 px-1 rounded-md border ${
+                    inspectOrder.status === "ASSIGNED"
+                      ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-bold"
+                      : "border-slate-200 dark:border-white/10 text-slate-500 dark:text-zinc-500"
+                  }`}
+                >
+                  Assigned
+                </div>
+                <div
+                  className={`py-1.5 px-1 rounded-md border ${
+                    inspectOrder.status === "TRAVELLING" || inspectOrder.status === "ON_SITE"
+                      ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-[#06b6d4] font-bold"
+                      : "border-slate-200 dark:border-white/10 text-slate-500 dark:text-zinc-500"
+                  }`}
+                >
+                  On Site
+                </div>
+                <div
+                  className={`py-1.5 px-1 rounded-md border ${
+                    inspectOrder.status === "WORK_COMPLETED_AWAITING_CONFIRMATION"
+                      ? "border-cyan-500 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-[#06b6d4] font-bold"
+                      : "border-slate-200 dark:border-white/10 text-slate-500 dark:text-zinc-500"
+                  }`}
+                >
+                  Sign-Off
+                </div>
+                <div
+                  className={`py-1.5 px-1 rounded-md border ${
+                    inspectOrder.status === "COMPLETED"
+                      ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-bold"
+                      : "border-slate-200 dark:border-white/10 text-slate-500 dark:text-zinc-500"
+                  }`}
+                >
+                  Completed
+                </div>
+              </div>
+
+              {/* Key Info (2-Column Compact Grid) */}
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 grid grid-cols-2 gap-3">
+                <div>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
+                    Customer / Facility
+                  </span>
+                  <span className="font-semibold text-slate-950 dark:text-zinc-50 block mt-0.5">
+                    {inspectOrder.customerName}
+                  </span>
+                  {inspectOrder.facilityAddress && (
+                    <span className="text-[11px] text-slate-600 dark:text-zinc-400 block truncate" title={inspectOrder.facilityAddress}>
+                      {inspectOrder.facilityAddress}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
+                    Trade
+                  </span>
+                  <span className="font-semibold text-slate-950 dark:text-zinc-50 block mt-0.5">
+                    {inspectOrder.category}
+                  </span>
+                </div>
+                <div className="col-span-2 pt-2.5 border-t border-slate-200 dark:border-white/10">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
+                    Technician
+                  </span>
+                  <span className="font-semibold text-slate-950 dark:text-zinc-50 block mt-0.5">
+                    {inspectOrder.assignedTechnicianName || "Unassigned"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Concise Resolution / Summary (if completed) */}
+              {inspectOrder.status === "COMPLETED" && (
+                <div className="p-3 rounded-xl border border-emerald-200 dark:border-emerald-500/20 bg-emerald-50/70 dark:bg-emerald-500/10">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 block">
+                    Resolution / Summary
+                  </span>
+                  <p className="text-xs text-slate-900 dark:text-zinc-100 mt-0.5 line-clamp-2">
+                    {inspectOrder.completionReport?.workPerformed ||
+                      inspectOrder.completionReport?.notes ||
+                      inspectOrder.workNotes ||
+                      inspectOrder.problemSummary}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Single Close Button Footer */}
+            <div className="p-4 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 flex justify-end">
+              <button
+                type="button"
+                onClick={handleCloseModals}
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50 hover:bg-white dark:hover:bg-zinc-800 transition-colors"
+              >
+                Close
               </button>
             </div>
           </div>
