@@ -7,7 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Layout } from "../../components/Layout";
 import { ServiceRequest, ServiceCategory, PriorityLevel, RequestStatus } from "../../types";
 import { CANONICAL_SERVICE_CATEGORIES } from "../../types";
-import { dispatcherService } from "../../services/dispatcherService";
+import { dispatcherService, formatServiceRequestCode } from "../../services/dispatcherService";
 import {
   SearchIcon,
   XIcon,
@@ -412,7 +412,7 @@ export const ServiceRequests: FC = () => {
                       className="odd:bg-white even:bg-slate-50/90 hover:bg-emerald-50/50 dark:odd:bg-zinc-900 dark:even:bg-zinc-900 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer group"
                     >
                       <td className="py-2.5 px-3 font-mono font-bold text-xs text-slate-950 dark:text-zinc-100 whitespace-nowrap truncate">
-                        {req.id}
+                        {formatServiceRequestCode(req)}
                       </td>
                       <td className="py-2.5 px-3">
                         <div className="font-semibold text-slate-950 dark:text-zinc-100 truncate text-xs" title={req.customerName}>
@@ -420,8 +420,8 @@ export const ServiceRequests: FC = () => {
                         </div>
                       </td>
                       <td className="py-2.5 px-3">
-                        <div className="font-semibold text-slate-950 dark:text-zinc-100 truncate text-xs" title={req.assetName}>
-                          {req.assetName}
+                        <div className="font-semibold text-slate-950 dark:text-zinc-100 truncate text-xs" title={req.assetName || req.problemTitle}>
+                          {req.assetName || req.problemTitle}
                         </div>
                         <div className="text-[11px] text-slate-600 dark:text-zinc-400 truncate" title={req.category}>
                           {req.category}
@@ -483,7 +483,7 @@ export const ServiceRequests: FC = () => {
                   Request details
                 </span>
                 <h3 id={drawerHeadingId} className="text-sm font-bold text-slate-950 dark:text-zinc-50">
-                  {selectedDetailRequest.id}
+                  {formatServiceRequestCode(selectedDetailRequest)}
                 </h3>
               </div>
               <div className="flex items-center gap-2">
