@@ -192,48 +192,7 @@ export function NewServiceRequest() {
   return (
     <Layout title="New Service Request">
       <div className="max-w-4xl mx-auto pb-24">
-        {hasActiveRequest && activeRequest ? (
-          /* Focused Single Active Request Blocker Card */
-          <div className="p-8 rounded-xl border border-slate-300 border-l-4 border-l-emerald-500 dark:border-white/5 dark:border-l-white/5 bg-white dark:bg-zinc-900 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-lg text-center space-y-5">
-            <div className="w-14 h-14 rounded-xl bg-slate-100 dark:bg-zinc-800/80 border border-slate-300/80 dark:border-white/10 text-slate-600 dark:text-zinc-400 mx-auto flex items-center justify-center">
-              <LockIcon size={24} className="text-slate-600 dark:text-zinc-400" />
-            </div>
-
-            <div className="space-y-1.5">
-              <h2 className="font-heading font-bold text-xl text-slate-900 dark:text-zinc-50 tracking-tight">
-                Active Service Request In Progress
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-zinc-400 max-w-md mx-auto leading-relaxed">
-                To guarantee rapid technician dispatch and strict physical SLA compliance, each facility is limited to one active request at a time.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-100 dark:bg-zinc-950/80 border border-slate-300/80 dark:border-white/5 text-left text-xs space-y-2 max-w-md mx-auto">
-              <div className="flex items-center justify-between">
-                <span className="font-mono font-bold text-emerald-700 dark:text-[#10b981]">{activeRequest.id}</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-500/10 dark:text-cyan-400 dark:border-cyan-500/20">
-                  {activeRequest.status.replace(/_/g, " ")}
-                </span>
-              </div>
-              <div className="font-semibold text-slate-950 dark:text-zinc-200 truncate">
-                {activeRequest.problemTitle}
-              </div>
-              <div className="text-[11px] text-slate-700 dark:text-zinc-400 truncate font-medium">
-                Asset: {activeRequest.assetName} · {activeRequest.category}
-              </div>
-            </div>
-
-            <div className="pt-2 flex items-center justify-center">
-              <Link
-                to="/customer"
-                className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 dark:hover:bg-[#34d399] transition-all shadow-sm"
-              >
-                <span>View Active Request</span>
-                <ArrowRightIcon size={14} />
-              </Link>
-            </div>
-          </div>
-        ) : submittedSuccess ? (
+        {submittedSuccess ? (
           <div className="p-8 rounded-xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-center space-y-4 animate-fade-in shadow-sm">
             <div className="w-16 h-16 rounded-2xl bg-[#10b981] text-zinc-950 font-extrabold text-2xl mx-auto flex items-center justify-center">
               ✓

@@ -198,8 +198,10 @@ export function Checkout() {
         address: facilityAddress.trim() || undefined,
       });
     } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: string } }; message?: string };
       const msg =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        e?.response?.data?.error ||
+        e?.message ||
         "Failed to activate subscription. Please try again.";
       setTxnError(msg);
       setCheckoutStep("form");

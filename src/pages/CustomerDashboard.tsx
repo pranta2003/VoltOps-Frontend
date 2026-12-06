@@ -95,10 +95,21 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
   const [priorityFilter, setPriorityFilter] = useState<string>("ALL");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
 
-  // Subscription Credit State
-  const [subscription, setSubscription] = useState<SubscriptionEntitlement>(() =>
-    customerService.getSubscription(user?.id)
-  );
+  // Subscription Credit State (populated from live GET /api/customers/subscription)
+  const [subscription, setSubscription] = useState<SubscriptionEntitlement>({
+    hasActiveSubscription: false,
+    planId: null,
+    planName: "Loading Plan...",
+    includedVisits: 0,
+    usedVisits: 0,
+    remainingVisits: 0,
+    billingCycleResetDate: new Date().toISOString(),
+    isExhausted: false,
+    isNegotiated: false,
+    needsConfiguration: false,
+    statusMessage: "Checking subscription status...",
+    eligibleWorkOrderIds: [],
+  });
 
   // Purchases & Receipts State
   const [purchases, setPurchases] = useState<CustomerPurchase[]>(() =>
@@ -161,6 +172,21 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
     customerService.fetchLiveSubscription().then((liveSub) => {
       if (liveSub) {
         setSubscription(liveSub);
+      } else {
+        setSubscription({
+          hasActiveSubscription: false,
+          planId: null,
+          planName: "No Active Plan",
+          includedVisits: 0,
+          usedVisits: 0,
+          remainingVisits: 0,
+          billingCycleResetDate: new Date().toISOString(),
+          isExhausted: true,
+          isNegotiated: false,
+          needsConfiguration: false,
+          statusMessage: "No active subscription found",
+          eligibleWorkOrderIds: [],
+        });
       }
     });
 
@@ -231,16 +257,22 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             }
           }
 
-          let formattedDate = r.submittedAt;
-          try {
-            formattedDate = new Date(r.submittedAt).toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              hour: "2-digit",
-              minute: "2-digit",
-            });
-          } catch {
-            // Keep raw string
+          const rawDateStr =
+            r.submittedAt ||
+            (r as unknown as { createdAt?: string }).createdAt ||
+            (r as unknown as { updatedAt?: string }).updatedAt ||
+            "";
+          let formattedDate = "Just now";
+          if (rawDateStr) {
+            const parsed = new Date(rawDateStr);
+            if (!Number.isNaN(parsed.getTime())) {
+              formattedDate = parsed.toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+            }
           }
 
           return {
@@ -253,7 +285,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             coveragePlan: r.coveragePlan,
             displayStatus,
             submittedDate: formattedDate,
-            rawSubmittedAt: r.submittedAt,
+            rawSubmittedAt: rawDateStr,
             arrivalSlaWindow,
             assignedTech,
             workOrderId: linkedOrder?.id || r.workOrderId,
@@ -272,9 +304,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
           setSelectedRequest((prev) => (prev && mapped.some((m) => m.id === prev.id) ? prev : mapped[0]));
         }
 
-        // Update subscription status and purchases
-        const sub = customerService.getSubscription(user?.id);
-        setSubscription(sub);
+        // Update purchases
         setPurchases(operationalStore.getPurchases(user?.id));
       })
       .catch((err) => {
@@ -494,13 +524,12 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
   ];
 
   // ── Single Active Request Rule & Telemetry Metrics ──
-  const hasActiveRequest = activeRequests.length > 0;
-  const remainingVisits = subscription.remainingVisits ?? 27;
-  const includedVisits = subscription.includedVisits ?? 30;
-  const allowancePct = Math.min(
-    100,
-    Math.max(0, Math.round((remainingVisits / includedVisits) * 100))
-  );
+  const remainingVisits = subscription.remainingVisits ?? 0;
+  const includedVisits = subscription.includedVisits ?? 0;
+  const allowancePct =
+    includedVisits > 0
+      ? Math.min(100, Math.max(0, Math.round((remainingVisits / includedVisits) * 100)))
+      : 0;
 
   const slaLabel = useMemo(() => {
     switch (subscription.planId) {
@@ -535,23 +564,13 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
           >
             <RefreshCwIcon size={15} className={isLoading ? "animate-spin text-[#10b981]" : ""} />
           </button>
-          {hasActiveRequest ? (
-            <div
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 border border-slate-300 dark:border-white/5 flex items-center gap-1.5 cursor-not-allowed select-none"
-              title="Active request open. You must complete or resolve your current request before submitting a new one."
-            >
-              <LockIcon size={13} className="text-slate-500" />
-              <span>Active request open</span>
-            </div>
-          ) : (
-            <Link
-              to="/customer/new-request"
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:hover:bg-[#059669] dark:text-zinc-950 transition-all shadow-sm dark:shadow-md flex items-center gap-1.5 active:scale-[0.98]"
-            >
-              <span className="font-extrabold text-sm">+</span>
-              <span>New Request</span>
-            </Link>
-          )}
+          <Link
+            to="/customer/new-request"
+            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:hover:bg-[#059669] dark:text-zinc-950 transition-all shadow-sm dark:shadow-md flex items-center gap-1.5 active:scale-[0.98]"
+          >
+            <span className="font-extrabold text-sm">+</span>
+            <span>New Request</span>
+          </Link>
         </div>
       }
     >
@@ -599,16 +618,34 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#10b981]/15 dark:text-[#10b981] dark:border-[#10b981]/30">
-                  {subscription.planName || "24/7 Priority Plan"}
+                  {subscription.planName || "No Active Plan"}
                 </span>
               </div>
-              <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
-                {remainingVisits} of {includedVisits} Visits Remaining
-              </div>
-              <div className="text-xs text-slate-700 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
-                <ClockIcon size={12} className="text-[#10b981] shrink-0" />
-                <span className="truncate">{slaLabel}</span>
-              </div>
+              {subscription.hasActiveSubscription ? (
+                <>
+                  <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
+                    {remainingVisits} of {includedVisits} Visits Remaining
+                  </div>
+                  <div className="text-xs text-slate-700 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
+                    <ClockIcon size={12} className="text-[#10b981] shrink-0" />
+                    <span className="truncate">{slaLabel}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
+                    {subscription.planName === "Loading Plan..." ? "Loading subscription..." : "No Active Plan"}
+                  </div>
+                  {subscription.planName !== "Loading Plan..." && (
+                    <Link
+                      to="/checkout?plan=8hr"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-[#10b981] hover:underline"
+                    >
+                      Activate a Coverage Plan →
+                    </Link>
+                  )}
+                </>
+              )}
             </div>
           </div>
 
