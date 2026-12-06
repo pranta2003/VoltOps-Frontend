@@ -817,12 +817,24 @@ export function Checkout() {
             {/* Transaction ID Form */}
             <form onSubmit={handleVerifyAndCompletePayment} className="space-y-3">
               <div>
-                <label
-                  htmlFor="transaction-id-input"
-                  className="text-xs font-semibold text-[var(--text-primary)] block mb-1.5"
-                >
-                  Enter Transaction ID <span className="text-rose-500">*</span>
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label
+                    htmlFor="transaction-id-input"
+                    className="text-xs font-semibold text-[var(--text-primary)]"
+                  >
+                    Enter Transaction ID <span className="text-rose-500">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTransactionIdInput("VOLT2026TXN");
+                      if (txnError) setTxnError(null);
+                    }}
+                    className="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors"
+                  >
+                    Use Demo ID (VOLT2026TXN)
+                  </button>
+                </div>
                 <input
                   id="transaction-id-input"
                   type="text"
