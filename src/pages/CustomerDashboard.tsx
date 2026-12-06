@@ -12,6 +12,7 @@ import {
   CustomerPurchase,
 } from "../types";
 import { customerService } from "../services/customerService";
+import { formatServiceRequestCode } from "../services/dispatcherService";
 import { operationalStore } from "../services/operationalStore";
 import {
   SubscriptionEntitlement,
@@ -36,8 +37,10 @@ import {
 
 export interface CustomerViewRequest {
   id: string;
+  displayCode: string;
   category: ServiceCategory;
   asset: string;
+  facilityAddress?: string;
   problem: string;
   description: string;
   priority: PriorityLevel;
@@ -197,16 +200,23 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
         const workOrders = operationalStore.getWorkOrders();
 
         const mapped: CustomerViewRequest[] = rawRequests.map((r) => {
-          const linkedOrder = workOrders.find((w) => w.id === r.workOrderId || w.requestId === r.id);
+          const linkedOrder =
+            (r as any).workOrder ||
+            workOrders.find((w) => w.id === r.workOrderId || w.requestId === r.id);
 
           let displayStatus: CustomerViewRequest["displayStatus"] = "NEW";
           let arrivalSlaWindow = "Pending review";
-          let assignedTech = undefined;
-          let workNotes = undefined;
+          let assignedTech: string | undefined = undefined;
+          let workNotes: string | undefined = undefined;
 
           if (linkedOrder) {
             displayStatus = linkedOrder.status as CustomerViewRequest["displayStatus"];
-            assignedTech = linkedOrder.assignedTechnicianName;
+            assignedTech =
+              linkedOrder.assignedTechnicianName ||
+              linkedOrder.assignedTechnician?.user?.name ||
+              linkedOrder.assignedTechnician?.fullName ||
+              linkedOrder.assignedTechnician?.name ||
+              undefined;
             workNotes = linkedOrder.workNotes;
 
             switch (linkedOrder.status) {
@@ -242,10 +252,17 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                 break;
             }
           } else {
-            if (r.status === "REVIEWING") {
+            const rawStatus = r.status as string;
+            if (rawStatus === "COMPLETED" || rawStatus === "RESOLVED") {
+              displayStatus = "COMPLETED";
+              arrivalSlaWindow = "Completed & verified";
+            } else if (rawStatus === "CANCELLED") {
+              displayStatus = "CANCELLED";
+              arrivalSlaWindow = "Cancelled";
+            } else if (rawStatus === "CONVERTED" || rawStatus === "REVIEWING") {
               displayStatus = "REVIEWING";
               arrivalSlaWindow = "Reviewing candidates";
-            } else if (r.status === "NEW") {
+            } else {
               displayStatus = "NEW";
               if (r.coveragePlan === "247-priority") {
                 arrivalSlaWindow = "20m SLA (Pending)";
@@ -277,8 +294,10 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
 
           return {
             id: r.id,
+            displayCode: formatServiceRequestCode(r),
             category: r.category,
             asset: r.assetName,
+            facilityAddress: r.facilityAddress,
             problem: r.problemTitle,
             description: r.problemDescription,
             priority: r.priority,
@@ -296,13 +315,15 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
 
         setRequests(mapped);
 
-        // Auto-select first active request if none selected
+        // Auto-select first active request or refresh currently selected request
         const active = mapped.filter((r) => r.displayStatus !== "COMPLETED" && r.displayStatus !== "CANCELLED");
-        if (active.length > 0) {
-          setSelectedRequest((prev) => (prev && mapped.some((m) => m.id === prev.id) ? prev : active[0]));
-        } else if (mapped.length > 0) {
-          setSelectedRequest((prev) => (prev && mapped.some((m) => m.id === prev.id) ? prev : mapped[0]));
-        }
+        setSelectedRequest((prev) => {
+          if (prev) {
+            const refreshed = mapped.find((m) => m.id === prev.id);
+            if (refreshed) return refreshed;
+          }
+          return active[0] || mapped[0] || null;
+        });
 
         // Update purchases
         setPurchases(operationalStore.getPurchases(user?.id));
@@ -343,6 +364,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
         const q = searchQuery.toLowerCase();
         const matches =
           r.id.toLowerCase().includes(q) ||
+          r.displayCode.toLowerCase().includes(q) ||
           r.asset.toLowerCase().includes(q) ||
           r.problem.toLowerCase().includes(q) ||
           (r.assignedTech && r.assignedTech.toLowerCase().includes(q)) ||
@@ -400,8 +422,9 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
         return 2; // En Route
       case "ON_SITE":
       case "WORK_COMPLETED_AWAITING_CONFIRMATION":
+        return 3; // On Site / Awaiting Confirmation
       case "COMPLETED":
-        return 3; // On Site / Complete
+        return 4; // All steps completed & green
       case "CANCELLED":
       default:
         return 0;
@@ -520,7 +543,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
     { label: "Logged" },
     { label: "Triaged" },
     { label: "En Route" },
-    { label: "On Site" },
+    { label: activeRequestObj?.displayStatus === "COMPLETED" ? "Completed" : "On Site" },
   ];
 
   // ── Single Active Request Rule & Telemetry Metrics ──
@@ -704,7 +727,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             <div className="flex items-center gap-3 min-w-0">
               <StarIcon size={18} className="text-emerald-700 dark:text-[#10b981] shrink-0" fill="currentColor" />
               <span className="truncate">
-                Service completed on <strong className="font-bold text-emerald-800 dark:text-emerald-400">{pendingFeedbackRequest.asset}</strong> ({pendingFeedbackRequest.id}).
+                Service completed on <strong className="font-bold text-emerald-800 dark:text-emerald-400">{pendingFeedbackRequest.asset}</strong> ({pendingFeedbackRequest.displayCode}).
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -814,7 +837,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                               isSelected ? "text-emerald-950 dark:text-zinc-950" : "text-slate-800 dark:text-zinc-300"
                             }`}
                           >
-                            {req.id}
+                            {req.displayCode}
                           </span>
                           {renderStatusBadge(req.displayStatus, isSelected)}
                         </div>
@@ -844,11 +867,13 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-base font-extrabold text-slate-950 dark:text-white">
-                        Request {activeRequestObj.workOrderId || activeRequestObj.id}
+                        Request {activeRequestObj.displayCode}
                       </h3>
-                      <div className="text-xs text-slate-700 dark:text-zinc-400 mt-0.5 font-medium">
-                        {activeRequestObj.asset} · Savar Commercial Complex
-                      </div>
+                      {(activeRequestObj.asset || activeRequestObj.facilityAddress) && (
+                        <div className="text-xs text-slate-700 dark:text-zinc-400 mt-0.5 font-medium">
+                          {[activeRequestObj.asset, activeRequestObj.facilityAddress].filter(Boolean).join(" · ")}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -892,7 +917,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                     <div
                       className="absolute top-5 left-4 h-1 bg-[#10b981] -translate-y-1/2 z-0 rounded-full transition-all duration-500"
                       style={{
-                        width: `${Math.min(94, (activeStep / (timelineSteps.length - 1)) * 92)}%`,
+                        width: `${Math.min(94, (Math.min(activeStep, timelineSteps.length - 1) / (timelineSteps.length - 1)) * 92)}%`,
                       }}
                     />
 
@@ -932,57 +957,58 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                   </div>
                 </div>
 
-                {/* ── Detail Card 2: Assigned Certified Specialist ── */}
-                <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 flex items-center justify-between border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-sm shadow-xs dark:bg-zinc-800 dark:border-[#10b981]/30 dark:text-[#10b981] flex items-center justify-center">
-                      {activeRequestObj.assignedTech
-                        ? activeRequestObj.assignedTech
-                            .split(" ")
-                            .map((n) => n[0])
-                            .join("")
-                            .slice(0, 2)
-                        : "TA"}
-                    </div>
-                    <div>
-                      <div className="text-sm font-extrabold text-slate-950 dark:text-white">
-                        {activeRequestObj.assignedTech || "Tanvir Ahmed"}
+                {/* ── Detail Card 2: Assigned Technician (hidden if unassigned) ── */}
+                {activeRequestObj.assignedTech && (
+                  <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 flex items-center justify-between border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-11 h-11 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-sm shadow-xs dark:bg-zinc-800 dark:border-[#10b981]/30 dark:text-[#10b981] flex items-center justify-center">
+                        {activeRequestObj.assignedTech
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")
+                          .slice(0, 2)
+                          .toUpperCase()}
                       </div>
-                      <div className="text-xs text-slate-700 dark:text-zinc-400 mt-0.5 font-medium">
-                        Electrical & HVAC
+                      <div>
+                        <div className="text-sm font-extrabold text-slate-950 dark:text-white">
+                          {activeRequestObj.assignedTech}
+                        </div>
+                        <div className="text-xs text-slate-700 dark:text-zinc-400 mt-0.5 font-medium">
+                          {activeRequestObj.category}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.id);
-                        setSupportModalOpen(true);
-                      }}
-                      className="p-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/5 transition-all"
-                      title="Contact Dispatcher / Technician"
-                    >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.id);
-                        setSupportModalOpen(true);
-                      }}
-                      className="p-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/5 transition-all"
-                      title="Send Message"
-                    >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                      </svg>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.id);
+                          setSupportModalOpen(true);
+                        }}
+                        className="p-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/5 transition-all"
+                        title="Contact Dispatcher / Technician"
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.id);
+                          setSupportModalOpen(true);
+                        }}
+                        className="p-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/5 transition-all"
+                        title="Send Message"
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* ── Detail Card 3: Incident Details ── */}
                 <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 space-y-4 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
@@ -1013,28 +1039,34 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                   </div>
                 </div>
 
-                {/* Technician Completion Report (when present) */}
-                {activeRequestObj.completionReport && (
-                  <div className="bg-emerald-50/70 dark:bg-zinc-900 rounded-xl p-5 space-y-3 border border-emerald-200 dark:border-[#10b981]/30 shadow-sm dark:shadow-md">
-                    <div className="flex items-center justify-between">
+                {/* Minimal Work Completed Card (when signed off / completed) */}
+                {activeRequestObj.displayStatus === "COMPLETED" && (
+                  <div className="bg-emerald-50/70 dark:bg-zinc-900 rounded-xl p-5 space-y-2.5 border border-emerald-200 dark:border-[#10b981]/30 shadow-sm dark:shadow-md">
+                    <div className="flex items-center justify-between gap-2">
                       <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-[#10b981] flex items-center gap-1.5">
                         <CheckCircleIcon size={15} />
-                        <span>Technician Completion Report</span>
+                        <span>Work Completed</span>
                       </div>
                       <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-transparent px-2 py-0.5 rounded-full">
-                        ✓ Dispatcher Approved
+                        Verified &amp; Completed
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-900 dark:text-zinc-200 leading-relaxed font-medium">
-                      {activeRequestObj.completionReport.workPerformed || activeRequestObj.completionReport.notes}
-                    </p>
-
-                    {activeRequestObj.completionReport.diagnosis && (
-                      <div className="text-xs text-slate-700 dark:text-zinc-400">
-                        <strong className="text-slate-950 dark:text-white">Diagnosis:</strong> {activeRequestObj.completionReport.diagnosis}
+                    {(activeRequestObj.completionReport?.technicianName || activeRequestObj.assignedTech) && (
+                      <div className="text-xs text-slate-700 dark:text-zinc-300">
+                        <span className="text-slate-500 dark:text-zinc-400">Technician: </span>
+                        <span className="font-semibold text-slate-950 dark:text-white">
+                          {activeRequestObj.completionReport?.technicianName || activeRequestObj.assignedTech}
+                        </span>
                       </div>
                     )}
+
+                    <p className="text-xs text-slate-900 dark:text-zinc-200 leading-relaxed font-medium">
+                      {activeRequestObj.completionReport?.workPerformed ||
+                        activeRequestObj.completionReport?.notes ||
+                        activeRequestObj.workNotes ||
+                        "Service verified and completed."}
+                    </p>
                   </div>
                 )}
               </>
@@ -1127,7 +1159,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                 <tbody className="divide-y divide-slate-200 dark:divide-white/[0.04]">
                   {filteredRequests.map((req) => (
                     <tr key={req.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02] text-slate-800 dark:text-zinc-200">
-                      <td className="py-3 px-3 font-mono font-bold text-slate-950 dark:text-white">{req.id}</td>
+                      <td className="py-3 px-3 font-mono font-bold text-slate-950 dark:text-white">{req.displayCode}</td>
                       <td className="py-3 px-3">
                         <div className="font-semibold text-slate-950 dark:text-white">{req.problem}</div>
                         <div className="text-[11px] text-slate-700 dark:text-zinc-400 font-medium">{req.asset}</div>
