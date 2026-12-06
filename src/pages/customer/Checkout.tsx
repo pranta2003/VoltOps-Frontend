@@ -190,6 +190,24 @@ export function Checkout() {
     const receiptId = `REC-${selectedGateway.id.toUpperCase()}-${suffix}`;
 
     try {
+      await api.post("/customers/subscription/activate", {
+        plan: planPricing.id,
+        billingCycle: billingPeriod,
+        transactionId: normalizedTxn,
+        facilityName: facilityName.trim() || user?.company || undefined,
+        address: facilityAddress.trim() || undefined,
+      });
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        "Failed to activate subscription. Please try again.";
+      setTxnError(msg);
+      setCheckoutStep("form");
+      setIsVerifyModalOpen(true);
+      return;
+    }
+
+    try {
       await api.post("/webhooks/payment", {
         purchaseId,
         transactionId: normalizedTxn,

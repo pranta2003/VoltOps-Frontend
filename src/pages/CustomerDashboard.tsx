@@ -158,6 +158,12 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
     setIsLoading(true);
     setError(null);
 
+    customerService.fetchLiveSubscription().then((liveSub) => {
+      if (liveSub) {
+        setSubscription(liveSub);
+      }
+    });
+
     customerService
       .getRequests(user?.id)
       .then((res) => {
