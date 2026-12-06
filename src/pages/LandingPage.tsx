@@ -439,18 +439,51 @@ export function LandingPage() {
 
   // Contact form state
   const [contactDone, setContactDone] = useState(false);
+  const [contactSending, setContactSending] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
   const [cName, setCName] = useState("");
   const [cEmail, setCEmail] = useState("");
   const [cCompany, setCCompany] = useState("");
   const [cMsg, setCMsg] = useState("");
 
-  const handleContact = (e: FormEvent) => {
+  const handleContact = async (e: FormEvent) => {
     e.preventDefault();
-    setContactDone(true);
-    setCName("");
-    setCEmail("");
-    setCCompany("");
-    setCMsg("");
+    if (contactSending) return;
+    setContactSending(true);
+    setContactError(null);
+    try {
+      const res = await fetch(
+        "https://formsubmit.co/ajax/prantakumerpandit@gmail.com",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            name: cName.trim(),
+            email: cEmail.trim(),
+            company: cCompany.trim() || "Not specified",
+            message: cMsg.trim(),
+            _subject: "New VoltOps Inquiry",
+            _template: "table",
+          }),
+        }
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok || (data && data.success === "false")) {
+        throw new Error("Failed to send inquiry.");
+      }
+      setContactDone(true);
+      setCName("");
+      setCEmail("");
+      setCCompany("");
+      setCMsg("");
+    } catch {
+      setContactError("We couldn't send your inquiry automatically right now.");
+    } finally {
+      setContactSending(false);
+    }
   };
 
   const handlePlan = (plan: PlanId) => {
@@ -1969,10 +2002,15 @@ export function LandingPage() {
               </div>
               <div className="space-y-3">
                 {[
-                  { icon: MailIcon, label: "Email", value: "support@voltops.example" },
+                  {
+                    icon: MailIcon,
+                    label: "Email",
+                    value: "prantakumerpandit@gmail.com",
+                    href: "mailto:prantakumerpandit@gmail.com",
+                  },
                   { icon: PhoneIcon, label: "Phone", value: "+880 1XXX-XXXXXX" },
                   { icon: MapPinIcon, label: "Operations Desk", value: "Dhaka Central & Regional Hubs, Bangladesh" },
-                ].map(({ icon: Icon, label, value }, idx) => (
+                ].map(({ icon: Icon, label, value, href }, idx) => (
                   <SpotlightCard
                     key={label}
                     delay={idx * 0.08}
@@ -1984,7 +2022,16 @@ export function LandingPage() {
                     </div>
                     <div>
                       <span className="text-[11px] font-semibold block text-slate-600 dark:text-slate-400">{label}</span>
-                      <span className="text-xs font-medium text-slate-800 dark:text-slate-200">{value}</span>
+                      {href ? (
+                        <a
+                          href={href}
+                          className="text-xs font-medium text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors underline-offset-2 hover:underline"
+                        >
+                          {value}
+                        </a>
+                      ) : (
+                        <span className="text-xs font-medium text-slate-800 dark:text-slate-200">{value}</span>
+                      )}
                     </div>
                   </SpotlightCard>
                 ))}
@@ -2062,13 +2109,33 @@ export function LandingPage() {
                         className="w-full px-4 py-2.5 rounded-xl text-sm border border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-zinc-950 text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-zinc-500 focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all resize-none"
                       />
                     </div>
+                    {contactError && (
+                      <div
+                        role="alert"
+                        className="p-3.5 rounded-xl text-xs border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 space-y-1"
+                      >
+                        <p className="font-semibold">{contactError}</p>
+                        <p>
+                          Please email us directly at{" "}
+                          <a
+                            href={`mailto:prantakumerpandit@gmail.com?subject=${encodeURIComponent("New VoltOps Inquiry")}`}
+                            className="underline font-semibold hover:text-rose-900 dark:hover:text-rose-200"
+                          >
+                            prantakumerpandit@gmail.com
+                          </a>
+                          .
+                        </p>
+                      </div>
+                    )}
                     <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
+                      whileHover={contactSending ? undefined : { scale: 1.02 }}
+                      whileTap={contactSending ? undefined : { scale: 0.98 }}
                       type="submit"
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-md shadow-emerald-500/20 transition-all"
+                      disabled={contactSending}
+                      aria-busy={contactSending}
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed text-zinc-950 shadow-md shadow-emerald-500/20 transition-all"
                     >
-                      <span>Send Inquiry</span>
+                      <span>{contactSending ? "Sending..." : "Send Inquiry"}</span>
                       <ArrowRightIcon size={14} />
                     </motion.button>
                   </form>
