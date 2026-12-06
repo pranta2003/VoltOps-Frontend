@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { ServiceCategory, WorkOrder } from "../../types";
 import { CANONICAL_SERVICE_CATEGORIES } from "../../types";
 import { technicianService } from "../../services/technicianService";
+import { formatWorkOrderCode } from "../../services/dispatcherService";
 import { operationalStore } from "../../services/operationalStore";
 import {
   WrenchIcon,
@@ -20,6 +21,7 @@ import {
 
 export interface TechnicianJobItem {
   id: string;
+  displayId: string;
   requestId: string;
   customerName: string;
   customerPhone: string;
@@ -85,13 +87,14 @@ export function MyJobs() {
 
           return {
             id: w.id,
+            displayId: formatWorkOrderCode(w),
             requestId: w.requestId,
             customerName: w.customerName,
-            customerPhone: "+880 1711-204918",
+            customerPhone: w.customerPhone || "—",
             facilityAddress: w.facilityAddress,
             category: w.category,
             assetName: w.assetName,
-            assetSerial: w.assetName.includes("(") ? w.assetName.split("(")[1]?.replace(")", "") : "SN-2026-VAL",
+            assetSerial: w.assetName.includes("(") ? w.assetName.split("(")[1]?.replace(")", "") : "—",
             problemSummary: w.problemSummary,
             priority: w.priority,
             status: (w.status === "UNASSIGNED" ? "ASSIGNED" : w.status) as any,
@@ -134,9 +137,9 @@ export function MyJobs() {
         job.id,
         nextStatus,
         nextStatus === "TRAVELLING" ? "En route to facility site" : "Technician arrived on site at facility",
-        user?.name || "Kamrul Islam (Technician)"
+        user?.name || "Technician"
       );
-      setActionSuccess(`Job ${job.id} marked as ${nextStatus === "TRAVELLING" ? "En Route (TRAVELLING)" : "Arrived On Site (ON_SITE)"}`);
+      setActionSuccess(`Job ${job.displayId} marked as ${nextStatus === "TRAVELLING" ? "En Route (TRAVELLING)" : "Arrived On Site (ON_SITE)"}`);
       if (inspectJob && inspectJob.id === job.id) {
         setInspectJob({ ...inspectJob, status: nextStatus });
       }
@@ -156,9 +159,9 @@ export function MyJobs() {
       await technicianService.recordWorkProgress(
         inspectJob.id,
         interimNote.trim(),
-        user?.name || "Kamrul Islam (Technician)"
+        user?.name || "Technician"
       );
-      setActionSuccess(`Interim progress note recorded for ${inspectJob.id}.`);
+      setActionSuccess(`Interim progress note recorded for ${inspectJob.displayId}.`);
       setInterimNote("");
       loadJobs();
       setTimeout(() => setActionSuccess(null), 4000);
@@ -186,10 +189,10 @@ export function MyJobs() {
       await technicianService.submitJobCompletion(completionModalJob.id, {
         notes: detailedNotes,
         materialsUsed: materialsUsed.trim() || "No replacement parts required (Diagnostic / Calibration only)",
-        technicianName: user?.name || "Kamrul Islam (Technician)",
+        technicianName: user?.name || "Technician",
       });
 
-      setActionSuccess(`Completion report submitted for ${completionModalJob.id}. Work order moved to 'Pending Confirmation'.`);
+      setActionSuccess(`Completion report submitted for ${completionModalJob.displayId}. Work order moved to 'Pending Confirmation'.`);
       setCompletionModalJob(null);
       setCompletionNotes("");
       setMaterialsUsed("");
@@ -209,6 +212,7 @@ export function MyJobs() {
       const q = searchQuery.toLowerCase();
       const match =
         j.id.toLowerCase().includes(q) ||
+        j.displayId.toLowerCase().includes(q) ||
         j.customerName.toLowerCase().includes(q) ||
         j.assetName.toLowerCase().includes(q) ||
         j.problemSummary.toLowerCase().includes(q) ||
@@ -430,7 +434,7 @@ export function MyJobs() {
                   filteredJobs.map((job) => (
                     <tr key={job.id} className="odd:bg-white even:bg-slate-50/90 hover:bg-emerald-50/50 dark:odd:bg-zinc-900 dark:even:bg-zinc-900 dark:hover:bg-zinc-800/50 transition-colors">
                       <td className="py-3.5 px-4 font-mono font-bold text-slate-950 dark:text-zinc-50 whitespace-nowrap">
-                        <div className="text-xs font-bold tabular-nums">{job.id}</div>
+                        <div className="text-xs font-bold tabular-nums">{job.displayId}</div>
                         <div className="text-[10px] font-mono text-slate-600 dark:text-zinc-400 font-medium">
                           Ref: {job.requestId}
                         </div>
@@ -529,7 +533,7 @@ export function MyJobs() {
                               }}
                               className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-all shadow-sm"
                             >
-                              Submit Report
+                              Complete Job
                             </button>
                           )}
                           {job.status === "WORK_COMPLETED_AWAITING_CONFIRMATION" && (
@@ -569,7 +573,7 @@ export function MyJobs() {
                     REPORT JOB COMPLETION
                   </div>
                   <h3 id={completionModalHeadingId} className="font-heading font-bold text-base text-slate-950 dark:text-zinc-50">
-                    {completionModalJob.id} · {completionModalJob.assetName}
+                    {completionModalJob.displayId} · {completionModalJob.assetName}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)]">
                     Facility: {completionModalJob.customerName} ({completionModalJob.facilityAddress})
@@ -690,7 +694,7 @@ export function MyJobs() {
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
                 <div>
                   <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    {inspectJob.id}
+                    {inspectJob.displayId}
                   </span>
                   <h3 id={inspectModalHeadingId} className="font-heading font-bold text-base text-slate-950 dark:text-zinc-50">
                     {inspectJob.customerName}

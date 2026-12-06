@@ -7,7 +7,7 @@ import { Layout } from "../../components/Layout";
 import { WorkOrder, ServiceCategory, PriorityLevel, WorkOrderStatus } from "../../types";
 import { CANONICAL_SERVICE_CATEGORIES } from "../../types";
 import { TechnicianRecommendation } from "../../types/dispatcher";
-import { dispatcherService, VALID_WORK_ORDER_TRANSITIONS } from "../../services/dispatcherService";
+import { dispatcherService, VALID_WORK_ORDER_TRANSITIONS, formatWorkOrderCode } from "../../services/dispatcherService";
 import {
   SearchIcon,
   XIcon,
@@ -128,8 +128,11 @@ export const WorkOrders: FC = () => {
       });
 
       if (res.success) {
+        const orderLabel = formatWorkOrderCode(assignOrder);
         setAssignSuccess(
-          `[Local Demo] Assigned ${selectedTech.technicianName} to ${assignOrder.id} (Simulated locally; will not persist to server).`
+          res.isOffline
+            ? `[Local Demo] Assigned ${selectedTech.technicianName} to ${orderLabel} (Simulated locally; will not persist to server).`
+            : `Assigned ${selectedTech.technicianName} to ${orderLabel}.`
         );
         setTimeout(() => {
           handleCloseModals();
@@ -473,7 +476,7 @@ export const WorkOrders: FC = () => {
                         <div className="flex items-center justify-between gap-1">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span className="font-mono font-bold text-xs text-slate-950 dark:text-zinc-100">
-                              {wo.id}
+                              {formatWorkOrderCode(wo)}
                             </span>
                             {wo.status === "TRAVELLING" && (
                               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-50 text-cyan-800 border border-cyan-300 dark:bg-[#06b6d4]/15 dark:text-[#06b6d4] dark:border-[#06b6d4]/30 shrink-0">
@@ -555,7 +558,7 @@ export const WorkOrders: FC = () => {
                   Order Details
                 </span>
                 <h3 id={inspectModalHeadingId} className="text-sm font-bold text-slate-950 dark:text-zinc-50">
-                  {inspectOrder.id} — {inspectOrder.customerName}
+                  {formatWorkOrderCode(inspectOrder)} — {inspectOrder.customerName}
                 </h3>
               </div>
               <div className="flex items-center gap-2">
@@ -819,7 +822,7 @@ export const WorkOrders: FC = () => {
                   Advisory Matching Engine (SDP-4 Hard Rules)
                 </span>
                 <h3 id={assignModalHeadingId} className="text-base font-bold text-slate-950 dark:text-zinc-50">
-                  Assign Technician to {assignOrder.id}
+                  Assign Technician to {formatWorkOrderCode(assignOrder)}
                 </h3>
               </div>
               <button
@@ -834,17 +837,21 @@ export const WorkOrders: FC = () => {
             {/* Target Breakdown Card */}
             <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 text-xs space-y-1">
               <div>
-                <strong className="text-slate-950 dark:text-zinc-100">Customer:</strong> {assignOrder.customerName}
+                <strong className="text-slate-950 dark:text-zinc-100">Customer:</strong>{" "}
+                {assignOrder.customerName || "Customer Facility"}
               </div>
               <div>
-                <strong className="text-slate-950 dark:text-zinc-100">Facility:</strong> {assignOrder.facilityAddress}
+                <strong className="text-slate-950 dark:text-zinc-100">Facility:</strong>{" "}
+                {assignOrder.facilityAddress || "Facility address on file"}
               </div>
               <div>
-                <strong className="text-slate-950 dark:text-zinc-100">Required Trade:</strong> {assignOrder.category}
+                <strong className="text-slate-950 dark:text-zinc-100">Required Trade:</strong>{" "}
+                {assignOrder.category}
               </div>
               <div>
-                <strong className="text-slate-950 dark:text-zinc-100">Equipment & Problem:</strong> {assignOrder.assetName} —{" "}
-                {assignOrder.problemSummary}
+                <strong className="text-slate-950 dark:text-zinc-100">Equipment & Problem:</strong>{" "}
+                {assignOrder.assetName || "Facility Equipment"} —{" "}
+                {assignOrder.problemSummary || "Service breakdown reported"}
               </div>
             </div>
 
@@ -901,7 +908,7 @@ export const WorkOrders: FC = () => {
                               <span>•</span>
                               <span className="text-emerald-700 dark:text-emerald-400 font-semibold">✓ Active License</span>
                               <span>•</span>
-                              <span>{candidate.eligibilityFactors?.standbyAvailable ? "✓ Standby" : `${candidate.activeJobCount} Active Job(s)`}</span>
+                              <span>{`${candidate.activeJobCount ?? 0} Active Job(s)`}</span>
                               {candidate.eligibilityFactors?.branchMatched && (
                                 <>
                                   <span>•</span>

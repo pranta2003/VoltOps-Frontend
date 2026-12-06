@@ -10,7 +10,7 @@
 
 import api from "../api/axios";
 import { WorkOrder, WorkOrderStatus, Invoice } from "../types";
-import { VALID_WORK_ORDER_TRANSITIONS } from "./dispatcherService";
+import { VALID_WORK_ORDER_TRANSITIONS, normalizeWorkOrder } from "./dispatcherService";
 import { operationalStore, reconcileTechnicianOperationalStatus } from "./operationalStore";
 import { notificationService } from "./notificationService";
 
@@ -33,23 +33,43 @@ export class TechnicianApiError extends Error {
   }
 }
 
+function isLiveAuthenticatedSession(): boolean {
+  if (typeof window === "undefined") return false;
+  const hasToken = !!window.localStorage?.getItem("voltops_token");
+  const isPreview = !!window.sessionStorage?.getItem("voltops_preview_user");
+  return hasToken && !isPreview;
+}
+
 export const technicianService = {
   /**
    * Fetch active job roster assigned to the authenticated technician
    */
   async getJobs(technicianId?: string): Promise<TechnicianApiResponse<WorkOrder[]>> {
     try {
-      const res = await api.get("/technician/jobs");
-      if (res.data?.success && Array.isArray(res.data.data)) {
+      const res = await api.get("/work-orders");
+      const rawItems = Array.isArray(res.data)
+        ? res.data
+        : Array.isArray(res.data?.data)
+        ? res.data.data
+        : Array.isArray(res.data?.workOrders)
+        ? res.data.workOrders
+        : null;
+      if (rawItems !== null) {
         return {
           success: true,
-          data: res.data.data,
+          data: rawItems.map(normalizeWorkOrder),
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
       }
-    } catch {
-      // Fall through to local operational store
+    } catch (err: any) {
+      if (isLiveAuthenticatedSession()) {
+        throw new TechnicianApiError(
+          err?.response?.data?.error || err?.message || "Failed to load assigned work orders.",
+          { status: err?.response?.status }
+        );
+      }
+      // Fall through to local operational store only in demo/preview mode
     }
 
     const allWorkOrders = operationalStore.getWorkOrders();
@@ -94,20 +114,26 @@ export const technicianService = {
     actorName: string = "Kamrul Islam (Technician)"
   ): Promise<TechnicianApiResponse<WorkOrder>> {
     try {
-      const res = await api.patch(`/technician/jobs/${workOrderId}/status`, {
+      const res = await api.patch(`/work-orders/${workOrderId}/status`, {
         status: newStatus,
-        workNotes,
       });
-      if (res.data?.success && res.data.data) {
+      const updated = res.data?.workOrder ?? res.data?.data;
+      if (updated && typeof updated === "object") {
         return {
           success: true,
-          data: res.data.data,
+          data: normalizeWorkOrder(updated),
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
       }
-    } catch {
-      // Fall through to local operational store
+    } catch (err: any) {
+      if (isLiveAuthenticatedSession()) {
+        throw new TechnicianApiError(
+          err?.response?.data?.error || err?.message || "Failed to update work order status.",
+          { status: err?.response?.status }
+        );
+      }
+      // Fall through to local operational store only in demo/preview mode
     }
 
     const workOrders = operationalStore.getWorkOrders();
@@ -260,7 +286,32 @@ export const technicianService = {
       technicianName?: string;
     }
   ): Promise<TechnicianApiResponse<WorkOrder>> {
-    const actorName = report.technicianName || "Kamrul Islam (Technician)";
+    const actorName = report.technicianName || "Technician";
+
+    if (isLiveAuthenticatedSession()) {
+      try {
+        await api.post(`/work-orders/${workOrderId}/completion-report`, {
+          diagnosticFindings: report.diagnosis || report.notes,
+          workPerformed: report.workPerformed || report.notes,
+          materialsUsed: report.materialsUsed,
+        });
+      } catch (err: any) {
+        // Ignore 409 if completion report was already submitted and only status transition remains
+        if (err?.response?.status !== 409) {
+          throw new TechnicianApiError(
+            err?.response?.data?.error || err?.message || "Failed to submit completion report.",
+            { status: err?.response?.status }
+          );
+        }
+      }
+      return this.updateJobStatus(
+        workOrderId,
+        "WORK_COMPLETED_AWAITING_CONFIRMATION",
+        report.notes,
+        actorName
+      );
+    }
+
     const workOrders = operationalStore.getWorkOrders();
     const order = workOrders.find((w) => w.id === workOrderId);
     if (!order) {
