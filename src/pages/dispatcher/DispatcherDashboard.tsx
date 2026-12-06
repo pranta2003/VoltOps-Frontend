@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { Layout } from "../../components/Layout";
 import { WorkOrder, ServiceRequest } from "../../types";
 import { DispatcherMetrics, TechnicianRecommendation, DispatchEventLog } from "../../types/dispatcher";
-import { dispatcherService } from "../../services/dispatcherService";
+import { dispatcherService, formatWorkOrderCode, formatServiceRequestCode } from "../../services/dispatcherService";
 import { DonutChart } from "../../components/charts/DonutChart";
 import { HorizontalBarChart } from "../../components/charts/HorizontalBarChart";
 import { MetricCard } from "../../components/MetricCard";
@@ -130,8 +130,11 @@ export const DispatcherDashboard: FC = () => {
       });
 
       if (res.success) {
+        const orderLabel = formatWorkOrderCode(selectedWorkOrder);
         setAssignmentSuccess(
-          `[Local Demo] Dispatched ${selectedTech.technicianName} to ${selectedWorkOrder.id} (Simulated locally; will not persist to server).`
+          res.isOffline
+            ? `[Local Demo] Dispatched ${selectedTech.technicianName} to ${orderLabel} (Simulated locally; will not persist to server).`
+            : `Dispatched ${selectedTech.technicianName} to ${orderLabel}.`
         );
         setTimeout(() => {
           setSelectedWorkOrder(null);
@@ -162,7 +165,7 @@ export const DispatcherDashboard: FC = () => {
     try {
       const res = await dispatcherService.approveCompletionReport(reviewingOrder.id);
       if (res.success) {
-        setReviewActionSuccess(`Work Order ${reviewingOrder.id} approved and finalized as COMPLETED.`);
+        setReviewActionSuccess(`Work Order ${formatWorkOrderCode(reviewingOrder)} approved and finalized as COMPLETED.`);
         setTimeout(() => {
           setReviewingOrder(null);
           setReviewActionSuccess(null);
@@ -187,7 +190,7 @@ export const DispatcherDashboard: FC = () => {
     try {
       const res = await dispatcherService.requestCompletionCorrection(reviewingOrder.id, correctionReason.trim());
       if (res.success) {
-        setReviewActionSuccess(`Correction requested for Work Order ${reviewingOrder.id}. Returned to technician.`);
+        setReviewActionSuccess(`Correction requested for Work Order ${formatWorkOrderCode(reviewingOrder)}. Returned to technician.`);
         setTimeout(() => {
           setReviewingOrder(null);
           setCorrectionReason("");
@@ -417,7 +420,7 @@ export const DispatcherDashboard: FC = () => {
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono font-bold text-xs text-slate-950 dark:text-zinc-50">
-                        {order.id}
+                        {formatWorkOrderCode(order)}
                       </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-300 dark:bg-[#06b6d4]/15 dark:text-[#06b6d4] dark:border-[#06b6d4]/30">
                         Review Required
@@ -432,7 +435,7 @@ export const DispatcherDashboard: FC = () => {
                     </div>
 
                     <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium flex items-center gap-2">
-                      <span>Technician: <strong className="text-slate-950 dark:text-zinc-100 font-bold">{order.assignedTechnicianName || "Kamrul Islam"}</strong></span>
+                      <span>Technician: <strong className="text-slate-950 dark:text-zinc-100 font-bold">{order.assignedTechnicianName || "Assigned Technician"}</strong></span>
                       <span className="text-slate-300 dark:text-zinc-700">•</span>
                       <span>Submitted: {order.completionReport?.completedAt ? new Date(order.completionReport.completedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Recently"}</span>
                     </div>
@@ -547,7 +550,7 @@ export const DispatcherDashboard: FC = () => {
                 >
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono tabular-nums font-bold text-[#8a1858] dark:text-[#e879b9]">{req.id}</span>
+                      <span className="font-mono tabular-nums font-bold text-[#8a1858] dark:text-[#e879b9]">{formatServiceRequestCode(req)}</span>
                       <span className="text-[10px] font-bold text-[#8a1858] dark:text-[#e879b9] bg-rose-100 dark:bg-[#b8287a]/20 border border-rose-300 dark:border-[#b8287a]/30 px-1.5 py-0.5 rounded">
                         {req.coveragePlan === "8hr"
                           ? "Plan A (Window)"
@@ -558,9 +561,9 @@ export const DispatcherDashboard: FC = () => {
                           : "Urgent"}
                       </span>
                     </div>
-                    <div className="text-xs font-bold text-slate-950 dark:text-zinc-50 truncate">{req.customerName}</div>
+                    <div className="text-xs font-bold text-slate-950 dark:text-zinc-50 truncate">{req.customerName || req.facilityAddress || "Customer Facility"}</div>
                     <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium line-clamp-1">
-                      {req.assetName}: {req.problemTitle}
+                      {req.assetName ? `${req.assetName}: ${req.problemTitle}` : req.problemTitle}
                     </div>
                   </div>
 
@@ -614,7 +617,7 @@ export const DispatcherDashboard: FC = () => {
                 ) : (
                   activeOrders.map((wo) => (
                     <tr key={wo.id} className="odd:bg-white even:bg-slate-50/90 hover:bg-emerald-50/50 dark:odd:bg-zinc-900 dark:even:bg-zinc-900 dark:hover:bg-zinc-800/50 transition-colors">
-                      <td className="py-3 px-3.5 font-mono font-bold text-slate-950 dark:text-zinc-50 tabular-nums">{wo.id}</td>
+                      <td className="py-3 px-3.5 font-mono font-bold text-slate-950 dark:text-zinc-50 tabular-nums">{formatWorkOrderCode(wo)}</td>
                       <td className="py-3 px-3.5 font-bold text-slate-950 dark:text-zinc-50">
                         {wo.customerName}
                       </td>
@@ -687,7 +690,7 @@ export const DispatcherDashboard: FC = () => {
                   Advisory matching engine (SDP-4 rules)
                 </span>
                 <h3 id={assignModalHeadingId} className="text-base font-bold text-slate-950 dark:text-zinc-50">
-                  Assign technician — {selectedWorkOrder.id}
+                  Assign technician — {formatWorkOrderCode(selectedWorkOrder)}
                 </h3>
               </div>
               <button
@@ -856,7 +859,7 @@ export const DispatcherDashboard: FC = () => {
                     Technician completion report review
                   </h3>
                   <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-cyan-50 text-cyan-800 border border-cyan-300 dark:bg-[#06b6d4]/15 dark:text-[#06b6d4] dark:border-[#06b6d4]/30">
-                    {reviewingOrder.id}
+                    {formatWorkOrderCode(reviewingOrder)}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-zinc-400 mt-0.5 font-medium">
@@ -897,7 +900,7 @@ export const DispatcherDashboard: FC = () => {
 
               <div>
                 <span className="text-slate-600 dark:text-zinc-400 text-[10px] font-bold block">Technician & trade</span>
-                <span className="font-bold text-slate-950 dark:text-zinc-50">{reviewingOrder.assignedTechnicianName || "Kamrul Islam"}</span>
+                <span className="font-bold text-slate-950 dark:text-zinc-50">{reviewingOrder.assignedTechnicianName || "Assigned Technician"}</span>
                 <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium truncate">{reviewingOrder.category}</div>
               </div>
             </div>
