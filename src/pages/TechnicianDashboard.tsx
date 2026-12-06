@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { MetricCard } from "../components/MetricCard";
 import { HorizontalBarChart } from "../components/charts/HorizontalBarChart";
 import { technicianService } from "../services/technicianService";
+import { formatWorkOrderCode } from "../services/dispatcherService";
 import { operationalStore } from "../services/operationalStore";
 import { WorkOrder } from "../types";
 import {
@@ -21,6 +22,7 @@ import {
 
 interface TechnicianJobItem {
   id: string;
+  displayId: string;
   requestId: string;
   customerName: string;
   customerPhone?: string;
@@ -42,6 +44,7 @@ export function TechnicianDashboard() {
   const { user } = useAuth();
   const [jobs, setJobs] = useState<TechnicianJobItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedJob, setSelectedJob] = useState<TechnicianJobItem | null>(null);
   const [completionModalJob, setCompletionModalJob] = useState<TechnicianJobItem | null>(null);
   const [completionNotes, setCompletionNotes] = useState("");
@@ -59,6 +62,7 @@ export function TechnicianDashboard() {
 
   function loadTechJobs() {
     setIsLoading(true);
+    setLoadError(null);
     technicianService
       .getJobs(user?.id)
       .then((res) => {
@@ -77,13 +81,14 @@ export function TechnicianDashboard() {
 
           return {
             id: w.id,
+            displayId: formatWorkOrderCode(w),
             requestId: w.requestId,
             customerName: w.customerName,
-            customerPhone: "+880 1711-204918",
+            customerPhone: w.customerPhone || "—",
             facilityAddress: w.facilityAddress,
             category: w.category,
             assetName: w.assetName,
-            assetSerial: w.assetName.includes("(") ? w.assetName.split("(")[1]?.replace(")", "") : "SN-2026-VAL",
+            assetSerial: w.assetName.includes("(") ? w.assetName.split("(")[1]?.replace(")", "") : "—",
             problemSummary: w.problemSummary,
             priority: w.priority,
             status: (w.status === "UNASSIGNED" ? "ASSIGNED" : w.status) as any,
@@ -96,8 +101,9 @@ export function TechnicianDashboard() {
         });
         setJobs(mapped);
       })
-      .catch(() => {
-        // Fallback
+      .catch((err: any) => {
+        setLoadError(err?.message || "Failed to load assigned work orders.");
+        setJobs([]);
       })
       .finally(() => {
         setIsLoading(false);
@@ -113,12 +119,13 @@ export function TechnicianDashboard() {
   }, [user?.id]);
 
   const activeJobs = jobs.filter((j) => j.status !== "COMPLETED");
-  const enRouteJob = jobs.find(
-    (j) =>
-      j.status === "TRAVELLING" ||
-      j.status === "ON_SITE" ||
-      (j.status === "ASSIGNED" && j.priority === "URGENT")
-  );
+  const enRouteJob =
+    jobs.find(
+      (j) =>
+        j.status === "TRAVELLING" ||
+        j.status === "ON_SITE" ||
+        (j.status === "ASSIGNED" && j.priority === "URGENT")
+    ) || jobs.find((j) => j.status === "ASSIGNED");
   const completedCount = jobs.filter((j) => j.status === "COMPLETED").length;
 
   const sortedRouteJobs = [...jobs].sort((a, b) => {
@@ -139,10 +146,10 @@ export function TechnicianDashboard() {
         job.id,
         nextStatus,
         nextStatus === "TRAVELLING" ? "En route to facility site" : "Technician arrived on site at facility",
-        user?.name || "Kamrul Islam (Technician)"
+        user?.name || "Technician"
       );
       setActionSuccess(
-        `Job ${job.id} marked as ${nextStatus === "TRAVELLING" ? "En Route (TRAVELLING)" : "Arrived On Site (ON_SITE)"}`
+        `Job ${job.displayId} marked as ${nextStatus === "TRAVELLING" ? "En Route (TRAVELLING)" : "Arrived On Site (ON_SITE)"}`
       );
       if (selectedJob && selectedJob.id === job.id) {
         setSelectedJob({ ...selectedJob, status: nextStatus });
@@ -163,9 +170,9 @@ export function TechnicianDashboard() {
       await technicianService.recordWorkProgress(
         selectedJob.id,
         interimNote.trim(),
-        user?.name || "Kamrul Islam (Technician)"
+        user?.name || "Technician"
       );
-      setActionSuccess(`Interim progress note recorded for ${selectedJob.id}.`);
+      setActionSuccess(`Interim progress note recorded for ${selectedJob.displayId}.`);
       setInterimNote("");
       loadTechJobs();
       setTimeout(() => setActionSuccess(null), 4000);
@@ -193,11 +200,11 @@ export function TechnicianDashboard() {
       await technicianService.submitJobCompletion(completionModalJob.id, {
         notes: detailedNotes,
         materialsUsed: materialsUsed.trim() || "No replacement parts required (Diagnostic / Calibration only)",
-        technicianName: user?.name || "Kamrul Islam (Technician)",
+        technicianName: user?.name || "Technician",
       });
 
       setActionSuccess(
-        `Completion report submitted for ${completionModalJob.id}. Work order moved to 'Pending Confirmation'.`
+        `Completion report submitted for ${completionModalJob.displayId}. Work order moved to 'Pending Confirmation'.`
       );
       setCompletionModalJob(null);
       if (selectedJob && selectedJob.id === completionModalJob.id) {
@@ -244,6 +251,16 @@ export function TechnicianDashboard() {
       }
     >
       <div className="space-y-4 pb-24">
+        {/* Load error alert */}
+        {loadError && (
+          <div className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-800 dark:text-red-300 text-xs font-semibold flex items-center justify-between">
+            <span>{loadError}</span>
+            <button type="button" onClick={loadTechJobs} className="underline font-bold">
+              Retry
+            </button>
+          </div>
+        )}
+
         {/* Action success alert */}
         {actionSuccess && (
           <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between">
@@ -317,7 +334,7 @@ export function TechnicianDashboard() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold text-xs text-rose-800 dark:text-rose-400">{enRouteJob.id}</span>
+                  <span className="font-mono font-bold text-xs text-rose-800 dark:text-rose-400">{enRouteJob.displayId}</span>
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-200/80 text-rose-900 dark:bg-rose-500/20 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30">
                     {enRouteJob.priority} Priority
                   </span>
@@ -337,7 +354,7 @@ export function TechnicianDashboard() {
                   {enRouteJob.assetName}
                 </div>
                 <p className="text-xs text-slate-700 dark:text-zinc-400 font-medium truncate mt-0.5">
-                  {enRouteJob.problemSummary} · {enRouteJob.customerName}
+                  {enRouteJob.problemSummary} · {enRouteJob.customerName} ({enRouteJob.facilityAddress})
                 </p>
               </div>
             </div>
@@ -374,7 +391,7 @@ export function TechnicianDashboard() {
                   }}
                   className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-all shadow-sm"
                 >
-                  Submit Report
+                  Complete Job
                 </button>
               )}
               <button
@@ -441,17 +458,17 @@ export function TechnicianDashboard() {
                               : "bg-slate-200 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300"
                           }`}
                         >
-                          {job.status === "COMPLETED" ? "✓" : job.id.slice(-2)}
+                          {job.status === "COMPLETED" ? "✓" : job.displayId.slice(-2)}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span className="font-semibold text-xs text-slate-950 dark:text-zinc-50 truncate">
                               {job.customerName}
                             </span>
-                            <span className="text-[10px] font-mono text-slate-600 dark:text-zinc-400 font-medium">({job.id})</span>
+                            <span className="text-[10px] font-mono text-slate-600 dark:text-zinc-400 font-medium">({job.displayId})</span>
                           </div>
                           <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium truncate">
-                            {job.assetName}
+                            {job.assetName} · {job.facilityAddress}
                           </div>
                         </div>
                       </div>
@@ -515,7 +532,7 @@ export function TechnicianDashboard() {
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/5 pb-2.5">
                 <div>
                   <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    {selectedJob.id} · Ref: {selectedJob.requestId}
+                    {selectedJob.displayId} · Ref: {selectedJob.requestId}
                   </span>
                   <h3 id={inspectModalHeadingId} className="font-heading font-bold text-base text-slate-950 dark:text-zinc-50">
                     {selectedJob.customerName}
@@ -680,7 +697,7 @@ export function TechnicianDashboard() {
                     REPORT JOB COMPLETION
                   </div>
                   <h3 id={completionModalHeadingId} className="font-heading font-bold text-sm sm:text-base text-slate-950 dark:text-zinc-50">
-                    {completionModalJob.id} · {completionModalJob.assetName}
+                    {completionModalJob.displayId} · {completionModalJob.assetName}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-zinc-400 font-medium truncate">
                     {completionModalJob.customerName} ({completionModalJob.facilityAddress})
