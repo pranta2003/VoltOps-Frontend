@@ -244,6 +244,8 @@ export function normalizeWorkOrder(raw: any): WorkOrder {
   const techName =
     raw?.assignedTechnicianName ??
     tech?.user?.name ??
+    tech?.fullName ??
+    tech?.name ??
     undefined;
 
   const customerName =

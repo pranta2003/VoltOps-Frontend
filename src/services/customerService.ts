@@ -17,6 +17,7 @@ import api from "../api/axios";
 import { ServiceRequest, Invoice, ServiceCategory, PriorityLevel, CoveragePlanId, CustomerAsset } from "../types";
 import { getPhysicalArrivalSlaMinutes } from "../types/coverage";
 import { operationalStore } from "./operationalStore";
+import { normalizeServiceRequest, normalizeWorkOrder } from "./dispatcherService";
 import { checkCreditEligibility, getSubscriptionEntitlement, SubscriptionEntitlement, getCustomerActivePlan } from "./subscriptionService";
 
 export interface CreateServiceRequestDTO {
@@ -78,7 +79,17 @@ export const customerService = {
         ? res.data.requests
         : null;
       if (list) {
-        const sortedLive = [...list].sort(
+        const normalized = list.map((raw: any) => {
+          const sr = normalizeServiceRequest(raw);
+          if (raw?.workOrder && typeof raw.workOrder === "object") {
+            (sr as any).workOrder = normalizeWorkOrder(raw.workOrder);
+            if (!sr.workOrderId && raw.workOrder.id) {
+              sr.workOrderId = raw.workOrder.id;
+            }
+          }
+          return sr;
+        });
+        const sortedLive = [...normalized].sort(
           (a, b) =>
             new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime()
         );
