@@ -102,18 +102,23 @@ export function SupportChatWidget() {
     setIsSending(true);
 
     try {
-      const res = await api.post<{ reply: string }>("/chat", {
-        message: text,
-        language: language === "BN" ? "bn" : "en",
-        history: historyPayload,
-      });
+      const res = await api.post<{ reply?: string; data?: { reply?: string } }>(
+        "/chat",
+        {
+          message: text,
+          language: language === "BN" ? "bn" : "en",
+          history: historyPayload,
+        },
+        { timeout: 15000 }
+      );
 
-      const rawReply =
-        res.data?.reply ||
+      const rawReply = res?.data?.reply ?? res?.data?.data?.reply ?? "";
+      const sanitized = String(rawReply).replace(/\*\*/g, "").trim();
+      const replyText =
+        sanitized ||
         (language === "BN"
-          ? "দুঃখিত, এই মুহূর্তে উত্তর পাওয়া যায়নি।"
-          : "Sorry, no response was received.");
-      const replyText = rawReply.replace(/\*\*/g, "");
+          ? "স্বাগতম! VoltOps-এর সার্ভিস প্ল্যান, টেকনিশিয়ান বুকিং বা সাপোর্ট সম্পর্কে জানতে আমাকে প্রশ্ন করুন।"
+          : "Hi there! Ask me anything about VoltOps coverage plans, technician dispatch, or commercial support.");
 
       setMessages((prev) => [
         ...prev,

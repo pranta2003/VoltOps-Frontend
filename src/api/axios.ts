@@ -1,7 +1,11 @@
 import axios from "axios";
 
+const defaultApiUrl = import.meta.env.PROD
+  ? "https://voltops-backend.onrender.com/api"
+  : "http://localhost:5000/api";
+
 const rawApiUrl = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+  import.meta.env.VITE_API_URL || defaultApiUrl
 ).replace(/\/+$/, "");
 
 const api = axios.create({
