@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "test": "node --test tests/adminService.test.mjs tests/dispatcherService.test.mjs tests/workflowIntegration.test.mjs tests/authService.test.mjs",
+    "test": "node --test tests/adminService.test.mjs tests/dispatcherService.test.mjs tests/workflowIntegration.test.mjs tests/authService.test.mjs tests/landingPage.test.mjs",
     "preview": "vite preview"
   },
   "engines": {
