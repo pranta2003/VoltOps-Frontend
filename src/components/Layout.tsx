@@ -161,7 +161,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
             <button
               onClick={handleSignOut}
               type="button"
-              className="text-[11px] text-slate-400 hover:text-white transition-colors px-2 py-1 rounded-md hover:bg-white/10 shrink-0"
+              className="text-[11px] text-slate-300 hover:text-white transition-all px-2.5 py-1 rounded-full border border-white/20 hover:border-emerald-400/60 bg-white/[0.04] hover:bg-white/[0.08] shrink-0"
               title="Sign out"
             >
               Sign out
@@ -194,7 +194,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
         )}
 
         {/* Top Header Bar */}
-        <header className="h-14 shrink-0 border-b border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 shadow-xs dark:shadow-none px-4 sm:px-6 flex items-center justify-between gap-3 min-w-0 w-full">
+        <header className="h-14 shrink-0 border-b border-slate-200/80 dark:border-white/15 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md shadow-sm px-4 sm:px-6 flex items-center justify-between gap-3 min-w-0 w-full">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Mobile menu trigger */}
             <button
