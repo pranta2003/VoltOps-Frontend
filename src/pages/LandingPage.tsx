@@ -1340,18 +1340,18 @@ export function LandingPage() {
             </span>
           </h2>
           <p className="text-sm text-slate-700 dark:text-slate-300">
-            All plans include qualified coordination across all seven service trades.
+            All 7 trades included.
           </p>
         </motion.div>
 
         {/* SLA Clarification Banner */}
         <div
-          className="max-w-2xl mx-auto mb-10 p-4 rounded-xl border border-slate-300 border-l-4 border-l-emerald-500 dark:border-white/10 dark:border-l-emerald-500 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none text-xs sm:text-sm flex items-start gap-3"
+          className="max-w-2xl mx-auto mb-10 p-3.5 rounded-xl border border-slate-300 border-l-4 border-l-emerald-500 dark:border-white/10 dark:border-l-emerald-500 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none text-xs sm:text-sm flex items-center gap-3"
         >
-          <ClockIcon size={18} className="shrink-0 text-[#10b981] mt-0.5" />
+          <ClockIcon size={18} className="shrink-0 text-[#10b981]" />
           <div className="text-slate-800 dark:text-slate-200">
             <strong className="text-slate-900 dark:text-white">Physical Arrival SLA:</strong>{" "}
-            Guarantees certified technician presence physically on site at your facility within the stated window — not email acknowledgment and not repair completion.
+            Certified technician on site within the stated window.
           </div>
         </div>
 
@@ -1377,23 +1377,20 @@ export function LandingPage() {
                     Plan A
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Standard business operational window</p>
 
                 <div className="py-3 border-y border-[var(--border)]">
                   <div className="flex items-baseline gap-1">
                     <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">{COVERAGE_PLANS["8hr"].formattedPrice}</span>
-                    <span className="text-xs text-slate-500">{COVERAGE_PLANS["8hr"].billingUnit}</span>
+                    <span className="text-xs text-slate-500">/mo</span>
                   </div>
-                  <div className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5 font-medium">Prototype Pricing · 08:00 – 17:00</div>
                 </div>
 
-                <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
-                  <span className="text-[11px] text-slate-600 dark:text-slate-400 block">Arrival SLA commitment:</span>
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">No physical arrival SLA</span>
+                <div className="inline-flex items-center px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">No arrival SLA</span>
                 </div>
 
                 <ul className="space-y-2 text-xs text-slate-800 dark:text-slate-200">
-                  {["15 included visits / cycle", "Business Hours (08:00 - 16:00)", "Scheduled daytime repairs", "All 7 trades covered"].map((b) => (
+                  {["15 visits / cycle", "08:00–17:00 window", "All 7 trades"].map((b) => (
                     <li key={b} className="flex items-center gap-2 font-medium">
                       <CheckIcon className="text-emerald-500 shrink-0" />
                       <span>{b}</span>
@@ -1429,23 +1426,20 @@ export function LandingPage() {
                     Plan B
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Round-the-clock facility coverage</p>
 
                 <div className="py-3 border-y border-[var(--border)]">
                   <div className="flex items-baseline gap-1">
                     <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">{COVERAGE_PLANS["247-standard"].formattedPrice}</span>
-                    <span className="text-xs text-slate-500">{COVERAGE_PLANS["247-standard"].billingUnit}</span>
+                    <span className="text-xs text-slate-500">/mo</span>
                   </div>
-                  <div className="text-[10px] text-cyan-700 dark:text-cyan-400 mt-0.5 font-medium">Prototype Pricing · 24 Hours / 7 Days</div>
                 </div>
 
-                <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
-                  <span className="text-[11px] text-slate-600 dark:text-slate-400 block">Arrival SLA commitment:</span>
-                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">Within 40 minutes on site</span>
+                <div className="inline-flex items-center px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">40-min arrival SLA</span>
                 </div>
 
                 <ul className="space-y-2 text-xs text-slate-800 dark:text-slate-200">
-                  {["25 included visits / cycle", "Round-the-clock coverage", "40-min physical arrival SLA", "Digital repair logs"].map((b) => (
+                  {["25 visits / cycle", "24/7 coverage", "All 7 trades"].map((b) => (
                     <li key={b} className="flex items-center gap-2 font-medium">
                       <CheckIcon className="text-emerald-500 shrink-0" />
                       <span>{b}</span>
@@ -1486,23 +1480,20 @@ export function LandingPage() {
                     Plan C
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Time-critical commercial complexes</p>
 
                 <div className="py-3 border-y border-[var(--border)]">
                   <div className="flex items-baseline gap-1">
                     <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">{COVERAGE_PLANS["247-priority"].formattedPrice}</span>
-                    <span className="text-xs text-slate-500">{COVERAGE_PLANS["247-priority"].billingUnit}</span>
+                    <span className="text-xs text-slate-500">/mo</span>
                   </div>
-                  <div className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-medium">Prototype Pricing • 24/7 · 2× faster arrival SLA</div>
                 </div>
 
-                <div className="p-3 rounded-2xl border border-[#10b981]/40 bg-[#10b981]/10">
-                  <span className="text-[11px] font-semibold text-emerald-800 dark:text-[#34d399] block">Arrival SLA commitment:</span>
-                  <span className="text-base font-extrabold font-heading text-slate-900 dark:text-white">Within 20 minutes on site</span>
+                <div className="inline-flex items-center px-3 py-1.5 rounded-xl border border-[#10b981]/40 bg-[#10b981]/10">
+                  <span className="text-xs font-extrabold font-heading text-slate-900 dark:text-white">20-min arrival SLA</span>
                 </div>
 
                 <ul className="space-y-2 text-xs">
-                  {["30 included visits / cycle", "Critical commercial coverage", "20-min rapid arrival (2x faster)", "Top emergency priority"].map((b, i) => (
+                  {["30 visits / cycle", "Top emergency priority", "All 7 trades"].map((b, i) => (
                     <li key={b} className={`flex items-center gap-2 ${i === 0 || i === 1 ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-800 dark:text-slate-200"}`}>
                       <CheckIcon className="text-[#10b981] shrink-0" />
                       <span>{b}</span>
@@ -1542,22 +1533,19 @@ export function LandingPage() {
                     Plan D
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Tailored enterprise shift schedules</p>
 
                 <div className="py-3 border-y border-[var(--border)]">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">{COVERAGE_PLANS["custom"].formattedPrice}</span>
+                    <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">Custom Quote</span>
                   </div>
-                  <div className="text-[10px] text-slate-500 mt-0.5 font-medium">Enterprise Negotiated • Custom quote</div>
                 </div>
 
-                <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
-                  <span className="text-[11px] text-slate-600 dark:text-slate-400 block">Example shifts:</span>
-                  <span className="text-xs font-bold text-slate-900 dark:text-white">6, 8, 12, or 16 hours/day</span>
+                <div className="inline-flex items-center px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Custom SLA</span>
                 </div>
 
                 <ul className="space-y-2 text-xs text-slate-800 dark:text-slate-200">
-                  {["Negotiated visit allowance", "Tailored enterprise shifts", "Negotiated SLAs", "Multi-facility scaling"].map((b) => (
+                  {["Negotiated visit allowance", "Tailored enterprise shifts", "Multi-facility scaling"].map((b) => (
                     <li key={b} className="flex items-center gap-2 font-medium">
                       <CheckIcon className="text-emerald-500 shrink-0" />
                       <span>{b}</span>
