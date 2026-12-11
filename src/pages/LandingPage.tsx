@@ -8,7 +8,7 @@ import { SpotlightCard } from "../components/landing/SpotlightCard";
 import { AnimatedCounter } from "../components/landing/AnimatedCounter";
 import { LightHeroVisual } from "../components/landing/LightHeroVisual";
 import { COVERAGE_PLANS } from "../config/coveragePricing";
-import { OPERATIONAL_REACH_METRICS, OPERATIONAL_REACH_DISCLAIMER } from "../config/operationalReach";
+import { OPERATIONAL_REACH_METRICS } from "../config/operationalReach";
 import {
   IconProps,
   ZapIcon,
@@ -1633,9 +1633,6 @@ export function LandingPage() {
             <h2 className="text-3xl font-space font-bold tracking-tight text-[var(--text-primary)]">
               Operational coverage deployment
             </h2>
-            <p className="text-sm text-slate-700 dark:text-slate-300">
-              Stationed regional dispatch teams maintaining 20–40 minute physical arrival targets across major commercial corridors.
-            </p>
           </motion.div>
 
           <motion.div
@@ -1663,7 +1660,6 @@ export function LandingPage() {
                   </div>
                   <h3 className="font-bold font-heading text-base text-slate-900 dark:text-white">{hub.name}</h3>
                   <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">{hub.coverage}</div>
-                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 font-medium">{hub.desc}</p>
                 </div>
 
                 <div className="pt-3.5 border-t border-slate-200 dark:border-white/10 mt-4 flex items-center justify-between text-xs">
@@ -1704,9 +1700,6 @@ export function LandingPage() {
                 operations
               </span>
             </h2>
-            <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">
-              Multi-zone technician dispatching and enterprise reliability across all commercial hubs.
-            </p>
           </motion.div>
 
           <motion.div
@@ -1744,20 +1737,13 @@ export function LandingPage() {
                     {metric.label}
                   </h3>
                 </div>
-                <p
-                  className={`text-xs text-slate-600 dark:text-slate-400 mt-3 leading-relaxed pt-3 border-t font-medium ${
-                    metric.highlight ? "border-emerald-500/30" : "border-slate-200 dark:border-white/10"
-                  }`}
-                >
-                  {metric.description}
-                </p>
               </SpotlightCard>
             ))}
           </motion.div>
 
           {/* Understated illustrative prototype disclaimer */}
           <p className="text-center text-xs text-slate-600 dark:text-slate-400 mt-8 font-medium">
-            {OPERATIONAL_REACH_DISCLAIMER}
+            Illustrative demo figures.
           </p>
         </div>
       </section>
