@@ -658,10 +658,10 @@ export function LandingPage() {
               isNavbarDark
                 ? scrolled
                   ? "backdrop-blur-xl shadow-2xl bg-zinc-950/85 border border-white/15"
-                  : "backdrop-blur-xl shadow-xl bg-zinc-950/50 border border-white/10"
+                  : "backdrop-blur-xl shadow-xl bg-zinc-950/60 border border-white/15"
                 : scrolled
-                ? "backdrop-blur-xl shadow-md bg-white/90 border border-slate-300/90 text-slate-900"
-                : "backdrop-blur-xl shadow-sm bg-white/85 border border-slate-300/90 text-slate-900"
+                ? "backdrop-blur-xl shadow-md bg-white/90 border border-slate-200/80 text-slate-900"
+                : "backdrop-blur-xl shadow-sm bg-white/85 border border-slate-200/80 text-slate-900"
             }`}
             aria-label="Main Navigation"
           >
@@ -770,10 +770,10 @@ export function LandingPage() {
                 />
                 <Link
                   to="/login"
-                  className={`px-3 xl:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
                     isNavbarDark
-                      ? "text-slate-200 hover:text-white hover:bg-white/10"
-                      : "text-slate-700 hover:text-slate-950 hover:bg-slate-900/5"
+                      ? "border border-white/20 hover:border-emerald-400/60 bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 hover:text-white"
+                      : "border border-slate-300 hover:border-emerald-500/60 bg-slate-900/[0.03] hover:bg-slate-900/[0.06] text-slate-700 hover:text-slate-950"
                   }`}
                 >
                   Sign in

@@ -108,11 +108,12 @@ export function SupportChatWidget() {
         history: historyPayload,
       });
 
-      const replyText =
+      const rawReply =
         res.data?.reply ||
         (language === "BN"
           ? "দুঃখিত, এই মুহূর্তে উত্তর পাওয়া যায়নি।"
           : "Sorry, no response was received.");
+      const replyText = rawReply.replace(/\*\*/g, "");
 
       setMessages((prev) => [
         ...prev,
