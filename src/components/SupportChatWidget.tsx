@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { XIcon, ZapIcon, SendIcon } from "./Icons";
+import api from "../api/axios";
 
 interface ChatMessage {
   id: string;
@@ -13,6 +14,7 @@ export function SupportChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [language, setLanguage] = useState<"EN" | "BN">("EN");
   const [inputText, setInputText] = useState("");
+  const [isSending, setIsSending] = useState(false);
   const [hasUnread, setHasUnread] = useState(true);
   const shouldReduceMotion = useReducedMotion();
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -78,9 +80,9 @@ export function SupportChatWidget() {
     ],
   };
 
-  const handleSendMessage = (textToSend?: string) => {
+  const handleSendMessage = async (textToSend?: string) => {
     const text = (textToSend || inputText).trim();
-    if (!text) return;
+    if (!text || isSending) return;
 
     const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const userMsg: ChatMessage = {
@@ -90,48 +92,55 @@ export function SupportChatWidget() {
       time: now,
     };
 
+    const historyPayload = messages.slice(-10).map((m) => ({
+      role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
+      content: m.text,
+    }));
+
     setMessages((prev) => [...prev, userMsg]);
     if (!textToSend) setInputText("");
+    setIsSending(true);
 
-    // Automated demonstration response
-    setTimeout(() => {
-      let reply = "";
-      const lower = text.toLowerCase();
+    try {
+      const res = await api.post<{ reply: string }>("/chat", {
+        message: text,
+        language: language === "BN" ? "bn" : "en",
+        history: historyPayload,
+      });
 
-      if (language === "BN") {
-        if (lower.includes("ব্রেকডাউন") || lower.includes("breakdown") || lower.includes("জরুরি")) {
-          reply =
-            "জরুরি ব্রেকডাউনে আমাদের সাভার ও গাজীপুর হাব থেকে ২০ মিনিট (প্ল্যান C প্রায়োরিটি) বা ৪০ মিনিট (প্ল্যান B স্ট্যান্ডার্ড) ফিজিক্যাল অ্যারাইভাল কমিটমেন্ট রয়েছে। [ডেমো সাপোর্ট — অফলাইন প্রোটোটাইপ]";
-        } else if (lower.includes("প্রাইসিং") || lower.includes("দাম") || lower.includes("price") || lower.includes("plan")) {
-          reply =
-            "ভোল্টঅপ্স প্রোটোটাইপ প্রাইসিং: প্ল্যান A (৮-ঘণ্টা) ৳১,২০০/মাস, প্ল্যান B (২৪/৭ স্ট্যান্ডার্ড) ৳২,৫০০/মাস, এবং প্ল্যান C (২৪/৭ প্রায়োরিটি) ৳৪,০০০/মাস। [ডেমো সাপোর্ট — অফলাইন প্রোটোটাইপ]";
-        } else {
-          reply =
-            "যোগাযোগ করার জন্য ধন্যবাদ। [ডেমো সাপোর্ট — অফলাইন প্রোটোটাইপ]। প্রোডাকশন এনভায়রনমেন্টে আপনার বার্তা সরাসরি আমাদের ২৪/৭ সাভার ও গাজীপুর ডিসপ্যাচ কোঅর্ডিনেশন সেন্টারে পৌঁছে যায়।";
-        }
-      } else {
-        if (lower.includes("breakdown") || lower.includes("emergency") || lower.includes("sla")) {
-          reply =
-            "For emergency facility breakdowns, our Savar and Gazipur hubs guarantee 20-minute (Plan C Priority) or 40-minute (Plan B Standard) physical arrival on site. [Demo Support — Offline Prototype]";
-        } else if (lower.includes("price") || lower.includes("pricing") || lower.includes("plan") || lower.includes("cost")) {
-          reply =
-            "VoltOps prototype demonstration pricing: Plan A ৳1,200/mo, Plan B ৳2,500/mo, and Plan C 24/7 Priority ৳4,000/mo. [Demo Support — Offline Prototype]";
-        } else {
-          reply =
-            "Thank you for contacting VoltOps. [Demo Support — Offline Prototype]. In live production, this connects directly to our 24/7 central dispatch desk.";
-        }
-      }
+      const replyText =
+        res.data?.reply ||
+        (language === "BN"
+          ? "দুঃখিত, এই মুহূর্তে উত্তর পাওয়া যায়নি।"
+          : "Sorry, no response was received.");
 
       setMessages((prev) => [
         ...prev,
         {
           id: `bot-${Date.now()}`,
           sender: "assistant",
-          text: reply,
+          text: replyText,
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
-    }, 450);
+    } catch {
+      const fallback =
+        language === "BN"
+          ? "দুঃখিত, সার্ভারের সাথে সংযোগ করা যাচ্ছে না। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।"
+          : "Unable to reach the VoltOps AI Assistant right now. Please try again shortly.";
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `bot-${Date.now()}`,
+          sender: "assistant",
+          text: fallback,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -166,8 +175,9 @@ export function SupportChatWidget() {
                       VoltOps Support
                     </h3>
                   </div>
-                  <p className="text-[10px] text-[var(--text-muted)]">
-                    Customer Assistance • Demo Support Offline
+                  <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    AI Assistant · Online
                   </p>
                 </div>
               </div>
@@ -208,12 +218,6 @@ export function SupportChatWidget() {
                   <XIcon size={16} />
                 </button>
               </div>
-            </div>
-
-            {/* Offline Prototype Notice Banner */}
-            <div className="px-3.5 py-1.5 bg-amber-500/10 border-b border-amber-500/20 text-[10px] text-amber-800 dark:text-amber-300 font-medium flex items-center justify-between">
-              <span>Prototype Assistance Mode</span>
-              <span className="font-mono text-[9px] uppercase font-bold text-amber-600">Offline Engine</span>
             </div>
 
             {/* Messages Scroll Area */}
