@@ -43,6 +43,34 @@ export interface CustomerApiResponse<T> {
   timestamp: string;
 }
 
+/**
+ * Normalize incoming `?plan=` query strings or slugs to internal `CoveragePlanId`.
+ */
+export function normalizeCoveragePlanId(raw?: string | null): CoveragePlanId {
+  const key = (raw || "").trim().toLowerCase();
+  if (key === "8hr" || key === "8hr-daily" || key === "plan_a") return "8hr";
+  if (key === "standard" || key === "247-standard" || key === "plan_b") return "247-standard";
+  if (key === "priority" || key === "247-priority" || key === "plan_c") return "247-priority";
+  if (key === "custom" || key === "custom-coverage" || key === "plan_d") return "custom";
+  return "247-priority";
+}
+
+/**
+ * Map internal `CoveragePlanId` to canonical API plan keys (`8hr`, `standard`, `priority`, `custom`).
+ */
+export function toCanonicalPlanKey(planId: CoveragePlanId): "8hr" | "standard" | "priority" | "custom" {
+  switch (planId) {
+    case "8hr":
+      return "8hr";
+    case "247-standard":
+      return "standard";
+    case "247-priority":
+      return "priority";
+    case "custom":
+      return "custom";
+  }
+}
+
 export class CustomerApiError extends Error {
   status?: number;
   code?: string;
