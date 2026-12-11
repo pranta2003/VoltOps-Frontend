@@ -35,6 +35,9 @@ const RequestHistory = lazy(() => import("./pages/customer/RequestHistory").then
 const FacilityAssets = lazy(() => import("./pages/customer/FacilityAssets").then((m) => ({ default: m.FacilityAssets })));
 const CustomerInvoices = lazy(() => import("./pages/customer/CustomerInvoices").then((m) => ({ default: m.CustomerInvoices })));
 const Checkout = lazy(() => import("./pages/customer/Checkout").then((m) => ({ default: m.Checkout })));
+const SslcommerzGateway = lazy(() =>
+  import("./pages/customer/SslcommerzGateway").then((m) => ({ default: m.SslcommerzGateway }))
+);
 
 import { VoltOpsLoadingMark } from "./components/VoltOpsLoadingMark";
 
@@ -78,6 +81,7 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/unauthorized" element={<Unauthorized />} />
+              <Route path="/payment/sslcommerz-gateway" element={<SslcommerzGateway />} />
 
               <Route path="/" element={<HomeRedirect />} />
 
