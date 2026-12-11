@@ -20,7 +20,6 @@ import {
   CalendarIcon,
   CheckCircleIcon,
   MapPinIcon,
-  UserCheckIcon,
   ArrowRightIcon,
   BuildingIcon,
   CompassIcon,
@@ -723,7 +722,6 @@ export function LandingPage() {
               >
                 {[
                   ["#services", "Services"],
-                  ["#dispatch", "Operations"],
                   ["#how", "How It Works"],
                   ["#packages", "Plans"],
                   ["#hubs", "Coverage Hubs"],
@@ -849,7 +847,6 @@ export function LandingPage() {
               <div className="space-y-1">
                 {[
                   ["#services", "Services"],
-                  ["#dispatch", "Operations"],
                   ["#how", "How It Works"],
                   ["#packages", "Plans"],
                   ["#hubs", "Coverage Hubs"],
@@ -1248,143 +1245,6 @@ export function LandingPage() {
             <ArrowRightIcon size={14} className="text-emerald-500" />
           </a>
         </div>
-      </section>
-
-      {/* ── Section: Operations & Matching Engine Audit Trail ──────────── */}
-      <section id="dispatch" data-section-tone="auto" className="py-20 max-w-6xl mx-auto px-5">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-40px" }}
-          variants={sectionContainerVariants}
-          className="text-center max-w-xl mx-auto space-y-2.5 mb-14"
-        >
-          <span className="text-xs font-bold uppercase tracking-wider text-[#10b981] dark:text-[#34d399]">
-            Dispatch Coordination
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-space font-bold tracking-tight text-[var(--text-primary)]">
-            Transparent matching{" "}
-            <span className="font-serif-italic font-normal">
-              & audit trail
-            </span>
-          </h2>
-          <p className="text-sm text-slate-700 dark:text-slate-300">
-            Deterministic matching based on trade skills, certifications, and proximity. Final dispatch confirmed by human operations desk.
-          </p>
-        </motion.div>
-
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-40px" }}
-          variants={sectionContainerVariants}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
-        >
-          {/* Left Bento: Operations Dispatch Architecture */}
-          <SpotlightCard
-            delay={0}
-            spotlightColor="rgba(16, 185, 129, 0.16)"
-            className="lg:col-span-6 p-6 sm:p-7 rounded-2xl border border-slate-300 border-l-4 border-l-emerald-500 dark:border-white/10 dark:border-l-emerald-500/80 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none space-y-5 transition-shadow duration-300"
-          >
-            <div className="flex items-center justify-between pb-3.5 border-b border-[var(--border)]">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Dispatch Architecture</span>
-                <div className="text-2xl font-extrabold font-heading text-slate-900 dark:text-white mt-0.5">Deterministic Matching</div>
-              </div>
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#10b981]/20 text-[#10b981] dark:text-[#34d399]">
-                Advisory AI + Human
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {[
-                { label: "Trade Skill & License Verification", val: "Hard eligibility gate", progress: 100, color: "#10b981" },
-                { label: "Proximity & Hub Routing", val: "Branch hub proximity score", progress: 85, color: "#06b6d4" },
-                { label: "Active Workload Balancing", val: "Max 2 active jobs per tech", progress: 75, color: "#38bdf8" },
-              ].map(({ label, val, progress, color }, idx) => (
-                <div key={label} className="p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-white/10 space-y-1.5">
-                  <div className="flex justify-between text-xs font-semibold">
-                    <span className="text-slate-900 dark:text-white">{label}</span>
-                    <span className="text-slate-600 dark:text-slate-400 text-[11px] font-medium">{val}</span>
-                  </div>
-                  <div className="w-full bg-slate-200 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      whileInView={{ width: `${progress}%` }}
-                      viewport={{ once: true, margin: "-40px" }}
-                      transition={{ duration: 0.9, delay: 0.2 + idx * 0.15, ease: "easeOut" }}
-                      className="h-full rounded-full"
-                      style={{ background: color }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed pt-2 border-t border-[var(--border)]">
-              Human-verified dispatch. Transparent AI scoring.
-            </p>
-          </SpotlightCard>
-
-          {/* Right Bento: Candidate Audit Evaluation */}
-          <SpotlightCard
-            delay={0.1}
-            spotlightColor="rgba(6, 182, 212, 0.16)"
-            className="lg:col-span-6 p-6 sm:p-7 rounded-2xl border border-slate-300 border-l-4 border-l-cyan-500 dark:border-white/10 dark:border-l-cyan-500/80 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none space-y-4 transition-shadow duration-300"
-          >
-            <div className="flex items-center justify-between pb-3.5 border-b border-[var(--border)]">
-              <div>
-                <h3 className="font-bold font-heading text-base text-slate-900 dark:text-white">Matching Engine Audit</h3>
-                <span className="text-xs text-slate-600 dark:text-slate-400">Live candidate ranking preview</span>
-              </div>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--bg-surface-2)] text-[#10b981] dark:text-[#34d399] border border-[var(--border)]">
-                Verified Roster
-              </span>
-            </div>
-
-            {/* Top Match */}
-            <div className="p-4 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <UserCheckIcon size={16} className="text-emerald-500" />
-                  <span className="font-bold text-sm text-slate-900 dark:text-white">Tanvir Hasan</span>
-                </div>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30 tabular-nums">
-                  91% Match Score
-                </span>
-              </div>
-              <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">CCTV Specialist · Tejgaon Hub · Available</p>
-              <div className="flex gap-3 text-[11px] font-semibold text-emerald-800 dark:text-emerald-400">
-                <span>✓ Active License</span><span>✓ Standby Available</span><span>✓ 2.1 km away</span>
-              </div>
-            </div>
-
-            {/* 2nd Match */}
-            <div className="p-4 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-sm text-slate-900 dark:text-slate-200">Mehedi Zaman</span>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-900 border border-cyan-300 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-500/30 tabular-nums">
-                  78% Match Score
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Security Tech · Banani · 1 Active Job</p>
-              <div className="flex gap-3 text-[11px] font-semibold text-cyan-800 dark:text-cyan-400">
-                <span>✓ Active License</span><span>✓ Fast Transit</span><span>✓ 3.8 km away</span>
-              </div>
-            </div>
-
-            {/* Ineligible */}
-            <div className="p-4 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50/70 dark:bg-zinc-950/40">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-sm text-slate-700 dark:text-slate-400">Nayeem Islam</span>
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-900 border border-rose-300 dark:bg-[#b8287a]/20 dark:text-[#f472b6] dark:border-[#b8287a]/30">
-                  Disqualified
-                </span>
-              </div>
-              <p className="text-xs text-rose-700 dark:text-rose-400 mt-1 font-medium">✕ Trade license expired · Filtered by hard qualification gate</p>
-            </div>
-          </SpotlightCard>
-        </motion.div>
       </section>
 
       {/* ── Section: How It Works (CONCISE 5-STEP PROCESS) ─────────────── */}
@@ -2183,11 +2043,6 @@ export function LandingPage() {
                   <li>
                     <a href="#services" className="hover:text-emerald-400 transition-colors">
                       Services & Trades
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#dispatch" className="hover:text-emerald-400 transition-colors">
-                      Operations & Dispatch
                     </a>
                   </li>
                   <li>
