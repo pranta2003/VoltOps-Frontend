@@ -176,15 +176,19 @@ export function Checkout() {
     if (selectedGatewayId === "sslcommerz") {
       setSslcommerzRedirecting(true);
       try {
-        const res = await api.post<{ gatewayUrl?: string }>("/customers/subscription/sslcommerz/init", {
-          plan: toCanonicalPlanKey(planPricing.id),
-          billingCycle: billingPeriod,
-          facilityName: facilityName.trim() || user?.company || undefined,
-          facilityAddress: facilityAddress.trim() || undefined,
-          contactPhone: contactPhone.trim() || undefined,
-        });
-        if (res.data?.gatewayUrl) {
-          window.location.href = res.data.gatewayUrl;
+        const res = await api.post<{ gatewayUrl?: string; data?: { gatewayUrl?: string } }>(
+          "/customers/subscription/sslcommerz/init",
+          {
+            plan: toCanonicalPlanKey(planPricing.id),
+            billingCycle: billingPeriod,
+            facilityName: facilityName.trim() || user?.company || undefined,
+            facilityAddress: facilityAddress.trim() || undefined,
+            contactPhone: contactPhone.trim() || undefined,
+          }
+        );
+        const gatewayUrl = res?.data?.gatewayUrl || res?.data?.data?.gatewayUrl;
+        if (gatewayUrl) {
+          window.location.assign(gatewayUrl);
           return;
         }
         setGatewayNotice("SSLCommerz did not return a gateway URL. Please try again.");
@@ -632,7 +636,7 @@ export function Checkout() {
               </div>
 
               {gatewayNotice && (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 font-medium">
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300 font-medium">
                   {gatewayNotice}
                 </div>
               )}
