@@ -135,10 +135,15 @@ export function Checkout() {
   // Payment processing lifecycle state
   const [selectedGatewayId, setSelectedGatewayId] = useState<PaymentGatewayId>("bkash");
   const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
-  const [isSslcommerzOpen, setIsSslcommerzOpen] = useState(false);
-  const [sslcommerzTab, setSslcommerzTab] = useState<"cards" | "mobile" | "netbanking">("cards");
-  const [sslcommerzProcessing, setSslcommerzProcessing] = useState(false);
-  const [gatewayNotice, setGatewayNotice] = useState<string | null>(null);
+  const [sslcommerzRedirecting, setSslcommerzRedirecting] = useState(false);
+  const paymentStatusParam = searchParams.get("payment");
+  const [gatewayNotice, setGatewayNotice] = useState<string | null>(
+    paymentStatusParam === "cancelled"
+      ? "SSLCommerz payment was cancelled. No charge was made — you can retry below."
+      : paymentStatusParam === "failed"
+      ? "SSLCommerz payment failed or could not be verified. Please try again."
+      : null
+  );
   const [transactionIdInput, setTransactionIdInput] = useState("");
   const [txnError, setTxnError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<"number" | "amount" | null>(null);
@@ -164,48 +169,38 @@ export function Checkout() {
     setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 1800);
   }
 
-  function handleOpenPaymentModal() {
-    if (checkoutStep !== "form" || completedPurchase) return;
+  async function handleOpenPaymentModal() {
+    if (checkoutStep !== "form" || completedPurchase || sslcommerzRedirecting) return;
     setTxnError(null);
     setGatewayNotice(null);
     if (selectedGatewayId === "sslcommerz") {
-      setIsSslcommerzOpen(true);
+      setSslcommerzRedirecting(true);
+      try {
+        const res = await api.post<{ gatewayUrl?: string }>("/customers/subscription/sslcommerz/init", {
+          plan: toCanonicalPlanKey(planPricing.id),
+          billingCycle: billingPeriod,
+          facilityName: facilityName.trim() || user?.company || undefined,
+          facilityAddress: facilityAddress.trim() || undefined,
+          contactPhone: contactPhone.trim() || undefined,
+        });
+        if (res.data?.gatewayUrl) {
+          window.location.href = res.data.gatewayUrl;
+          return;
+        }
+        setGatewayNotice("SSLCommerz did not return a gateway URL. Please try again.");
+      } catch (err: unknown) {
+        const e = err as { response?: { data?: { error?: string } }; message?: string };
+        setGatewayNotice(
+          e?.response?.data?.error ||
+            e?.message ||
+            "Failed to initialize SSLCommerz Sandbox session. Please try again."
+        );
+      } finally {
+        setSslcommerzRedirecting(false);
+      }
       return;
     }
     setIsVerifyModalOpen(true);
-  }
-
-  async function handleSslcommerzSuccess() {
-    const sslTxnId = `SSLCZ-${Date.now()}`;
-    setSslcommerzProcessing(true);
-    setTxnError(null);
-    try {
-      await api.post("/customers/subscription/activate", {
-        plan: toCanonicalPlanKey(planPricing.id),
-        billingCycle: billingPeriod,
-        transactionId: sslTxnId,
-        paymentMethod: "SSLCOMMERZ",
-        facilityName: facilityName.trim() || user?.company || undefined,
-        address: facilityAddress.trim() || undefined,
-      });
-      sessionStorage.removeItem("voltops_pending_plan");
-      setIsSslcommerzOpen(false);
-      navigate("/customer");
-    } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } }; message?: string };
-      setTxnError(
-        e?.response?.data?.error ||
-          e?.message ||
-          "SSLCommerz sandbox activation failed. Please try again."
-      );
-    } finally {
-      setSslcommerzProcessing(false);
-    }
-  }
-
-  function handleSslcommerzCancel() {
-    setIsSslcommerzOpen(false);
-    setGatewayNotice("SSLCommerz sandbox payment was cancelled. No charge was made.");
   }
 
   async function handleVerifyAndCompletePayment(e: React.FormEvent) {
@@ -783,11 +778,15 @@ export function Checkout() {
                     <button
                       type="button"
                       onClick={handleOpenPaymentModal}
-                      disabled={checkoutStep !== "form"}
+                      disabled={checkoutStep !== "form" || sslcommerzRedirecting}
                       className="w-full py-3.5 px-4 rounded-xl text-xs font-bold text-white bg-[#1F4B5B] hover:bg-[#153742] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99] disabled:opacity-50"
                     >
                       <LockIcon size={15} />
-                      <span>Pay Now — {formatBdt(totalAmount)}</span>
+                      <span>
+                        {sslcommerzRedirecting
+                          ? "Redirecting to SSLCommerz Sandbox..."
+                          : `Pay Now — ${formatBdt(totalAmount)}`}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -933,141 +932,6 @@ export function Checkout() {
                 <span>Verify &amp; Complete Payment</span>
               </button>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Dedicated SSLCommerz Sandbox Payment Gateway Screen */}
-      {isSslcommerzOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="sslcommerz-gateway-title"
-        >
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-zinc-950 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            {/* SSLCommerz Sandbox Header */}
-            <div className="bg-[#0B2E59] text-white px-6 py-4 flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-base font-extrabold tracking-tight">SSLCommerz</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950">
-                    Sandbox
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-300 mt-0.5">
-                  Merchant: <span className="font-semibold text-white">VoltOps Commercial</span>
-                </p>
-              </div>
-              <div className="text-right">
-                <div className="text-[10px] uppercase tracking-wider text-slate-300">Order Amount</div>
-                <div id="sslcommerz-gateway-title" className="text-lg font-extrabold text-emerald-300">
-                  {formatBdt(totalAmount)} BDT
-                </div>
-              </div>
-            </div>
-
-            {/* Payment Method Tabs */}
-            <div className="grid grid-cols-3 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900/60 text-xs font-semibold">
-              {[
-                { id: "cards", label: "Cards (Visa / MC / AMEX)" },
-                { id: "mobile", label: "Mobile Banking" },
-                { id: "netbanking", label: "Net Banking" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSslcommerzTab(tab.id as "cards" | "mobile" | "netbanking")}
-                  className={`py-3 px-2 text-center transition-colors border-b-2 ${
-                    sslcommerzTab === tab.id
-                      ? "border-[#0B2E59] dark:border-emerald-400 text-[#0B2E59] dark:text-emerald-300 bg-white dark:bg-zinc-950"
-                      : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Gateway Body */}
-            <div className="p-6 space-y-4">
-              {sslcommerzTab === "cards" && (
-                <div className="space-y-3">
-                  <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900/50 space-y-2.5">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                      <span>Demo Sandbox Card (Pre-filled)</span>
-                      <span className="text-emerald-600 dark:text-emerald-400">VISA / MASTERCARD</span>
-                    </div>
-                    <div className="grid grid-cols-1 gap-2 text-xs">
-                      <input
-                        type="text"
-                        readOnly
-                        value="4532 •••• •••• 8910"
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-950 font-mono text-slate-800 dark:text-slate-200"
-                      />
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="text"
-                          readOnly
-                          value="12/28"
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-950 font-mono text-slate-800 dark:text-slate-200"
-                        />
-                        <input
-                          type="text"
-                          readOnly
-                          value="CVV 424"
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-950 font-mono text-slate-800 dark:text-slate-200"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {sslcommerzTab === "mobile" && (
-                <div className="p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900/50 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-                  <div className="font-bold text-slate-900 dark:text-white">Sandbox MFS Wallet</div>
-                  <p>bKash, Nagad, Rocket, and Upay sandbox wallets are pre-authorized for instant test settlement.</p>
-                </div>
-              )}
-
-              {sslcommerzTab === "netbanking" && (
-                <div className="p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900/50 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-                  <div className="font-bold text-slate-900 dark:text-white">Sandbox Net Banking</div>
-                  <p>City Bank, BRAC Bank, Dutch-Bangla, and EBL sandbox portals are ready for test authorization.</p>
-                </div>
-              )}
-
-              {txnError && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300 font-medium">
-                  {txnError}
-                </div>
-              )}
-
-              <div className="pt-2 space-y-2.5">
-                <button
-                  type="button"
-                  disabled={sslcommerzProcessing}
-                  onClick={handleSslcommerzSuccess}
-                  className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 transition-all flex items-center justify-center gap-2 shadow-md"
-                >
-                  <CheckIcon size={15} />
-                  <span>
-                    {sslcommerzProcessing
-                      ? "Completing Sandbox Payment..."
-                      : "Success — Complete Sandbox Payment"}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  disabled={sslcommerzProcessing}
-                  onClick={handleSslcommerzCancel}
-                  className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all"
-                >
-                  Cancel / Fail Payment
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}
