@@ -293,13 +293,17 @@ export function TechnicianDashboard() {
           <div className="transition-transform hover:-translate-y-0.5">
             <MetricCard
               label="Transit SLA"
-              value={
-                enRouteJob
-                  ? enRouteJob.isSlaBreached
-                    ? "Expired"
-                    : `${enRouteJob.arrivalSlaRemainingMinutes}m left`
-                  : "Standby"
-              }
+              value={(() => {
+                if (!enRouteJob) return "On Standby";
+                if (enRouteJob.isSlaBreached) return "Expired";
+                const remaining =
+                  typeof enRouteJob.arrivalSlaRemainingMinutes === "number"
+                    ? enRouteJob.arrivalSlaRemainingMinutes
+                    : (enRouteJob as any).slaDeadline
+                    ? Math.max(0, Math.round((new Date((enRouteJob as any).slaDeadline).getTime() - Date.now()) / 60000))
+                    : null;
+                return remaining !== null && !Number.isNaN(remaining) ? `${remaining}m left` : "Active";
+              })()}
               subtext={
                 enRouteJob
                   ? `Target: 20m · ${enRouteJob.assetName}`

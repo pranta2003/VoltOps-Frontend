@@ -16,6 +16,8 @@ const UserManagement = lazy(() => import("./pages/admin/UserManagement").then((m
 const TechnicianVerification = lazy(() => import("./pages/admin/TechnicianVerification").then((m) => ({ default: m.TechnicianVerification })));
 const DispatcherManagement = lazy(() => import("./pages/admin/DispatcherManagement").then((m) => ({ default: m.DispatcherManagement })));
 const AuditLog = lazy(() => import("./pages/admin/AuditLog").then((m) => ({ default: m.AuditLog })));
+const AdminReports = lazy(() => import("./pages/admin/AdminReports").then((m) => ({ default: m.AdminReports })));
+const LeaveApprovals = lazy(() => import("./pages/dispatcher/LeaveApprovals").then((m) => ({ default: m.LeaveApprovals })));
 
 const DispatcherDashboard = lazy(() => import("./pages/dispatcher/DispatcherDashboard").then((m) => ({ default: m.DispatcherDashboard })));
 const ServiceRequests = lazy(() => import("./pages/dispatcher/ServiceRequests").then((m) => ({ default: m.ServiceRequests })));
@@ -128,6 +130,14 @@ export default function App() {
                 }
               />
               <Route
+                path="/admin/reports"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN"]}>
+                    <AdminReports />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/dispatcher"
                 element={
                   <ProtectedRoute allowedRoles={["DISPATCHER"]}>
@@ -172,6 +182,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={["DISPATCHER"]}>
                     <DispatchAuditLog />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/dispatcher/leave"
+                element={
+                  <ProtectedRoute allowedRoles={["DISPATCHER"]}>
+                    <LeaveApprovals />
                   </ProtectedRoute>
                 }
               />
