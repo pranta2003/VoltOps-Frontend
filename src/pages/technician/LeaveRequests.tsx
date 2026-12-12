@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Layout } from "../../components/Layout";
 import { useAuth } from "../../context/AuthContext";
 import { operationalStore, TechnicianLeaveRequest } from "../../services/operationalStore";
+import api from "../../api/axios";
 import {
   ClockIcon,
   CheckCircleIcon,
@@ -23,12 +24,26 @@ export function LeaveRequests() {
   const [startDate, setStartDate] = useState("2026-11-25");
   const [endDate, setEndDate] = useState("2026-11-27");
   const [reason, setReason] = useState("");
+  const [attachmentName, setAttachmentName] = useState<string | null>(null);
+  const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
-  const loadRequests = () => {
+  const loadRequests = async () => {
     setIsLoading(true);
     const techId = user?.id || "tech-01";
+    try {
+      const res = await api.get("/leave-requests");
+      const raw = res.data?.data ?? res.data?.leaveRequests ?? res.data;
+      if (Array.isArray(raw)) {
+        setRequests(raw);
+        setIsLoading(false);
+        return;
+      }
+    } catch {
+      // Fallback to local operational store
+    }
     const userLeaves = operationalStore.getLeaveRequests(techId);
     setRequests(userLeaves);
     setIsLoading(false);
@@ -42,7 +57,23 @@ export function LeaveRequests() {
     return unsub;
   }, [user?.id]);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      setFormError("Supporting document must be 3MB or smaller.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setAttachmentName(file.name);
+      setAttachmentUrl(typeof reader.result === "string" ? reader.result : null);
+      setFormError(null);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) {
       setFormError("Please provide an operational justification or reason for leave.");
@@ -53,17 +84,34 @@ export function LeaveRequests() {
       return;
     }
 
-    const techId = user?.id || "tech-01";
-    const techName = user?.name || "Kamrul Islam";
-    operationalStore.submitLeaveRequest(techId, techName, {
-      leaveType,
-      startDate,
-      endDate,
-      reason: reason.trim(),
-    });
+    setIsSubmitting(true);
+    setFormError(null);
+    try {
+      await api.post("/leave-requests", {
+        leaveType,
+        startDate,
+        endDate,
+        reason: reason.trim(),
+        attachmentName: attachmentName || undefined,
+        attachmentUrl: attachmentUrl || undefined,
+      });
+    } catch {
+      const techId = user?.id || "tech-01";
+      const techName = user?.name || "Kamrul Islam";
+      operationalStore.submitLeaveRequest(techId, techName, {
+        leaveType,
+        startDate,
+        endDate,
+        reason: reason.trim(),
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
 
     setModalOpen(false);
     setReason("");
+    setAttachmentName(null);
+    setAttachmentUrl(null);
     setFormError(null);
     setActionSuccess("Leave request submitted successfully. Awaiting dispatch manager review.");
     loadRequests();
@@ -178,6 +226,16 @@ export function LeaveRequests() {
                       </td>
                       <td className="py-3 px-4 max-w-[280px]">
                         <p className="truncate text-slate-900 dark:text-zinc-100 font-medium">{r.reason}</p>
+                        {(r as any).attachmentUrl && (
+                          <a
+                            href={(r as any).attachmentUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20 hover:underline"
+                          >
+                            View Document
+                          </a>
+                        )}
                         {r.reviewerNotes && (
                           <p className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium truncate mt-0.5">
                             Note: {r.reviewerNotes}
@@ -292,6 +350,37 @@ export function LeaveRequests() {
                     placeholder="Briefly state reason for leave and any pending tool or job handover details..."
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-950 placeholder-slate-400 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-50"
                   />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-800 dark:text-zinc-200 mb-1">
+                    Supporting Document (PDF / Image — Prescription or Test Report)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="file"
+                      accept=".pdf,image/png,image/jpeg"
+                      onChange={handleFileChange}
+                      className="block w-full text-xs text-slate-600 dark:text-zinc-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 dark:file:bg-emerald-500/15 dark:file:text-emerald-300"
+                    />
+                    {attachmentName && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAttachmentName(null);
+                          setAttachmentUrl(null);
+                        }}
+                        className="px-2 py-1 rounded text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  {attachmentName && (
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1 font-medium truncate">
+                      Attached: {attachmentName}
+                    </p>
+                  )}
                 </div>
 
                 <div className="p-2.5 rounded-lg bg-cyan-50 border border-cyan-200 text-[11px] text-cyan-900 dark:bg-cyan-500/10 dark:border-cyan-500/20 dark:text-cyan-300 font-medium">

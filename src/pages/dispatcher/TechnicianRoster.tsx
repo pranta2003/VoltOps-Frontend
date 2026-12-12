@@ -7,6 +7,7 @@ import { Layout } from "../../components/Layout";
 import { TechnicianProfile, ServiceCategory, TechnicianStatus } from "../../types";
 import { CANONICAL_SERVICE_CATEGORIES } from "../../types";
 import { dispatcherService } from "../../services/dispatcherService";
+import api from "../../api/axios";
 import {
   SearchIcon,
   XIcon,
@@ -35,6 +36,111 @@ export const TechnicianRoster: FC = () => {
   const [inspectTech, setInspectTech] = useState<TechnicianProfile | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isStale, setIsStale] = useState(false);
+
+  // Add / Edit Technician Passport Modal State
+  const [passportFormOpen, setPassportFormOpen] = useState(false);
+  const [editingTechId, setEditingTechId] = useState<string | null>(null);
+  const [formSaving, setFormSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    branch: "EPZ Industrial Core",
+    primaryCategory: CANONICAL_SERVICE_CATEGORIES[0] as ServiceCategory,
+    certName: "",
+    certTier: "Certified",
+    expiryDate: "",
+    skills: "",
+    status: "AVAILABLE" as TechnicianStatus,
+  });
+
+  const openCreateModal = () => {
+    setEditingTechId(null);
+    setFormError(null);
+    setFormData({
+      name: "",
+      email: "",
+      phone: "",
+      branch: "EPZ Industrial Core",
+      primaryCategory: CANONICAL_SERVICE_CATEGORIES[0],
+      certName: "",
+      certTier: "Certified",
+      expiryDate: "",
+      skills: "",
+      status: "AVAILABLE",
+    });
+    setPassportFormOpen(true);
+  };
+
+  const openEditModal = (tech: TechnicianProfile) => {
+    setEditingTechId(tech.id);
+    setFormError(null);
+    const primaryCert = tech.certifications?.[0];
+    setFormData({
+      name: tech.name || "",
+      email: "",
+      phone: tech.phone || "",
+      branch: tech.branch || "EPZ Industrial Core",
+      primaryCategory: ((tech as any).primaryCategory || CANONICAL_SERVICE_CATEGORIES[0]) as ServiceCategory,
+      certName: (primaryCert as any)?.title || (primaryCert as any)?.name || "",
+      certTier: (primaryCert as any)?.issuingBody || (primaryCert as any)?.tier || "Certified",
+      expiryDate: primaryCert?.expiryDate || "",
+      skills: tech.skills?.map((s) => s.name).join(", ") || "",
+      status: tech.status || "AVAILABLE",
+    });
+    setInspectTech(null);
+    setPassportFormOpen(true);
+  };
+
+  const handleSavePassport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name.trim()) {
+      setFormError("Full Name is required.");
+      return;
+    }
+    if (!editingTechId && !formData.email.trim()) {
+      setFormError("Email is required when adding a technician.");
+      return;
+    }
+    setFormSaving(true);
+    setFormError(null);
+    try {
+      const skillsList = formData.skills
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const payload = {
+        name: formData.name.trim(),
+        ...(editingTechId ? {} : { email: formData.email.trim() }),
+        phone: formData.phone.trim(),
+        branch: formData.branch.trim(),
+        primaryCategory: formData.primaryCategory,
+        status: formData.status,
+        skills: skillsList,
+        certifications: formData.certName.trim()
+          ? [
+              {
+                title: formData.certName.trim(),
+                issuingBody: formData.certTier.trim() || "Certified",
+                expiryDate: formData.expiryDate || undefined,
+              },
+            ]
+          : [],
+      };
+      if (editingTechId) {
+        await api.patch(`/technicians/${editingTechId}/passport`, payload);
+      } else {
+        await api.post("/technicians", payload);
+      }
+      setPassportFormOpen(false);
+      await fetchTechs();
+    } catch (err: any) {
+      setFormError(err?.response?.data?.message || err?.message || "Failed to save technician passport.");
+    } finally {
+      setFormSaving(false);
+    }
+  };
 
   const modalHeadingId = useId();
   const lastFocusedTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -165,6 +271,14 @@ export const TechnicianRoster: FC = () => {
               Live API
             </span>
           )}
+
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 active:scale-95 transition-all"
+          >
+            + Add Technician
+          </button>
 
           <button
             type="button"
@@ -479,7 +593,14 @@ export const TechnicianRoster: FC = () => {
             </div>
 
             {/* Modal Actions */}
-            <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex justify-end">
+            <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => openEditModal(inspectTech)}
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700"
+              >
+                Edit Passport
+              </button>
               <button
                 type="button"
                 onClick={handleCloseModal}
@@ -488,6 +609,157 @@ export const TechnicianRoster: FC = () => {
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Technician Passport Modal */}
+      {passportFormOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+              <h3 className="font-heading font-bold text-base text-slate-950 dark:text-zinc-50">
+                {editingTechId ? "Edit Technician Passport" : "Add Technician"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPassportFormOpen(false)}
+                className="text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              >
+                <XIcon size={16} />
+              </button>
+            </div>
+
+            {formError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-300 text-xs">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleSavePassport} className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                  />
+                </div>
+                {!editingTechId && (
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Email *</label>
+                    <input
+                      type="email"
+                      required
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                    />
+                  </div>
+                )}
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Phone</label>
+                  <input
+                    type="text"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Hub / Zone</label>
+                  <input
+                    type="text"
+                    value={formData.branch}
+                    onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
+                    className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Primary Trade</label>
+                  <select
+                    value={formData.primaryCategory}
+                    onChange={(e) => setFormData({ ...formData, primaryCategory: e.target.value as ServiceCategory })}
+                    className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                  >
+                    {CANONICAL_SERVICE_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Availability Status</label>
+                  <select
+                    value={formData.status}
+                    onChange={(e) => setFormData({ ...formData, status: e.target.value as TechnicianStatus })}
+                    className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                  >
+                    <option value="AVAILABLE">Available</option>
+                    <option value="ON_JOB">On Job</option>
+                    <option value="TRAVELLING">In Transit</option>
+                    <option value="ON_LEAVE">On Leave</option>
+                    <option value="OFF_DUTY">Off Duty</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Certification / License Name</label>
+                  <input
+                    type="text"
+                    value={formData.certName}
+                    onChange={(e) => setFormData({ ...formData, certName: e.target.value })}
+                    className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Certification Tier</label>
+                  <input
+                    type="text"
+                    value={formData.certTier}
+                    onChange={(e) => setFormData({ ...formData, certTier: e.target.value })}
+                    className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">License Expiry Date</label>
+                  <input
+                    type="date"
+                    value={formData.expiryDate}
+                    onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })}
+                    className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Skills (comma-separated)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. HV Switchgear, Generator Sync, ATS"
+                    value={formData.skills}
+                    onChange={(e) => setFormData({ ...formData, skills: e.target.value })}
+                    className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPassportFormOpen(false)}
+                  className="px-4 py-1.5 rounded-lg font-semibold border border-slate-300 dark:border-white/10 text-slate-700 dark:text-zinc-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={formSaving}
+                  className="px-4 py-1.5 rounded-lg font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {formSaving ? "Saving..." : editingTechId ? "Save Changes" : "Create Technician"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ThemeToggle } from "./ThemeToggle";
 import { NotificationCenter } from "./NotificationCenter";
+import { ReportIssueModal } from "./ReportIssueModal";
 import {
   BuildingIcon,
   RadioIcon,
@@ -29,6 +30,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
   async function handleSignOut() {
     await logout();
@@ -61,6 +63,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
           { label: "Work Orders", path: "/dispatcher/work-orders", icon: WrenchIcon },
           { label: "Technicians", path: "/dispatcher/technicians", icon: ShieldCheckIcon },
           { label: "Schedule", path: "/dispatcher/schedule", icon: ClockIcon },
+          { label: "Leave Requests", path: "/dispatcher/leave", icon: ClockIcon },
           { label: "Audit Log", path: "/dispatcher/audit", icon: CheckCircleIcon },
         ];
       case "ADMIN":
@@ -69,6 +72,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
           { label: "User Management", path: "/admin/users", icon: BuildingIcon },
           { label: "Dispatchers", path: "/admin/dispatchers", icon: RadioIcon },
           { label: "Technicians", path: "/admin/technicians", icon: ShieldCheckIcon },
+          { label: "Reports", path: "/admin/reports", icon: AlertTriangleIcon },
           { label: "Audit Log", path: "/admin/audit", icon: CheckCircleIcon },
         ];
       case "TECHNICIAN":
@@ -194,7 +198,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
         )}
 
         {/* Top Header Bar */}
-        <header className="h-14 shrink-0 border-b border-slate-200/80 dark:border-white/15 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md shadow-sm px-4 sm:px-6 flex items-center justify-between gap-3 min-w-0 w-full">
+        <header className="relative z-50 h-14 shrink-0 border-b border-slate-200/80 dark:border-white/15 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md shadow-sm px-4 sm:px-6 flex items-center justify-between gap-3 min-w-0 w-full">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Mobile menu trigger */}
             <button
@@ -218,8 +222,18 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
             </div>
           </div>
 
-          {/* Right Header Affordances: Notifications, Two-state Theme Toggle, Header Action */}
+          {/* Right Header Affordances: Report Issue, Notifications, Two-state Theme Toggle, Header Action */}
           <div className="flex items-center gap-2 shrink-0">
+            {role !== "ADMIN" && (
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(true)}
+                className="px-2.5 py-1.5 rounded-xl border border-rose-200 dark:border-rose-500/20 bg-rose-50/70 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-all"
+              >
+                Report Issue / Staff
+              </button>
+            )}
+
             {/* Notification Center */}
             <NotificationCenter />
 
@@ -297,12 +311,13 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
         )}
 
         {/* Scrollable Dashboard Body */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-6 w-full min-w-0 bg-[#e8edf3] dark:bg-zinc-950">
+        <main className="relative z-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-6 w-full min-w-0 bg-[#e8edf3] dark:bg-zinc-950">
           <div className="max-w-7xl mx-auto space-y-4 w-full min-w-0">
             {children}
           </div>
         </main>
       </div>
+      <ReportIssueModal isOpen={reportModalOpen} onClose={() => setReportModalOpen(false)} />
     </div>
   );
 }

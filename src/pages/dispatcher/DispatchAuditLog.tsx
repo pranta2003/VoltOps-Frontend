@@ -396,16 +396,6 @@ export function DispatchAuditLog() {
                   <p className="text-[12px] text-slate-700 dark:text-zinc-300 mt-0.5 font-medium">{inspectEvent.summary}</p>
                 </div>
               </div>
-
-              {/* Raw Payload View */}
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block mb-1">
-                  Raw Event JSON
-                </span>
-                <pre className="p-3 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-zinc-950 text-[10px] font-mono text-slate-950 dark:text-zinc-50 overflow-x-auto">
-                  {JSON.stringify(inspectEvent, null, 2)}
-                </pre>
-              </div>
             </div>
 
             {/* Footer */}
