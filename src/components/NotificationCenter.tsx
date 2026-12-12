@@ -20,19 +20,22 @@ export function NotificationCenter() {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const role = user?.role || "CUSTOMER";
-  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
-    notificationService.getNotifications(role, user?.id)
-  );
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const refreshNotifs = () => {
-    setNotifications(notificationService.getNotifications(role, user?.id));
+    notificationService
+      .fetchNotifications(role, user?.id)
+      .then((items) => setNotifications(items))
+      .catch(() => setNotifications([]));
   };
 
-  // Keep notifications fresh when role or panel open changes
+  // Fetch notifications on mount, role/user change, panel open, and every 30s
   useEffect(() => {
     refreshNotifs();
+    const interval = setInterval(refreshNotifs, 30000);
+    return () => clearInterval(interval);
   }, [role, user?.id, isOpen]);
 
   // Click outside to close
@@ -64,8 +67,8 @@ export function NotificationCenter() {
   }, [isOpen]);
 
   const handleItemClick = (n: AppNotification) => {
-    notificationService.markAsRead(n.id);
-    refreshNotifs();
+    notificationService.markAsRead(n.id, user?.id);
+    setNotifications((prev) => prev.map((item) => (item.id === n.id ? { ...item, read: true } : item)));
     setIsOpen(false);
     if (n.link) {
       navigate(n.link);
@@ -73,8 +76,8 @@ export function NotificationCenter() {
   };
 
   const handleMarkAllRead = () => {
-    notificationService.markAllAsRead(role, user?.id);
-    refreshNotifs();
+    notificationService.markAllAsRead(role, user?.id, notifications.map((n) => n.id));
+    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
   };
 
   const formatTimestamp = (iso: string) => {
@@ -132,7 +135,7 @@ export function NotificationCenter() {
           ref={panelRef}
           role="region"
           aria-label="Notifications Panel"
-          className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-[360px] rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl z-[70] overflow-hidden animate-fade-in text-[var(--text-primary)]"
+          className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-[360px] rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 shadow-2xl z-[9999] overflow-hidden animate-fade-in text-[var(--text-primary)]"
         >
           {/* Header */}
           <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between bg-[var(--bg-surface-2)]/50">
@@ -208,11 +211,6 @@ export function NotificationCenter() {
                 </div>
               ))
             )}
-          </div>
-
-          {/* Footer note */}
-          <div className="px-4 py-2 bg-[var(--bg-surface-2)]/30 border-t border-[var(--border)] text-center text-[10px] text-[var(--text-muted)]">
-            Role: <span className="font-semibold text-[var(--text-primary)]">{role}</span> • Local Demonstration Sync
           </div>
         </div>
       )}

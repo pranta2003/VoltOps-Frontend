@@ -76,9 +76,33 @@ export function NewServiceRequest() {
   });
   const hasActiveRequest = Boolean(activeRequest);
 
-  // Subscription Allowance state - automatically inherits customer's active plan
+  // Subscription Allowance state - automatically inherits customer's active live plan
   const subscription = customerService.getSubscription(user?.id);
-  const activePlan = subscription.planId;
+  const [liveSub, setLiveSub] = useState<{ planId: CoveragePlanId | null; planName: string } | null>(null);
+  const [subLoaded, setSubLoaded] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    customerService
+      .fetchLiveSubscription()
+      .then((sub) => {
+        if (mounted) {
+          setLiveSub(sub ? { planId: sub.planId, planName: sub.planName } : null);
+          setSubLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setLiveSub(null);
+          setSubLoaded(true);
+        }
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [user?.id]);
+
+  const activePlan = liveSub?.planId ?? (subLoaded ? null : subscription.planId);
   const planInfo = activePlan ? APPROVED_COVERAGE_PLANS[activePlan] : null;
 
   // Form states
@@ -181,13 +205,15 @@ export function NewServiceRequest() {
   };
 
   const slaSummary =
-    activePlan === "247-priority"
-      ? "24/7 Priority · 20m Arrival SLA"
+    activePlan === "8hr"
+      ? "Plan A · 8-Hour Operational Window"
       : activePlan === "247-standard"
-      ? "24/7 Standard · 40m Arrival SLA"
-      : activePlan === "8hr"
-      ? "Plan A · 8h Daily Window"
-      : `${subscription.planName} · Negotiated SLA`;
+      ? "Plan B · 40m Arrival SLA"
+      : activePlan === "247-priority"
+      ? "Plan C · 20m Arrival SLA"
+      : activePlan === "custom"
+      ? `${liveSub?.planName || subscription.planName} · Negotiated SLA`
+      : "Standard Coverage";
 
   return (
     <Layout title="New Service Request">
