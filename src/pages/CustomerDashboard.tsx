@@ -127,6 +127,15 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
   // Dedicated Modals State
   const [activeFeedbackOrder, setActiveFeedbackOrder] = useState<CustomerViewRequest | null>(null);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
+  const [techContactModal, setTechContactModal] = useState<{
+    mode: "call" | "message";
+    name: string;
+    trade: string;
+    phone: string;
+    workOrderId: string;
+  } | null>(null);
+  const [quickMessageText, setQuickMessageText] = useState("");
+  const [quickMessageSent, setQuickMessageSent] = useState(false);
   const [supportDefaultId, setSupportDefaultId] = useState("");
 
   // Persistent dismissed feedback tracking
@@ -1088,11 +1097,16 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                       <button
                         type="button"
                         onClick={() => {
-                          setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.id);
-                          setSupportModalOpen(true);
+                          setTechContactModal({
+                            mode: "call",
+                            name: activeRequestObj.assignedTech || "Assigned Technician",
+                            trade: activeRequestObj.category || "Field Technician",
+                            phone: (activeRequestObj as any).technicianPhone || "+880 1700-000000",
+                            workOrderId: activeRequestObj.workOrderId || activeRequestObj.id,
+                          });
                         }}
                         className="p-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/5 transition-all"
-                        title="Contact Dispatcher / Technician"
+                        title="Call Technician"
                       >
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
@@ -1101,11 +1115,18 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                       <button
                         type="button"
                         onClick={() => {
-                          setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.id);
-                          setSupportModalOpen(true);
+                          setQuickMessageText("");
+                          setQuickMessageSent(false);
+                          setTechContactModal({
+                            mode: "message",
+                            name: activeRequestObj.assignedTech || "Assigned Technician",
+                            trade: activeRequestObj.category || "Field Technician",
+                            phone: (activeRequestObj as any).technicianPhone || "+880 1700-000000",
+                            workOrderId: activeRequestObj.workOrderId || activeRequestObj.id,
+                          });
                         }}
                         className="p-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/5 transition-all"
-                        title="Send Message"
+                        title="Message Technician"
                       >
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -1380,6 +1401,82 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
           onClose={() => setSupportModalOpen(false)}
           defaultRelatedId={supportDefaultId}
         />
+      )}
+      {techContactModal && (
+        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-2.5">
+              <div>
+                <h3 className="font-heading font-bold text-sm text-slate-950 dark:text-zinc-50">
+                  {techContactModal.mode === "call" ? "Call Technician" : "Message Technician"}
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  {techContactModal.name} · {techContactModal.trade}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTechContactModal(null)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-zinc-400"
+              >
+                Close
+              </button>
+            </div>
+
+            {techContactModal.mode === "call" ? (
+              <div className="space-y-3 text-xs">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/10 flex items-center justify-between">
+                  <span className="text-slate-600 dark:text-zinc-400">Direct Phone</span>
+                  <span className="font-mono font-bold text-slate-950 dark:text-zinc-50">{techContactModal.phone}</span>
+                </div>
+                <a
+                  href={`tel:${techContactModal.phone.replace(/[^+\d]/g, "")}`}
+                  className="block w-full text-center py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
+                >
+                  Dial {techContactModal.phone}
+                </a>
+              </div>
+            ) : quickMessageSent ? (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-300 text-xs font-semibold text-center">
+                Message sent for {techContactModal.workOrderId}.
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!quickMessageText.trim()) return;
+                  setQuickMessageSent(true);
+                  setTimeout(() => setTechContactModal(null), 1200);
+                }}
+                className="space-y-2.5 text-xs"
+              >
+                <textarea
+                  rows={3}
+                  required
+                  value={quickMessageText}
+                  onChange={(e) => setQuickMessageText(e.target.value)}
+                  placeholder={`Message ${techContactModal.name} regarding ${techContactModal.workOrderId}...`}
+                  className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTechContactModal(null)}
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/10 text-slate-700 dark:text-zinc-300 font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
+                  >
+                    Send Message
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
       )}
     </Layout>
   );

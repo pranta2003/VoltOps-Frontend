@@ -448,6 +448,10 @@ export const ServiceRequests: FC = () => {
                           >
                             Order
                           </Link>
+                        ) : ["RESOLVED", "COMPLETED", "CONVERTED", "CLOSED"].includes(String(req.status || "").toUpperCase()) ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-white/10">
+                            {String(req.status || "").toUpperCase() === "CONVERTED" ? "Converted" : "Completed"}
+                          </span>
                         ) : (
                           <button
                             type="button"
