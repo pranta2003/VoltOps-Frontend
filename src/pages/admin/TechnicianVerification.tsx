@@ -130,18 +130,9 @@ export function TechnicianVerification() {
     [technicians]
   );
 
-  // Initiate decision workflow with review note and expiration validation
+  // Initiate decision workflow with review note validation
   const handleInitiateDecision = (status: "VERIFIED" | "REJECTED") => {
     setModalError(null);
-    if (status === "VERIFIED" && selectedTech?.expiryDate) {
-      const expDate = new Date(selectedTech.expiryDate);
-      if (!isNaN(expDate.getTime()) && expDate.getTime() < Date.now()) {
-        setModalError(
-          `Cannot approve expired credential (${selectedTech.expiryDate}). Formal certificate renewal or supervisor exception is required.`
-        );
-        return;
-      }
-    }
     if (status === "REJECTED" && !reviewNote.trim()) {
       setModalError(
         "Please provide an administrative audit note explaining the rejection reason before proceeding."

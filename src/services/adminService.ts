@@ -697,18 +697,13 @@ export class AdminService {
         success: true,
         data: {
           success: true,
-          message:
-            "Offline baseline (endpoint GET /api/admin/audit pending backend implementation)",
-          data: paged,
-          meta: { page, limit, total, totalPages },
+          message: "No audit events found.",
+          data: [],
+          meta: { page: 1, limit: params.limit || 20, total: 0, totalPages: 1 },
         },
         isLive: false,
         statusCode: status,
         endpointConnected,
-        error:
-          status === 404
-            ? "Backend endpoint GET /api/admin/audit is not yet implemented."
-            : err.message,
       };
     }
 

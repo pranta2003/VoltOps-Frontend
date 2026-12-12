@@ -158,12 +158,25 @@ export const DispatcherDashboard: FC = () => {
     setReviewActionSuccess(null);
   };
 
+  const [confirmedExtraPartsDesc, setConfirmedExtraPartsDesc] = useState("");
+  const [confirmedExtraPartsCost, setConfirmedExtraPartsCost] = useState<string>("0");
+
+  useEffect(() => {
+    if (reviewingOrder) {
+      setConfirmedExtraPartsDesc(reviewingOrder.completionReport?.materialsUsed || "");
+      setConfirmedExtraPartsCost(String((reviewingOrder.completionReport as any)?.extraPartsCost || 0));
+    }
+  }, [reviewingOrder]);
+
   const handleApproveReport = async () => {
     if (!reviewingOrder) return;
     setIsReviewSubmitting(true);
     setReviewError(null);
     try {
-      const res = await dispatcherService.approveCompletionReport(reviewingOrder.id);
+      const res = await (dispatcherService as any).approveCompletionReport(reviewingOrder.id, {
+        extraPartsDescription: confirmedExtraPartsDesc.trim() || undefined,
+        extraPartsCost: Number(confirmedExtraPartsCost) || 0,
+      });
       if (res.success) {
         setReviewActionSuccess(`Work Order ${formatWorkOrderCode(reviewingOrder)} approved and finalized as COMPLETED.`);
         setTimeout(() => {
@@ -925,13 +938,26 @@ export const DispatcherDashboard: FC = () => {
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-zinc-950/50 space-y-1">
+              <div className="p-3.5 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-zinc-950/50 space-y-2">
                 <span className="font-bold text-xs text-slate-700 dark:text-zinc-300 block">
                   Materials & parts used
                 </span>
                 <p className="font-mono tabular-nums text-[11px] text-slate-900 dark:text-zinc-100 font-medium">
                   {reviewingOrder.completionReport?.materialsUsed || "Standard diagnostic tooling & equipment consumed."}
                 </p>
+                <div className="pt-2 border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
+                  <label htmlFor="confirm-extra-cost" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                    Extra Parts Cost (৳ BDT)
+                  </label>
+                  <input
+                    id="confirm-extra-cost"
+                    type="number"
+                    min="0"
+                    value={confirmedExtraPartsCost}
+                    onChange={(e) => setConfirmedExtraPartsCost(e.target.value)}
+                    className="w-28 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-xs font-mono text-right text-slate-950 dark:text-zinc-50"
+                  />
+                </div>
               </div>
 
               {/* Correction Reason Drawer */}

@@ -55,7 +55,8 @@ export function MyJobs() {
   const [completionModalJob, setCompletionModalJob] = useState<TechnicianJobItem | null>(null);
   const [completionNotes, setCompletionNotes] = useState("");
   const [materialsUsed, setMaterialsUsed] = useState("");
-  const [laborHours, setLaborHours] = useState("1.0 hour");
+  const [extraPartsCost, setExtraPartsCost] = useState("");
+  const [laborHours, setLaborHours] = useState("1 hr");
   const [completionError, setCompletionError] = useState<string | null>(null);
   const [isSubmittingCompletion, setIsSubmittingCompletion] = useState(false);
   const [interimNote, setInterimNote] = useState("");
@@ -185,18 +186,20 @@ export function MyJobs() {
     setCompletionError(null);
 
     try {
-      const detailedNotes = `${completionNotes.trim()} [Labor: ${laborHours}]`;
       await technicianService.submitJobCompletion(completionModalJob.id, {
-        notes: detailedNotes,
-        materialsUsed: materialsUsed.trim() || "No replacement parts required (Diagnostic / Calibration only)",
+        notes: completionNotes.trim(),
+        materialsUsed: materialsUsed.trim() || undefined,
+        extraPartsCost: Number(extraPartsCost) || 0,
+        laborDuration: laborHours,
         technicianName: user?.name || "Technician",
-      });
+      } as any);
 
       setActionSuccess(`Completion report submitted for ${completionModalJob.displayId}. Work order moved to 'Pending Confirmation'.`);
       setCompletionModalJob(null);
       setCompletionNotes("");
       setMaterialsUsed("");
-      setLaborHours("1.0 hour");
+      setExtraPartsCost("");
+      setLaborHours("1 hr");
       loadJobs();
       setTimeout(() => setActionSuccess(null), 5000);
     } catch (err: any) {
@@ -597,62 +600,65 @@ export function MyJobs() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmitCompletion} className="space-y-3.5 text-xs">
+              <form onSubmit={handleSubmitCompletion} className="space-y-3 text-xs">
                 <div>
                   <label className="block font-semibold text-[var(--text-secondary)] mb-1">
-                    Diagnostic Findings & Work Performed <span className="text-red-500">*</span>
+                    Work Summary <span className="text-red-500">*</span>
                   </label>
                   <textarea
-                    rows={3}
+                    rows={2}
                     required
                     value={completionNotes}
                     onChange={(e) => setCompletionNotes(e.target.value)}
-                    placeholder="Describe testing performed, corrective repair steps taken, and operational verification..."
-                    className="w-full text-xs p-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    placeholder="Brief summary of repair..."
+                    className="w-full text-xs p-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">
-                      Materials & Replacement Parts
+                      Extra Parts Used
                     </label>
                     <input
                       type="text"
                       value={materialsUsed}
                       onChange={(e) => setMaterialsUsed(e.target.value)}
-                      placeholder="e.g. 1x 40A Contactor, terminal lugs"
-                      className="w-full text-xs p-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      placeholder="e.g. 1x Tube"
+                      className="w-full text-xs p-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     />
                   </div>
 
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">
-                      Labor Duration on Site
+                      Extra Cost (BDT)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={extraPartsCost}
+                      onChange={(e) => setExtraPartsCost(e.target.value)}
+                      placeholder="0"
+                      className="w-full text-xs p-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-[var(--text-secondary)] mb-1">
+                      Labor Time
                     </label>
                     <select
                       value={laborHours}
                       onChange={(e) => setLaborHours(e.target.value)}
-                      className="w-full text-xs p-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      className="w-full text-xs p-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     >
-                      <option value="0.5 hour">30 minutes</option>
-                      <option value="1.0 hour">1 hour</option>
-                      <option value="1.5 hours">1.5 hours</option>
-                      <option value="2.0 hours">2 hours</option>
-                      <option value="3.0+ hours">3+ hours</option>
+                      <option value="0.5 hr">0.5 hr</option>
+                      <option value="1 hr">1 hr</option>
+                      <option value="1.5 hrs">1.5 hrs</option>
+                      <option value="2 hrs">2 hrs</option>
+                      <option value="3+ hrs">3+ hrs</option>
                     </select>
                   </div>
-                </div>
-
-                {/* Clear Operational Policy Notice */}
-                <div className="p-3 rounded-xl border border-cyan-500/20 bg-cyan-500/5 text-[11px] text-[var(--text-secondary)] space-y-1">
-                  <div className="font-semibold text-cyan-700 dark:text-cyan-300 flex items-center gap-1.5">
-                    <CheckCircleIcon size={13} className="text-cyan-500" />
-                    <span>Multi-Party Workflow Guard</span>
-                  </div>
-                  <p>
-                    Submitting this completion report records physical on-site restoration and advances this work order to <strong>Completion Pending Confirmation</strong>. The order will be finalized upon customer confirmation or dispatcher sign-off.
-                  </p>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-[var(--border)]">
