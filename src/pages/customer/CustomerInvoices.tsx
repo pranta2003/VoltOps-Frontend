@@ -25,6 +25,8 @@ export function CustomerInvoices() {
   const [error, setError] = useState<string | null>(null);
   const [paySuccess, setPaySuccess] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
+  const [activePlanName, setActivePlanName] = useState<string>("Loading plan...");
+  const [hasActivePlan, setHasActivePlan] = useState<boolean>(false);
 
   function loadInvoices() {
     setIsLoading(true);
@@ -55,6 +57,21 @@ export function CustomerInvoices() {
 
   useEffect(() => {
     loadInvoices();
+    customerService
+      .fetchLiveSubscription()
+      .then((sub) => {
+        if (sub && sub.planName) {
+          setActivePlanName(sub.planName);
+          setHasActivePlan(true);
+        } else {
+          setActivePlanName("No Active Plan");
+          setHasActivePlan(false);
+        }
+      })
+      .catch(() => {
+        setActivePlanName("No Active Plan");
+        setHasActivePlan(false);
+      });
     const unsubscribe = operationalStore.subscribe(() => {
       loadInvoices();
     });
@@ -102,8 +119,6 @@ export function CustomerInvoices() {
     return invoices.filter((inv) => inv.status !== "PAID").length;
   }, [invoices]);
 
-  const subscription = customerService.getSubscription(user?.id);
-
   return (
     <Layout title="Invoices">
       <div className="space-y-6 max-w-6xl mx-auto pb-24">
@@ -144,11 +159,11 @@ export function CustomerInvoices() {
                 Active Plan
               </span>
               <div className="text-lg font-bold font-heading text-slate-950 dark:text-zinc-100 truncate mt-0.5">
-                {subscription.planName}
+                {activePlanName}
               </div>
             </div>
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-[#10b981] dark:border-transparent shrink-0">
-              Active
+              {hasActivePlan ? "Active" : "Inactive"}
             </span>
           </div>
         </div>
@@ -161,7 +176,7 @@ export function CustomerInvoices() {
           <div className="p-12 text-center text-xs text-slate-600 bg-white dark:bg-zinc-900 rounded-xl border border-slate-200/90 dark:border-white/5 space-y-3">
             <div className="text-base font-bold text-slate-950 dark:text-zinc-100">No Invoices Yet</div>
             <p className="max-w-md mx-auto text-slate-700 dark:text-zinc-400 font-medium">
-              Invoices appear here once work orders are completed and verified.
+              No invoices yet — your subscription receipts and work-order invoices will appear here.
             </p>
             <Link
               to="/customer"
