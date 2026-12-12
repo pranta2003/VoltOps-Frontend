@@ -618,8 +618,15 @@ export const ServiceRequests: FC = () => {
             <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 text-xs space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-950 dark:text-zinc-50">{triageRequest.customerName}</span>
-                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                  {getPlanLabel(triageRequest.coveragePlan)}
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                  {getPlanLabel(triageRequest.coveragePlan)} ·{" "}
+                  {triageRequest.coveragePlan === "247-priority"
+                    ? "20m Arrival SLA"
+                    : triageRequest.coveragePlan === "247-standard"
+                    ? "40m Arrival SLA"
+                    : triageRequest.coveragePlan === "8hr"
+                    ? "Window: 08:00–17:00"
+                    : "Custom Terms (Negotiated)"}
                 </span>
               </div>
               <div className="text-[11px] text-slate-600 dark:text-zinc-400">{triageRequest.facilityAddress}</div>
@@ -641,49 +648,22 @@ export const ServiceRequests: FC = () => {
               </div>
             ) : (
               <div className="space-y-3">
-                {/* Form row: Priority & Arrival SLA target */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="triage-priority" className="block text-xs font-semibold text-slate-800 dark:text-zinc-200 mb-1">
-                      Assigned Priority:
-                    </label>
-                    <select
-                      id="triage-priority"
-                      value={targetPriority}
-                      onChange={(e) => setTargetPriority(e.target.value as PriorityLevel)}
-                      className="w-full text-xs p-2 rounded-lg bg-slate-100/80 border border-slate-300 text-slate-950 focus:bg-white focus:border-emerald-600 dark:bg-zinc-950 dark:border-white/10 dark:text-zinc-50"
-                    >
-                      <option value="URGENT">Urgent (Plan C 20m SLA)</option>
-                      <option value="HIGH">High (Plan B 40m SLA)</option>
-                      <option value="MEDIUM">Medium (Standard)</option>
-                      <option value="LOW">Low (Routine)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="triage-sla" className="block text-xs font-semibold text-slate-800 dark:text-zinc-200 mb-1">
-                      Arrival SLA Target:
-                    </label>
-                    {triageRequest.coveragePlan === "8hr" ? (
-                      <div className="text-xs p-2 rounded-lg border border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-zinc-950 text-slate-600 dark:text-zinc-400">
-                        No Arrival SLA (Window: 08:00–17:00)
-                      </div>
-                    ) : triageRequest.coveragePlan === "custom" ? (
-                      <div className="text-xs p-2 rounded-lg border border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-zinc-950 text-slate-600 dark:text-zinc-400">
-                        Custom Terms (Negotiated)
-                      </div>
-                    ) : (
-                      <select
-                        id="triage-sla"
-                        value={slaTargetMinutes ?? 40}
-                        onChange={(e) => setSlaTargetMinutes(Number(e.target.value))}
-                        className="w-full text-xs p-2 rounded-lg bg-slate-100/80 border border-slate-300 text-slate-950 focus:bg-white focus:border-emerald-600 dark:bg-zinc-950 dark:border-white/10 dark:text-zinc-50"
-                      >
-                        <option value={20}>20 Minutes (24/7 Priority Plan C)</option>
-                        <option value={40}>40 Minutes (24/7 Standard Plan B)</option>
-                      </select>
-                    )}
-                  </div>
+                {/* Form row: Assigned Priority */}
+                <div>
+                  <label htmlFor="triage-priority" className="block text-xs font-semibold text-slate-800 dark:text-zinc-200 mb-1">
+                    Assigned Priority:
+                  </label>
+                  <select
+                    id="triage-priority"
+                    value={targetPriority}
+                    onChange={(e) => setTargetPriority(e.target.value as PriorityLevel)}
+                    className="w-full text-xs p-2 rounded-lg bg-slate-100/80 border border-slate-300 text-slate-950 focus:bg-white focus:border-emerald-600 dark:bg-zinc-950 dark:border-white/10 dark:text-zinc-50"
+                  >
+                    <option value="URGENT">Urgent</option>
+                    <option value="HIGH">High</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="LOW">Low</option>
+                  </select>
                 </div>
 
                 {/* Dispatcher Notes */}

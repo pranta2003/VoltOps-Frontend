@@ -5,126 +5,33 @@
 // Backed by operationalStore / localStorage persistence.
 // ============================================================================
 
+import api from "../api/axios";
 import { Role } from "../types";
 import { AppNotification, CustomerFeedback } from "../types/notification";
 import { operationalStore } from "./operationalStore";
 
-export const INITIAL_NOTIFICATIONS: AppNotification[] = [
-  // Customer Notifications
-  {
-    id: "notif-cust-1",
-    role: "CUSTOMER",
-    userId: "cust-epz-01",
-    title: "Plan C Subscription Active",
-    message: "Your 24/7 Priority Coverage plan is active with 30 monthly included service visits and a 20-minute physical arrival SLA.",
-    timestamp: "2026-11-14T09:30:00Z",
-    read: false,
-    type: "success",
-    link: "/customer",
-  },
-  {
-    id: "notif-cust-2",
-    role: "CUSTOMER",
-    userId: "cust-epz-01",
-    title: "Service Request Acknowledged",
-    message: "Request SR-1004 for Core Switch Stack was assigned to Senior Network Tech. Dispatcher confirmed route dispatch.",
-    timestamp: "2026-11-14T11:15:00Z",
-    read: false,
-    type: "info",
-    link: "/customer",
-  },
-  {
-    id: "notif-cust-3",
-    role: "CUSTOMER",
-    userId: "cust-epz-01",
-    title: "Work Order Completed & Approved",
-    message: "Work Order WO-2990 (Biometric Turnstile Array) is completed and dispatcher approved. Please view report.",
-    timestamp: "2026-11-14T14:20:00Z",
-    read: false,
-    type: "success",
-    link: "/customer",
-  },
+export const INITIAL_NOTIFICATIONS: AppNotification[] = [];
 
-  // Dispatcher Notifications
-  {
-    id: "notif-disp-1",
-    role: "DISPATCHER",
-    title: "Pending Completion Review",
-    message: "Technician Kamrul Islam submitted completion report for Work Order WO-2998 (Air Circuit Breaker Trip). Review required.",
-    timestamp: "2026-11-14T16:45:00Z",
-    read: false,
-    type: "warning",
-    link: "/dispatcher",
-    actionLabel: "Review Report",
-  },
-  {
-    id: "notif-disp-2",
-    role: "DISPATCHER",
-    title: "New Emergency Request",
-    message: "Unassigned emergency request SR-1004 (Core Switch Stack) from Square Pharmaceuticals Distribution Hub awaiting triage.",
-    timestamp: "2026-11-14T15:30:00Z",
-    read: false,
-    type: "alert",
-    link: "/dispatcher/requests",
-    actionLabel: "Triage Request",
-  },
-  {
-    id: "notif-disp-3",
-    role: "DISPATCHER",
-    title: "Rapid SLA Timer Active",
-    message: "Work Order WO-3002 at Megna Cement is within its 40-minute guaranteed arrival SLA window.",
-    timestamp: "2026-11-14T16:00:00Z",
-    read: true,
-    type: "info",
-    link: "/dispatcher/work-orders",
-  },
+const READ_STORAGE_PREFIX = "voltops_read_notifs_";
 
-  // Technician Notifications
-  {
-    id: "notif-tech-1",
-    role: "TECHNICIAN",
-    title: "New Job Assignment",
-    message: "You have been assigned to Work Order WO-2998 (Main Distribution Switchboard MSB-01) at ACI Foods Processing Plant.",
-    timestamp: "2026-11-14T08:20:00Z",
-    read: false,
-    type: "info",
-    link: "/technician/jobs",
-    actionLabel: "View Assignment",
-  },
-  {
-    id: "notif-tech-2",
-    role: "TECHNICIAN",
-    title: "Skills Passport Verified",
-    message: "Your Master Electrician credential (HV Panel Certification) has been verified by Lead Administrator.",
-    timestamp: "2026-11-13T10:00:00Z",
-    read: true,
-    type: "success",
-    link: "/technician/skills",
-  },
+function getReadIds(userId?: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(`${READ_STORAGE_PREFIX}${userId || "anon"}`);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed) : new Set();
+  } catch {
+    return new Set();
+  }
+}
 
-  // Admin Notifications
-  {
-    id: "notif-admin-1",
-    role: "ADMIN",
-    title: "Technician Credential Pending Review",
-    message: "Farhan Kabir (HVAC Specialist) submitted updated Air Conditioning License for administrative audit.",
-    timestamp: "2026-11-14T12:00:00Z",
-    read: false,
-    type: "warning",
-    link: "/admin/technicians",
-    actionLabel: "Audit Credential",
-  },
-  {
-    id: "notif-admin-2",
-    role: "ADMIN",
-    title: "Dispatcher Roster Verified",
-    message: "2 active dispatchers currently on shift across EPZ Industrial Core and Gazipur hubs.",
-    timestamp: "2026-11-14T08:00:00Z",
-    read: true,
-    type: "info",
-    link: "/admin/dispatchers",
-  },
-];
+function saveReadIds(userId: string | undefined, ids: Set<string>) {
+  try {
+    localStorage.setItem(`${READ_STORAGE_PREFIX}${userId || "anon"}`, JSON.stringify(Array.from(ids)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 const STORAGE_NOTIFS_KEY = "voltops_notifications_v1";
 const STORAGE_FEEDBACK_KEY = "voltops_customer_feedback_v1";
@@ -182,11 +89,38 @@ export const notificationService = {
     });
   },
 
+  async fetchNotifications(role: Role, userId?: string): Promise<AppNotification[]> {
+    try {
+      const res = await api.get("/notifications");
+      const raw = res.data?.data ?? res.data?.notifications ?? [];
+      if (!Array.isArray(raw)) return [];
+      const readIds = getReadIds(userId);
+      return raw.map((n: any) => ({
+        id: String(n.id),
+        role: (n.role || role) as Role,
+        userId: n.userId || userId,
+        title: n.title || "Notification",
+        message: n.message || "",
+        timestamp: n.timestamp || n.createdAt || new Date().toISOString(),
+        read: Boolean(n.read) || readIds.has(String(n.id)),
+        type: (n.type || "info") as AppNotification["type"],
+        link: n.link,
+        actionLabel: n.actionLabel,
+      }));
+    } catch {
+      return [];
+    }
+  },
+
   getUnreadCount(role: Role, userId?: string): number {
     return this.getNotifications(role, userId).filter((n) => !n.read).length;
   },
 
-  markAsRead(notificationId: string): void {
+  markAsRead(notificationId: string, userId?: string): void {
+    const readIds = getReadIds(userId);
+    readIds.add(notificationId);
+    saveReadIds(userId, readIds);
+
     const all = loadNotifications();
     const target = all.find((n) => n.id === notificationId);
     if (target) {
@@ -195,7 +129,13 @@ export const notificationService = {
     }
   },
 
-  markAllAsRead(role: Role, userId?: string): void {
+  markAllAsRead(role: Role, userId?: string, ids?: string[]): void {
+    if (ids && ids.length > 0) {
+      const readIds = getReadIds(userId);
+      ids.forEach((id) => readIds.add(id));
+      saveReadIds(userId, readIds);
+    }
+
     const all = loadNotifications();
     for (const n of all) {
       if (n.role === role) {

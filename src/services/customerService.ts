@@ -364,35 +364,31 @@ export const customerService = {
   },
 
   /**
-   * Fetch customer billing invoices
+   * Fetch customer billing invoices from GET /api/customers/invoices
    */
-  async getInvoices(customerId?: string): Promise<CustomerApiResponse<Invoice[]>> {
+  async getInvoices(_customerId?: string): Promise<CustomerApiResponse<Invoice[]>> {
     try {
-      const res = await api.get("/customer/invoices");
-      if (res.data?.success && Array.isArray(res.data.data)) {
-        return {
-          success: true,
-          data: res.data.data,
-          isOffline: false,
-          timestamp: new Date().toISOString(),
-        };
-      }
+      const res = await api.get("/customers/invoices");
+      const rawData = res.data?.data;
+      const list = Array.isArray(rawData)
+        ? rawData
+        : Array.isArray(rawData?.invoices)
+          ? rawData.invoices
+          : [];
+      return {
+        success: true,
+        data: list,
+        isOffline: false,
+        timestamp: new Date().toISOString(),
+      };
     } catch {
-      // Fall through to local operational store
+      return {
+        success: true,
+        data: [],
+        isOffline: true,
+        timestamp: new Date().toISOString(),
+      };
     }
-
-    const invoices = operationalStore.getInvoices();
-    const filtered = customerId
-      ? invoices.filter((inv) => inv.customerId === customerId || inv.customerId === "cust-epz-01")
-      : invoices;
-
-    return {
-      success: true,
-      data: filtered,
-      isOffline: true,
-      message: "[Local Preview] Operating on synchronized operational invoices.",
-      timestamp: new Date().toISOString(),
-    };
   },
 
   /**

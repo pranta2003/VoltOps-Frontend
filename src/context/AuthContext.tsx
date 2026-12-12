@@ -194,7 +194,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function login(email: string, password: string): Promise<AuthUser> {
-    const res = await api.post<LoginResponse>("/auth/login", { email, password });
+    let res;
+    try {
+      res = await api.post<LoginResponse>("/auth/login", { email, password }, { timeout: 25000 });
+    } catch (err: any) {
+      const isTransient = !err?.response || err?.code === "ECONNABORTED" || err?.code === "ERR_NETWORK";
+      if (!isTransient) throw err;
+      res = await api.post<LoginResponse>("/auth/login", { email, password }, { timeout: 25000 });
+    }
     setIsPreview(false);
     sessionStorage.removeItem("voltops_preview_role");
     sessionStorage.removeItem("voltops_preview_user");
