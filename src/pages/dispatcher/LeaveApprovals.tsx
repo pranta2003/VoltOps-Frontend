@@ -30,7 +30,7 @@ export function LeaveApprovals() {
     setIsLoading(true);
     try {
       const res = await api.get("/leave-requests");
-      const raw = res.data?.data ?? res.data?.leaveRequests ?? res.data;
+      const raw = res.data?.leaveRequests ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setLeaves(Array.isArray(raw) ? raw : []);
     } catch {
       setLeaves([]);
@@ -141,10 +141,15 @@ export function LeaveApprovals() {
                         <p className="text-slate-800 dark:text-zinc-200">{item.reason}</p>
                       </td>
                       <td className="py-3 px-4">
-                        {item.attachmentUrl ? (
+                        {(item.attachmentUrl || (item as any).attachmentData) ? (
                           <button
                             type="button"
-                            onClick={() => setPreviewDoc({ url: item.attachmentUrl!, name: item.attachmentName })}
+                            onClick={() =>
+                              setPreviewDoc({
+                                url: (item as any).attachmentData || item.attachmentUrl!,
+                                name: item.attachmentName,
+                              })
+                            }
                             className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20 font-semibold hover:underline"
                           >
                             View / Download Report

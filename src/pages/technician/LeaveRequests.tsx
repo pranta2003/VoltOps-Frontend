@@ -25,6 +25,7 @@ export function LeaveRequests() {
   const [endDate, setEndDate] = useState("2026-11-27");
   const [reason, setReason] = useState("");
   const [attachmentName, setAttachmentName] = useState<string | null>(null);
+  const [attachmentMimeType, setAttachmentMimeType] = useState<string | null>(null);
   const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -67,6 +68,7 @@ export function LeaveRequests() {
     const reader = new FileReader();
     reader.onload = () => {
       setAttachmentName(file.name);
+      setAttachmentMimeType(file.type || null);
       setAttachmentUrl(typeof reader.result === "string" ? reader.result : null);
       setFormError(null);
     };
@@ -93,24 +95,20 @@ export function LeaveRequests() {
         endDate,
         reason: reason.trim(),
         attachmentName: attachmentName || undefined,
-        attachmentUrl: attachmentUrl || undefined,
+        attachmentMimeType: attachmentMimeType || undefined,
+        attachmentData: attachmentUrl || undefined,
       });
-    } catch {
-      const techId = user?.id || "tech-01";
-      const techName = user?.name || "Kamrul Islam";
-      operationalStore.submitLeaveRequest(techId, techName, {
-        leaveType,
-        startDate,
-        endDate,
-        reason: reason.trim(),
-      });
-    } finally {
+    } catch (err: any) {
       setIsSubmitting(false);
+      setFormError(err?.response?.data?.message || err?.message || "Failed to submit leave request.");
+      return;
     }
+    setIsSubmitting(false);
 
     setModalOpen(false);
     setReason("");
     setAttachmentName(null);
+    setAttachmentMimeType(null);
     setAttachmentUrl(null);
     setFormError(null);
     setActionSuccess("Leave request submitted successfully. Awaiting dispatch manager review.");
