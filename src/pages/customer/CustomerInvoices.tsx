@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { Invoice } from "../../types";
 import { customerService } from "../../services/customerService";
 import { operationalStore } from "../../services/operationalStore";
+import api from "../../api/axios";
 import {
   CheckCircleIcon,
   ArrowRightIcon,
@@ -25,6 +26,10 @@ export function CustomerInvoices() {
   const [error, setError] = useState<string | null>(null);
   const [paySuccess, setPaySuccess] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
+  const [payModalOpen, setPayModalOpen] = useState(false);
+  const [payMethod, setPayMethod] = useState<"bKash" | "Nagad" | "Rocket" | "SSLCommerz">("bKash");
+  const [txnId, setTxnId] = useState("");
+  const [payError, setPayError] = useState<string | null>(null);
   const [activePlanName, setActivePlanName] = useState<string>("Loading plan...");
   const [hasActivePlan, setHasActivePlan] = useState<boolean>(false);
 
@@ -78,21 +83,46 @@ export function CustomerInvoices() {
     return unsubscribe;
   }, [user?.id]);
 
-  const handlePayNow = async () => {
+  const handlePayNow = () => {
+    if (!selectedInvoice || isPaying) return;
+    setPayError(null);
+    setTxnId("");
+    setPayModalOpen(true);
+  };
+
+  const handleConfirmPayment = async () => {
     if (!selectedInvoice || isPaying) return;
     setIsPaying(true);
-
+    setPayError(null);
     try {
-      const res = await customerService.initiatePayment(selectedInvoice.id);
-      setSelectedInvoice(res.data);
-      setPaySuccess(true);
-      setTimeout(() => {
-        setPaySuccess(false);
-        setIsPaying(false);
-      }, 3000);
+      if (payMethod === "SSLCommerz") {
+        const res = await api.post(`/customers/invoices/${selectedInvoice.id}/sslcommerz/init`);
+        const gatewayUrl = res.data?.gatewayUrl || res.data?.data?.gatewayUrl;
+        if (gatewayUrl) {
+          window.location.href = gatewayUrl;
+          return;
+        }
+      } else {
+        if (!txnId.trim()) {
+          setPayError("Please enter a Transaction ID or click Use Demo ID.");
+          setIsPaying(false);
+          return;
+        }
+        const res = await api.post(`/customers/invoices/${selectedInvoice.id}/pay`, {
+          method: payMethod,
+          transactionId: txnId.trim(),
+        });
+        const updated = res.data?.data || { ...selectedInvoice, status: "PAID" as const };
+        setSelectedInvoice(updated);
+        setPayModalOpen(false);
+        setPaySuccess(true);
+        loadInvoices();
+        setTimeout(() => setPaySuccess(false), 3000);
+      }
     } catch (err: any) {
+      setPayError(err?.response?.data?.message || err?.message || "Payment transaction failed.");
+    } finally {
       setIsPaying(false);
-      alert(err.message || "Payment transaction failed.");
     }
   };
 
@@ -351,6 +381,99 @@ export function CustomerInvoices() {
           </div>
         )}
       </div>
+
+      {payModalOpen && selectedInvoice && (
+        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+              <div>
+                <h3 className="font-heading font-bold text-sm text-slate-950 dark:text-zinc-50">
+                  Pay Invoice {selectedInvoice.id}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  Amount Due: {formatBDT(selectedInvoice.totalAmount)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPayModalOpen(false)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-zinc-400"
+              >
+                Close
+              </button>
+            </div>
+
+            {payError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-300 text-xs">
+                {payError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              {(["bKash", "Nagad", "Rocket", "SSLCommerz"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setPayMethod(m)}
+                  className={`py-2 px-2 rounded-lg border font-semibold transition-all ${
+                    payMethod === m
+                      ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
+                      : "border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300"
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+
+            {payMethod !== "SSLCommerz" ? (
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <label className="font-semibold text-slate-700 dark:text-zinc-300">
+                    {payMethod} Transaction ID
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setTxnId(`TXN-${payMethod.toUpperCase()}-9012`)}
+                    className="text-[11px] font-semibold text-emerald-600 hover:underline"
+                  >
+                    Use Demo ID
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={txnId}
+                  onChange={(e) => setTxnId(e.target.value)}
+                  placeholder="Enter Transaction ID..."
+                  className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 font-mono"
+                />
+              </div>
+            ) : (
+              <p className="text-xs text-slate-600 dark:text-zinc-400">
+                You will be redirected to SSLCommerz EasyCheckout to complete payment.
+              </p>
+            )}
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPayModalOpen(false)}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-zinc-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isPaying}
+                onClick={handleConfirmPayment}
+                className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {isPaying ? "Processing..." : payMethod === "SSLCommerz" ? "Continue to SSLCommerz" : "Verify & Pay"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }
