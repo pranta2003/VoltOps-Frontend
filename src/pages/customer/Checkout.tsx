@@ -16,7 +16,6 @@ import { CustomerPurchase } from "../../types";
 import { DemonstrationReceiptModal } from "../../components/DemonstrationReceiptModal";
 import { VoltOpsLoadingMark } from "../../components/VoltOpsLoadingMark";
 import {
-  ShieldCheckIcon,
   CheckIcon,
   CheckCircleIcon,
   CreditCardIcon,
@@ -670,17 +669,6 @@ export function Checkout() {
                     {formatBdt(totalAmount)}
                   </span>
                 </div>
-              </div>
-
-              {/* Prototype Pricing Disclaimer */}
-              <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-800 dark:text-amber-300 space-y-1">
-                <div className="font-bold flex items-center gap-1.5">
-                  <ShieldCheckIcon size={14} className="text-amber-600" />
-                  <span>Prototype Demonstration Rates</span>
-                </div>
-                <p className="text-[10px] leading-relaxed text-amber-900/80 dark:text-amber-300/80">
-                  Prices displayed above are illustrative prototype rates for Sunday demonstration and evaluation. They are not approved commercial rates.
-                </p>
               </div>
             </div>
 
