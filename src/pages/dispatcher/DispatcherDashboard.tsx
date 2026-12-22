@@ -18,7 +18,6 @@ import {
   AlertTriangleIcon,
   ClockIcon,
   ShieldCheckIcon,
-  RefreshCwIcon,
   ArrowRightIcon,
   XIcon,
   CheckIcon,
@@ -32,7 +31,6 @@ export const DispatcherDashboard: FC = () => {
   const [recentEvents, setRecentEvents] = useState<DispatchEventLog[]>([]);
   const [isOffline, setIsOffline] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState<string>("ALL");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isStale, setIsStale] = useState(false);
@@ -91,18 +89,12 @@ export const DispatcherDashboard: FC = () => {
       setIsStale(true);
     } finally {
       setIsLoading(false);
-      setIsRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
     loadDashboardData();
   }, [loadDashboardData]);
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    await loadDashboardData();
-  };
 
   const handleOpenAssignModal = async (order: WorkOrder) => {
     setSelectedWorkOrder(order);
@@ -143,7 +135,7 @@ export const DispatcherDashboard: FC = () => {
           setSelectedWorkOrder(null);
           setSelectedTech(null);
           setAssignmentSuccess(null);
-          handleRefresh();
+          loadDashboardData();
         }, 1200);
       }
     } catch (err: any) {
@@ -294,30 +286,16 @@ export const DispatcherDashboard: FC = () => {
     <Layout
       title="Dashboard"
       action={
-        <div className="flex items-center gap-2">
-          {errorMessage && !metrics ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border border-rose-300 bg-rose-50 text-[#8a1858] dark:bg-[#b8287a]/15 dark:text-[#e879b9] dark:border-[#b8287a]/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#b8287a]" />
-              Connection Error
-            </span>
-          ) : !isOffline ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
-              Live API
-            </span>
-          ) : null}
-
-          {/* Refresh button */}
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            aria-label="Refresh telemetry"
-            title="Refresh telemetry"
-            className="p-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50 hover:border-slate-400 disabled:opacity-40 transition-colors btn-press shadow-xs"
-          >
-            <RefreshCwIcon size={14} className={isRefreshing ? "animate-spin text-emerald-500" : ""} />
-          </button>
-        </div>
+        errorMessage && !metrics ? (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border border-rose-300 bg-rose-50 text-[#8a1858] dark:bg-[#b8287a]/15 dark:text-[#e879b9] dark:border-[#b8287a]/30">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#b8287a]" />
+            Connection Error
+          </span>
+        ) : !isOffline ? (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+            Live API
+          </span>
+        ) : undefined
       }
     >
       <div className="space-y-5 pb-24">
@@ -330,7 +308,7 @@ export const DispatcherDashboard: FC = () => {
             </div>
             <button
               type="button"
-              onClick={handleRefresh}
+              onClick={loadDashboardData}
               className="text-xs font-bold underline hover:no-underline shrink-0"
             >
               Retry

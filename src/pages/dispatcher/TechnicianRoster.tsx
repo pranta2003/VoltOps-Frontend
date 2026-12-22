@@ -12,7 +12,6 @@ import api from "../../api/axios";
 import {
   SearchIcon,
   XIcon,
-  RefreshCwIcon,
   ChevronDownIcon,
   BadgeCheckIcon,
   AlertTriangleIcon,
@@ -47,7 +46,6 @@ export const TechnicianRoster: FC = () => {
   const [technicians, setTechnicians] = useState<TechnicianProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -207,18 +205,12 @@ export const TechnicianRoster: FC = () => {
       setIsStale(true);
     } finally {
       setIsLoading(false);
-      setIsRefreshing(false);
     }
   }, [searchQuery, selectedCategory, selectedBranch, selectedStatus]);
 
   useEffect(() => {
     fetchTechs();
   }, [fetchTechs]);
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    await fetchTechs();
-  };
 
   const handleOpenInspect = (tech: TechnicianProfile, e: React.MouseEvent<HTMLButtonElement>) => {
     lastFocusedTriggerRef.current = e.currentTarget;
@@ -307,17 +299,6 @@ export const TechnicianRoster: FC = () => {
           >
             + Add Technician
           </button>
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            aria-label="Refresh technicians"
-            title="Refresh technicians"
-            className="p-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50 hover:border-slate-400 dark:hover:border-white/20 active:scale-95 transition-all duration-150 disabled:opacity-50"
-          >
-            <RefreshCwIcon size={15} className={isRefreshing ? "animate-spin text-emerald-500" : ""} />
-          </button>
         </div>
       }
     >
@@ -331,7 +312,7 @@ export const TechnicianRoster: FC = () => {
             </div>
             <button
               type="button"
-              onClick={handleRefresh}
+              onClick={fetchTechs}
               className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 active:scale-95 transition-all text-xs"
             >
               Retry

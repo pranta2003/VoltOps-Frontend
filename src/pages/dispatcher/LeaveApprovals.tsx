@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Layout } from "../../components/Layout";
 import api from "../../api/axios";
-import { RefreshCwIcon, CheckCircleIcon, XIcon } from "../../components/Icons";
+import { CheckCircleIcon, XIcon } from "../../components/Icons";
 
 interface LeaveItem {
   id: string;
@@ -62,34 +62,24 @@ export function LeaveApprovals() {
     <Layout
       title="Leave Requests"
       action={
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setFilter("PENDING")}
-              className={`px-2.5 py-1 rounded-md font-semibold ${
-                filter === "PENDING" ? "bg-emerald-600 text-white" : "text-slate-600 dark:text-zinc-300"
-              }`}
-            >
-              Pending
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter("ALL")}
-              className={`px-2.5 py-1 rounded-md font-semibold ${
-                filter === "ALL" ? "bg-emerald-600 text-white" : "text-slate-600 dark:text-zinc-300"
-              }`}
-            >
-              All
-            </button>
-          </div>
+        <div className="inline-flex rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-0.5 text-xs">
           <button
             type="button"
-            onClick={fetchLeaves}
-            className="p-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300"
-            title="Refresh"
+            onClick={() => setFilter("PENDING")}
+            className={`px-2.5 py-1 rounded-md font-semibold ${
+              filter === "PENDING" ? "bg-emerald-600 text-white" : "text-slate-600 dark:text-zinc-300"
+            }`}
           >
-            <RefreshCwIcon size={15} />
+            Pending
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter("ALL")}
+            className={`px-2.5 py-1 rounded-md font-semibold ${
+              filter === "ALL" ? "bg-emerald-600 text-white" : "text-slate-600 dark:text-zinc-300"
+            }`}
+          >
+            All
           </button>
         </div>
       }
