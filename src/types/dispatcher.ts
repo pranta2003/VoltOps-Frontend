@@ -90,9 +90,21 @@ export interface DispatcherApiResponse<T> {
 export interface DispatchEventLog {
   id: string;
   timestamp: string;
-  action: "REQUEST_REVIEWED" | "ORDER_CREATED" | "TECH_DISPATCHED" | "STATUS_CHANGED" | "CANCELLED";
-  actorName: string;
-  targetId: string;
-  summary: string;
+  createdAt?: string;
+  action:
+    | "REQUEST_REVIEWED"
+    | "ORDER_CREATED"
+    | "TECH_DISPATCHED"
+    | "STATUS_CHANGED"
+    | "CANCELLED"
+    | string;
+  type?: string;
+  actorName?: string;
+  actorRole?: string;
+  targetLabel?: string | null;
+  targetId?: string;
+  targetEntity?: string;
+  summary?: string;
+  details?: string;
   severity: "INFO" | "WARNING" | "CRITICAL";
 }
