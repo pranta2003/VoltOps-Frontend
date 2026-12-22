@@ -97,6 +97,15 @@ export interface WorkOrderCompletionReport {
   correctionReason?: string;
 }
 
+export interface DispatcherContactSummary {
+  id: string | null;
+  name: string;
+  role: "DISPATCHER";
+  phone: string;
+  email: string;
+  channel: "ASSIGNED_DISPATCHER" | "DISPATCH_DESK";
+}
+
 export interface WorkOrder {
   id: string; // e.g. "WO-1024" or "WO-2048" or CUID from backend
   orderNumber?: string;
@@ -111,6 +120,8 @@ export interface WorkOrder {
   status: WorkOrderStatus;
   assignedTechnicianId?: string;
   assignedTechnicianName?: string;
+  assignedTechnicianStatus?: string;
+  dispatcher?: DispatcherContactSummary;
   coveragePlan?: "8hr" | "247-standard" | "247-priority" | "custom";
   slaDeadline?: string | null; // ISO 8601 or null for 8-Hour/Custom coverage without physical arrival SLA
   createdAt: string;
