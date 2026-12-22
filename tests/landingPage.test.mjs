@@ -22,4 +22,16 @@ test("SupportChatWidget.tsx safely extracts and sanitizes bot replies", () => {
     content.includes("String(rawReply).replace(/\\*\\*/g, \"\").trim()"),
     "Must safely sanitize ** markers without throwing on undefined"
   );
+  assert.ok(
+    content.includes('aria-label="Assistant is typing"'),
+    "Must render accessible WhatsApp-style typing indicator"
+  );
+  assert.ok(
+    content.includes("pr-4"),
+    "Quick-reply chips bar must include pr-4 horizontal scroll padding"
+  );
+  assert.ok(
+    content.includes("disabled={!inputText.trim() || isSending}"),
+    "Submit button must prevent duplicate sends while waiting"
+  );
 });
