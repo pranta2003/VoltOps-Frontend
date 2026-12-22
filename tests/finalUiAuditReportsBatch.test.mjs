@@ -1,0 +1,167 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  filterAuditNoise,
+  formatAuditActionLabel,
+  formatAuditTimestamp,
+  isHiddenAuditNoise,
+  resolveAuditActor,
+  resolveAuditSummary,
+  resolveAuditTarget,
+} from "../src/utils/auditLog.ts";
+import { extractApiErrorMessage } from "../src/utils/apiError.ts";
+
+const root = process.cwd();
+
+function readSrc(relPath) {
+  return fs.readFileSync(path.join(root, relPath), "utf8");
+}
+
+function collectAllSrcFiles(dir) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...collectAllSrcFiles(fullPath));
+    } else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
+test("1. No 'Prototype Demonstration Rates' or 'Sunday demonstration' disclaimer remains anywhere in src/, while Checkout preserves Subtotal + VAT + Total", () => {
+  const srcFiles = collectAllSrcFiles(path.join(root, "src"));
+  for (const filePath of srcFiles) {
+    const content = fs.readFileSync(filePath, "utf8");
+    assert.equal(
+      content.includes("Prototype Demonstration Rates"),
+      false,
+      `Found 'Prototype Demonstration Rates' in ${filePath}`
+    );
+    assert.equal(
+      content.includes("Sunday demonstration"),
+      false,
+      `Found 'Sunday demonstration' in ${filePath}`
+    );
+  }
+
+  const checkout = readSrc("src/pages/customer/Checkout.tsx");
+  assert.ok(checkout.includes("Subtotal"));
+  assert.ok(checkout.includes("VAT / Regulatory Fee (5%)"));
+  assert.ok(checkout.includes("Total Amount"));
+});
+
+test("2. Audit log formatting converts enum codes, filters MESSAGE_RECEIVED noise, formats timestamps cleanly, and suppresses empty targets", () => {
+  assert.equal(formatAuditActionLabel("LEAVE_REQUEST_APPROVED"), "Leave Approved");
+  assert.equal(formatAuditActionLabel("WORK_ORDER_ASSIGNED"), "Work Order Assigned");
+  assert.equal(formatAuditActionLabel("STAFF_REPORT_SUBMITTED"), "Staff Report");
+  assert.equal(formatAuditActionLabel("VERIFICATION_STATUS_CHANGED"), "Credential Review");
+  assert.equal(formatAuditActionLabel("CUSTOM_TECH_CHECK"), "Custom Tech Check");
+
+  assert.equal(isHiddenAuditNoise({ action: "MESSAGE_RECEIVED" }), true);
+  assert.equal(isHiddenAuditNoise({ action: "STATUS_CHANGED", type: "MESSAGE_RECEIVED" }), true);
+  assert.equal(isHiddenAuditNoise({ action: "LEAVE_REQUEST_APPROVED" }), false);
+
+  const filtered = filterAuditNoise([
+    { id: "notification_1", action: "MESSAGE_RECEIVED" },
+    { id: "notification_2", action: "WORK_ORDER_ASSIGNED" },
+  ]);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].id, "notification_2");
+
+  const formattedTime = formatAuditTimestamp("2026-12-22T18:23:13.694Z");
+  assert.equal(formattedTime.includes("2026-12-22T"), false);
+  assert.match(formattedTime, /^[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} (AM|PM)$/);
+
+  // Empty or missing targetLabel must resolve to "" even if notification_ ID is present
+  assert.equal(resolveAuditTarget({ targetLabel: "", targetId: "notification_cmxz123" }), "");
+  assert.equal(resolveAuditTarget({ targetLabel: null, targetId: "notification_cmxz123" }), "");
+  assert.equal(resolveAuditTarget({ targetId: "notification_cmxz123" }), "");
+  assert.equal(resolveAuditTarget({ targetLabel: "WO-3005", targetId: "wo-id" }), "WO-3005");
+  assert.equal(resolveAuditTarget({ targetId: "WO-2998" }), "WO-2998");
+
+  assert.equal(resolveAuditActor({ actorName: "  Tania Akter  " }), "Tania Akter");
+  assert.equal(resolveAuditActor({ actorName: "" }), "");
+  assert.equal(resolveAuditSummary({ summary: "  Leave approved by dispatcher  " }), "Leave approved by dispatcher");
+
+  // Both audit pages use shared helpers and remove noisy list sub-rows
+  for (const rel of [
+    "src/pages/dispatcher/DispatchAuditLog.tsx",
+    "src/pages/admin/AuditLog.tsx",
+  ]) {
+    const src = readSrc(rel);
+    assert.ok(src.includes("filterAuditNoise"));
+    assert.ok(src.includes("formatAuditActionLabel"));
+    assert.ok(src.includes("formatAuditTimestamp"));
+    assert.ok(src.includes("resolveAuditTarget"));
+    assert.ok(src.includes("Copy Event ID"));
+    assert.equal(src.includes("→ target:"), false, `${rel} must not hardcode '→ target:'`);
+    assert.equal(src.includes("Event ID: {"), false, `${rel} must not render raw Event ID sub-row`);
+  }
+});
+
+test("3. Leave request error extraction surfaces real 409 conflict messages via apiError.ts and refreshes history", () => {
+  const conflictWithMessage = {
+    message: "Request failed with status code 409",
+    response: {
+      status: 409,
+      data: {
+        message: "Leave dates overlap with an existing approved or pending leave request.",
+      },
+    },
+  };
+  assert.equal(
+    extractApiErrorMessage(conflictWithMessage, "Failed to submit leave request."),
+    "Leave dates overlap with an existing approved or pending leave request."
+  );
+
+  const conflictWithErrorField = {
+    message: "Request failed with status code 409",
+    response: {
+      status: 409,
+      data: {
+        error: "You already have an overlapping leave request for these dates.",
+      },
+    },
+  };
+  assert.equal(
+    extractApiErrorMessage(conflictWithErrorField, "Failed to submit leave request."),
+    "You already have an overlapping leave request for these dates."
+  );
+
+  const bare409 = {
+    message: "Request failed with status code 409",
+    response: { status: 409, data: {} },
+  };
+  const bareResult = extractApiErrorMessage(bare409, "Failed to submit leave request.");
+  assert.equal(bareResult.includes("Request failed with status code 409"), false);
+
+  const leaveSrc = readSrc("src/pages/technician/LeaveRequests.tsx");
+  assert.ok(leaveSrc.includes("extractApiErrorMessage"));
+  assert.ok(leaveSrc.includes("await loadRequests()"));
+  assert.ok(leaveSrc.includes("disabled={isSubmitting}"));
+});
+
+test("4. Technician verification and Admin reports use apiError.ts, show toasts, and hide Resolve/Dismiss on closed reports", () => {
+  const adminSvc = readSrc("src/services/adminService.ts");
+  const techVerif = readSrc("src/pages/admin/TechnicianVerification.tsx");
+  const adminReports = readSrc("src/pages/admin/AdminReports.tsx");
+
+  assert.ok(adminSvc.includes("api.patch(`/technicians/${techId}/verify`"));
+  assert.ok(adminSvc.includes("extractApiErrorMessage"));
+  assert.ok(techVerif.includes("await loadTechnicians()"));
+  assert.ok(techVerif.includes("actionSuccessNotice"));
+  assert.ok(techVerif.includes("modalError"));
+
+  assert.ok(adminReports.includes("extractApiErrorMessage"));
+  assert.ok(adminReports.includes("successMessage"));
+  assert.ok(adminReports.includes("errorMessage"));
+  assert.ok(adminReports.includes('normalizedStatus === "RESOLVED" || normalizedStatus === "DISMISSED"'));
+  assert.ok(adminReports.includes("Closed"));
+  assert.ok(adminReports.includes("Deactivated"));
+  assert.ok(adminReports.includes("api.patch(`/reports/${id}/action`, payload)"));
+});

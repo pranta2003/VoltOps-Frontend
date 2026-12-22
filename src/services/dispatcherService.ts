@@ -23,6 +23,7 @@ import {
 } from "./mockDispatcherData";
 import { operationalStore, reconcileTechnicianOperationalStatus } from "./operationalStore";
 import { notificationService } from "./notificationService";
+import { filterAuditNoise } from "../utils/auditLog";
 
 /**
  * Custom error class for Dispatcher API operations with explicit classification flags.
@@ -1188,7 +1189,7 @@ export const dispatcherService = {
       if (items !== null) {
         return {
           success: true,
-          data: items,
+          data: filterAuditNoise(items),
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -1203,7 +1204,7 @@ export const dispatcherService = {
 
     return {
       success: true,
-      data: [...getLocalEvents()],
+      data: filterAuditNoise([...getLocalEvents()]),
       isOffline: true,
       timestamp: new Date().toISOString(),
     };

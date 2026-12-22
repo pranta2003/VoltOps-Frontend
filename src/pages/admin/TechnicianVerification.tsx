@@ -149,9 +149,10 @@ export function TechnicianVerification() {
     setIsSubmitting(true);
     setModalError(null);
 
+    const trimmedNote = reviewNote.trim();
     const res = await AdminService.submitVerificationDecision(selectedTech.id, {
       status: pendingDecision,
-      notes: reviewNote.trim() || `Administrative ${pendingDecision.toLowerCase()} decision recorded.`,
+      notes: trimmedNote || undefined,
     });
 
     if (res.success && res.data) {
@@ -167,7 +168,7 @@ export function TechnicianVerification() {
                   year: "numeric",
                 }),
                 verifiedBy: "Pranta (Lead Admin)",
-                verificationNotes: reviewNote.trim(),
+                verificationNotes: trimmedNote || undefined,
               }
             : t
         )
@@ -182,6 +183,9 @@ export function TechnicianVerification() {
       setSelectedTech(null);
       setPendingDecision(null);
       setReviewNote("");
+      if (res.isLive) {
+        await loadTechnicians();
+      }
       setTimeout(() => setActionSuccessNotice(null), 4000);
     } else {
       setPendingDecision(null);
