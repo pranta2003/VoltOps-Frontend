@@ -15,6 +15,8 @@
 // ============================================================================
 
 import api from "../api/axios";
+import { extractApiErrorMessage } from "../utils/apiError";
+import { filterAuditNoise } from "../utils/auditLog";
 import {
   AdminOperationalMetrics,
   ManagedUserAccount,
@@ -501,23 +503,34 @@ export class AdminService {
     // Attempt live backend update if not in local preview mode
     if (!isPreview) {
       try {
-        const res = await api.patch(`/technicians/${techId}/verify`, payload);
+        const requestBody: { status: "VERIFIED" | "REJECTED"; notes?: string } = {
+          status: payload.status,
+        };
+        if (payload.notes && payload.notes.trim()) {
+          requestBody.notes = payload.notes.trim();
+        }
+        const res = await api.patch(`/technicians/${techId}/verify`, requestBody);
         if (res.data) {
+          const updatedTech = res.data?.technician ?? res.data?.data;
           return {
             success: true,
-            data: { id: techId, status: payload.status, technicianName: tech?.technicianName },
+            data: {
+              id: techId,
+              status: payload.status,
+              technicianName:
+                updatedTech?.user?.name || updatedTech?.technicianName || tech?.technicianName,
+            },
             isLive: true,
             endpointConnected: true,
           };
         }
       } catch (err: any) {
         const status = err.response?.status;
+        const rawMsg = err.response?.data?.message;
         const message =
-          err.response?.data?.error ||
-          err.response?.data?.message ||
-          (status === 404
+          status === 404 && (!rawMsg || rawMsg === "Route not found")
             ? "Backend endpoint PATCH /api/technicians/:id/verify is not yet implemented in the backend repository. Decision cannot be saved."
-            : err.message || "Failed to submit credential verification decision.");
+            : extractApiErrorMessage(err, "Failed to submit credential verification decision.");
 
         return {
           success: false,
@@ -550,7 +563,7 @@ export class AdminService {
             verificationStatus: payload.status,
             verifiedAt: formattedReviewTimestamp,
             verifiedBy: reviewingAdmin,
-            verificationNotes: payload.notes.trim(),
+            verificationNotes: payload.notes?.trim() || "",
           }
         : t
     );
@@ -592,7 +605,7 @@ export class AdminService {
         newStatus: payload.status,
         reviewingAdmin,
         reviewTimestamp,
-        auditNote: payload.notes.trim(),
+        auditNote: payload.notes?.trim() || "",
       }),
     };
     auditLogs.unshift(newAuditEvent);
@@ -602,7 +615,7 @@ export class AdminService {
     notificationService.addNotification({
       role: "TECHNICIAN",
       title: payload.status === "VERIFIED" ? "Skills Passport Verified" : "Credential Audit Notice",
-      message: `Your ${tech?.licenseName || "license"} was ${payload.status === "VERIFIED" ? "approved" : "rejected"} by ${reviewingAdmin}. Audit Note: "${payload.notes.trim()}"`,
+      message: `Your ${tech?.licenseName || "license"} was ${payload.status === "VERIFIED" ? "approved" : "rejected"} by ${reviewingAdmin}.${payload.notes?.trim() ? ` Audit Note: "${payload.notes.trim()}"` : ""}`,
       type: payload.status === "VERIFIED" ? "success" : "warning",
       link: "/technician/skills",
     });
@@ -653,12 +666,15 @@ export class AdminService {
           throw new Error("Malformed API response: expected array of audit events.");
         }
 
+        const cleanEvents = filterAuditNoise(events);
+        const filteredTotal = Math.max(0, total - (events.length - cleanEvents.length));
+
         return {
           success: true,
           data: {
             success: true,
-            data: events,
-            meta: { page, limit, total, totalPages },
+            data: cleanEvents,
+            meta: { page, limit, total: filteredTotal, totalPages },
           },
           isLive: true,
           endpointConnected: true,
@@ -669,14 +685,14 @@ export class AdminService {
       const endpointConnected = status !== 404 && err.code !== "ERR_NETWORK";
 
       // Filter offline baseline (with local preview persistence)
-      let filtered = [...getLocalAuditLogs()];
+      let filtered = filterAuditNoise([...getLocalAuditLogs()]);
       if (params.search) {
         const q = params.search.toLowerCase();
         filtered = filtered.filter(
           (evt) =>
             evt.action.toLowerCase().includes(q) ||
-            evt.actorName.toLowerCase().includes(q) ||
-            evt.targetEntity.toLowerCase().includes(q) ||
+            (evt.actorName || "").toLowerCase().includes(q) ||
+            (evt.targetLabel || evt.targetEntity || "").toLowerCase().includes(q) ||
             evt.id.toLowerCase().includes(q)
         );
       }

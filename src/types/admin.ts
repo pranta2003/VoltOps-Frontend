@@ -103,7 +103,7 @@ export interface TechnicianVerificationProfile {
 
 export interface SubmitVerificationDecisionPayload {
   status: "VERIFIED" | "REJECTED";
-  notes: string;
+  notes?: string;
 }
 
 // ── 4. System Security Audit Ledger DTOs ─────────────────────────────────────
@@ -121,16 +121,20 @@ export type AuditSeverity = "INFO" | "WARNING" | "CRITICAL";
 export interface SystemAuditEvent {
   id: string;
   timestamp: string;
+  createdAt?: string;
   actorId?: string;
-  actorName: string;
-  actorRole: Role | "SYSTEM" | "SECURITY";
-  actorIp: string;
-  category: AuditEventCategory;
+  actorName?: string;
+  actorRole?: Role | "SYSTEM" | "SECURITY";
+  actorIp?: string;
+  category?: AuditEventCategory;
   action: string;
-  targetEntity: string;
+  type?: string;
+  targetLabel?: string | null;
+  targetEntity?: string;
   targetId?: string;
   severity: AuditSeverity;
-  details: string;
+  summary?: string;
+  details?: string;
 }
 
 export interface AuditListQueryParams {
