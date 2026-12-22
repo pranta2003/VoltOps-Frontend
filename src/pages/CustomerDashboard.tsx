@@ -693,24 +693,13 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
     <Layout
       title="Facility Operations"
       action={
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={loadCustomerData}
-            disabled={isLoading}
-            className="p-2.5 rounded-xl border border-slate-300 dark:border-white/5 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 transition-all shadow-xs"
-            title="Refresh active status"
-          >
-            <RefreshCwIcon size={15} className={isLoading ? "animate-spin text-[#10b981]" : ""} />
-          </button>
-          <Link
-            to="/customer/new-request"
-            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:hover:bg-[#059669] dark:text-zinc-950 transition-all shadow-sm dark:shadow-md flex items-center gap-1.5 active:scale-[0.98]"
-          >
-            <span className="font-extrabold text-sm">+</span>
-            <span>New Request</span>
-          </Link>
-        </div>
+        <Link
+          to="/customer/new-request"
+          className="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:hover:bg-[#059669] dark:text-zinc-950 transition-all shadow-sm dark:shadow-md flex items-center gap-1.5 active:scale-[0.98]"
+        >
+          <span className="font-extrabold text-sm">+</span>
+          <span>New Request</span>
+        </Link>
       }
     >
       <div className="space-y-6 max-w-6xl">

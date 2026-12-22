@@ -153,25 +153,12 @@ export function FacilityAssets() {
     <Layout
       title="Facility Assets"
       action={
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={loadAssets}
-            disabled={isLoading}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/5 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-all flex items-center gap-1.5 shadow-xs"
-            title="Refresh assets"
-          >
-            <RefreshCwIcon size={12} className={isLoading ? "animate-spin text-[#10b981]" : ""} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-
-          {hasActiveRequest && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 border border-slate-300 dark:border-white/5 cursor-not-allowed">
-              <LockIcon className="w-3.5 h-3.5 text-slate-500" />
-              <span>Active request open</span>
-            </div>
-          )}
-        </div>
+        hasActiveRequest ? (
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 border border-slate-300 dark:border-white/5 cursor-not-allowed">
+            <LockIcon className="w-3.5 h-3.5 text-slate-500" />
+            <span>Active request open</span>
+          </div>
+        ) : undefined
       }
     >
       <div className="space-y-4 max-w-6xl mx-auto pb-24">
