@@ -1,13 +1,10 @@
-import { useState, useEffect, useMemo, FormEvent, Fragment } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect, useMemo, Fragment } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Layout } from "../../components/Layout";
 import { useAuth } from "../../context/AuthContext";
 import {
   CustomerAsset,
   CANONICAL_SERVICE_CATEGORIES,
-  ServiceCategory,
-  PriorityLevel,
-  TechnicianProfile,
 } from "../../types";
 import { customerService } from "../../services/customerService";
 import { operationalStore } from "../../services/operationalStore";
@@ -16,17 +13,15 @@ import {
   SearchIcon,
   XIcon,
   AlertTriangleIcon,
-  CheckCircleIcon,
   RefreshCwIcon,
-  BuildingIcon,
   EyeIcon,
-  ArrowRightIcon,
   ChevronDownIcon,
   LockIcon,
 } from "../../components/Icons";
 
 export function FacilityAssets() {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [assets, setAssets] = useState<CustomerAsset[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -38,22 +33,6 @@ export function FacilityAssets() {
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-
-  // Breakdown Report Modal State
-  const [reportingAsset, setReportingAsset] = useState<CustomerAsset | null>(null);
-  const [reportTitle, setReportTitle] = useState("");
-  const [reportDescription, setReportDescription] = useState("");
-  const [reportPriority, setReportPriority] = useState<PriorityLevel>("URGENT");
-  const [reportPreferredTechId, setReportPreferredTechId] = useState("");
-  const [reportAsQuotation, setReportAsQuotation] = useState(false);
-  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
-  const [reportSuccessId, setReportSuccessId] = useState<string | null>(null);
-  const [reportError, setReportError] = useState<string | null>(null);
-
-  // Available technicians
-  const technicians = useMemo<TechnicianProfile[]>(() => {
-    return operationalStore.getTechnicians();
-  }, []);
 
   function loadAssets() {
     setIsLoading(true);
@@ -153,104 +132,21 @@ export function FacilityAssets() {
   };
 
   const hasActiveFilters = searchQuery !== "" || categoryFilter !== "ALL" || statusFilter !== "ALL";
-  const subscription = customerService.getSubscription(user?.id);
 
-  // Relevant technicians
-  const relevantTechnicians = useMemo(() => {
-    if (!reportingAsset) return [];
-    const cat = reportingAsset.category.toLowerCase();
-    const matched = technicians.filter(
-      (t) =>
-        t.skills?.some((s) => s.category === reportingAsset.category) ||
-        t.designation?.toLowerCase().includes(cat.split(",")[0].trim()) ||
-        t.designation?.toLowerCase().includes(cat.split(" ")[0].trim())
-    );
-    return matched.length > 0 ? matched : technicians.filter((t) => t.status === "AVAILABLE" || t.status === "ON_JOB");
-  }, [reportingAsset, technicians]);
-
-  const openReportModal = (asset: CustomerAsset) => {
+  const handleReportAsset = (asset: CustomerAsset) => {
     if (hasActiveRequest) return;
-    setReportingAsset(asset);
-    setReportTitle(`Breakdown on ${asset.name}`);
-    setReportDescription("");
-    setReportPriority("URGENT");
-    setReportPreferredTechId("");
-    setReportAsQuotation(false);
-    setReportSuccessId(null);
-    setReportError(null);
-  };
-
-  const closeReportModal = () => {
-    setReportingAsset(null);
-    setReportTitle("");
-    setReportDescription("");
-    setReportSuccessId(null);
-    setReportError(null);
-    setIsSubmittingReport(false);
-  };
-
-  const handleReportSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!reportingAsset || isSubmittingReport) return;
-
-    if (hasActiveRequest) {
-      setReportError("An active service request is already in progress.");
-      return;
-    }
-
-    if (!reportTitle.trim()) {
-      setReportError("Please specify what's wrong.");
-      return;
-    }
-
-    if (subscription.isExhausted && !reportAsQuotation) {
-      setReportError(
-        `Monthly service allowance exhausted (${subscription.includedVisits} of ${subscription.includedVisits} used). Enable 'Submit as Additional Quotation' to proceed.`
-      );
-      return;
-    }
-
-    setIsSubmittingReport(true);
-    setReportError(null);
-
-    const preferredTech = technicians.find((t) => t.id === reportPreferredTechId);
-
-    try {
-      const res = await customerService.createRequest(
-        {
-          category: reportingAsset.category,
-          assetName: reportingAsset.name,
-          problemTitle: reportTitle.trim(),
-          problemDescription: reportDescription.trim() || reportTitle.trim(),
-          priority: reportPriority,
-          preferredTechnicianId: reportPreferredTechId || undefined,
-          preferredTechnicianName: preferredTech ? `${preferredTech.name} (${preferredTech.designation})` : undefined,
-          isAdditionalPaidQuotation: reportAsQuotation,
-          coveragePlan: subscription.planId || "247-priority",
-        },
-        {
-          id: user?.id,
-          name: user?.name,
-          address: user?.company || "Apex Spinning & Weaving Mills, Savar",
-          coveragePlan: subscription.planId || "247-priority",
-        }
-      );
-
-      if (reportingAsset.status === "OPERATIONAL") {
-        const allAssets = operationalStore.getAssets();
-        const updated = allAssets.map((a) =>
-          a.id === reportingAsset.id ? { ...a, status: "NEEDS_SERVICE" as const } : a
-        );
-        operationalStore.setAssets(updated);
-        setAssets(updated);
-      }
-
-      setReportSuccessId(res.data.id);
-      setIsSubmittingReport(false);
-    } catch (err: any) {
-      setIsSubmittingReport(false);
-      setReportError(err.message || "Failed to submit breakdown request.");
-    }
+    const params = new URLSearchParams({
+      asset: asset.name,
+      category: asset.category,
+      assetId: asset.id,
+    });
+    navigate(`/customer/new-request?${params.toString()}`, {
+      state: {
+        assetName: asset.name,
+        category: asset.category,
+        assetId: asset.id,
+      },
+    });
   };
 
   return (
@@ -269,19 +165,11 @@ export function FacilityAssets() {
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
-          {hasActiveRequest ? (
+          {hasActiveRequest && (
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 border border-slate-300 dark:border-white/5 cursor-not-allowed">
               <LockIcon className="w-3.5 h-3.5 text-slate-500" />
               <span>Active request open</span>
             </div>
-          ) : (
-            <Link
-              to="/customer/new-request"
-              className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 dark:hover:bg-[#34d399] transition-all shadow-sm flex items-center gap-1.5"
-            >
-              <WrenchIcon size={13} />
-              <span>Report Breakdown</span>
-            </Link>
           )}
         </div>
       }
@@ -546,7 +434,7 @@ export function FacilityAssets() {
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => openReportModal(asset)}
+                                onClick={() => handleReportAsset(asset)}
                                 className="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-400 shadow-xs dark:border-transparent dark:bg-[#10b981]/15 dark:text-[#10b981] dark:hover:bg-[#10b981]/25 transition-all flex items-center gap-1"
                                 title={`Report breakdown for ${asset.name}`}
                               >
@@ -698,12 +586,12 @@ export function FacilityAssets() {
                     onClick={() => {
                       const toReport = selectedAsset;
                       setSelectedAsset(null);
-                      openReportModal(toReport);
+                      handleReportAsset(toReport);
                     }}
                     className="px-4 py-2 rounded-xl text-xs font-bold bg-[#10b981] text-zinc-950 hover:bg-[#34d399] transition-all flex items-center gap-1.5"
                   >
                     <WrenchIcon size={13} />
-                    <span>Report Breakdown</span>
+                    <span>Report</span>
                   </button>
                 ) : (
                   <div className="text-[11px] text-zinc-500 flex items-center gap-1">
@@ -719,182 +607,6 @@ export function FacilityAssets() {
                   Close
                 </button>
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* Breakdown Report Modal */}
-        {reportingAsset && !hasActiveRequest && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-            <div className="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-xl space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-white/5">
-                <h3 className="font-heading font-bold text-lg text-zinc-900 dark:text-zinc-50">
-                  Report a Breakdown
-                </h3>
-                <button
-                  type="button"
-                  onClick={closeReportModal}
-                  className="w-7 h-7 rounded-lg border border-zinc-200 dark:border-white/10 flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                  title="Close modal"
-                >
-                  <XIcon size={14} />
-                </button>
-              </div>
-
-              {reportSuccessId ? (
-                <div className="py-4 text-center space-y-3 animate-fade-in">
-                  <div className="w-12 h-12 rounded-xl bg-[#10b981] text-zinc-950 font-extrabold text-xl mx-auto flex items-center justify-center shadow-md">
-                    ✓
-                  </div>
-                  <div>
-                    <h4 className="font-heading font-bold text-base text-zinc-900 dark:text-zinc-100">
-                      Breakdown Reported
-                    </h4>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                      Request submitted and awaiting dispatcher triage.
-                    </p>
-                  </div>
-
-                  <div className="p-2.5 rounded-xl border border-emerald-300 dark:border-[#10b981]/30 bg-emerald-50 dark:bg-[#10b981]/10 inline-block font-mono font-bold text-xs text-emerald-800 dark:text-[#10b981]">
-                    Tracking ID: {reportSuccessId}
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={closeReportModal}
-                      className="px-5 py-2 rounded-xl text-xs font-bold bg-[#10b981] text-zinc-950 hover:bg-[#34d399] transition-all"
-                    >
-                      Done
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleReportSubmit} className="space-y-3.5 text-xs">
-                  {reportError && (
-                    <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-400 flex items-center justify-between">
-                      <span>{reportError}</span>
-                      <button
-                        type="button"
-                        onClick={() => setReportError(null)}
-                        className="font-bold underline ml-2"
-                      >
-                        Dismiss
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-white/5 bg-zinc-50 dark:bg-zinc-950 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                    <span className="font-semibold text-zinc-900 dark:text-zinc-200">{reportingAsset.name}</span>
-                    <span className="text-zinc-400 dark:text-zinc-600">•</span>
-                    <span className="font-mono text-zinc-600 dark:text-zinc-400">{reportingAsset.tagNumber}</span>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                      What's wrong? <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Unusual noise, power trip, or sensor alarm…"
-                      value={reportTitle}
-                      onChange={(e) => setReportTitle(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 text-xs placeholder-zinc-400 dark:placeholder-zinc-600 focus:ring-1 focus:ring-[#10b981] outline-none"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                        Additional details
-                      </label>
-                      <span className="text-[10px] text-zinc-500">Optional</span>
-                    </div>
-                    <textarea
-                      rows={2}
-                      placeholder="Describe symptoms, visible alarms, or operational impact…"
-                      value={reportDescription}
-                      onChange={(e) => setReportDescription(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 text-xs placeholder-zinc-400 dark:placeholder-zinc-600 focus:ring-1 focus:ring-[#10b981] outline-none"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                      Priority
-                    </label>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {(["URGENT", "HIGH", "MEDIUM", "LOW"] as PriorityLevel[]).map((p) => (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => setReportPriority(p)}
-                          className={`py-1.5 px-2 rounded-lg border text-center font-bold text-[11px] transition-all ${
-                            reportPriority === p
-                              ? p === "URGENT"
-                                ? "bg-rose-50 text-rose-800 border-rose-300 ring-1 ring-rose-500 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40"
-                                : p === "HIGH"
-                                ? "bg-[#b8287a]/10 text-[#9d1d66] border-[#b8287a]/30 ring-1 ring-[#b8287a] dark:bg-[#b8287a]/20 dark:text-[#f472b6] dark:border-[#b8287a]/40"
-                                : "bg-emerald-50 text-emerald-800 border-emerald-300 ring-1 ring-[#10b981] dark:bg-[#10b981]/20 dark:text-[#10b981] dark:border-[#10b981]/40"
-                              : "border-zinc-200 dark:border-white/5 bg-zinc-50 dark:bg-zinc-950 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {relevantTechnicians.length > 0 && (
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                          Preferred technician
-                        </label>
-                        <span className="text-[10px] text-zinc-500">Optional</span>
-                      </div>
-                      <select
-                        value={reportPreferredTechId}
-                        onChange={(e) => setReportPreferredTechId(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-zinc-300 dark:border-white/10 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-200 text-xs focus:ring-1 focus:ring-[#10b981] outline-none"
-                      >
-                        <option value="">No preference</option>
-                        {relevantTechnicians.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.name} — {t.designation} ({t.branch})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  <div className="flex justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-white/5">
-                    <button
-                      type="button"
-                      onClick={closeReportModal}
-                      disabled={isSubmittingReport}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-zinc-200 dark:border-white/10 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-200 transition-all"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isSubmittingReport || (subscription.isExhausted && !reportAsQuotation)}
-                      className="px-4 py-1.5 rounded-xl text-xs font-bold bg-[#10b981] text-zinc-950 hover:bg-[#34d399] transition-all shadow-sm flex items-center gap-1.5 disabled:opacity-50"
-                    >
-                      <span>
-                        {isSubmittingReport
-                          ? "Submitting…"
-                          : subscription.isExhausted && !reportAsQuotation
-                          ? "Allowance Exhausted"
-                          : "Submit Report"}
-                      </span>
-                      <ArrowRightIcon size={12} />
-                    </button>
-                  </div>
-                </form>
-              )}
             </div>
           </div>
         )}
