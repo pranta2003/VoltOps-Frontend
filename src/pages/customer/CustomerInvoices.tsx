@@ -1,18 +1,18 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Layout } from "../../components/Layout";
 import { useAuth } from "../../context/AuthContext";
 import { Invoice } from "../../types";
 import { customerService } from "../../services/customerService";
 import { operationalStore } from "../../services/operationalStore";
+import { clearPendingPlan } from "../../utils/pendingPlan";
+import { extractApiErrorMessage } from "../../utils/apiError";
 import api from "../../api/axios";
 import {
   CheckCircleIcon,
   ArrowRightIcon,
-  ShieldCheckIcon,
   PrinterIcon,
-  ClockIcon,
-  AlertTriangleIcon,
+  XIcon,
 } from "../../components/Icons";
 
 const formatBDT = (amount: number) =>
@@ -20,11 +20,16 @@ const formatBDT = (amount: number) =>
 
 export function CustomerInvoices() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [paySuccess, setPaySuccess] = useState(false);
+  const [paymentBanner, setPaymentBanner] = useState<{
+    tone: "success" | "error" | "warning";
+    text: string;
+  } | null>(null);
   const [isPaying, setIsPaying] = useState(false);
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [payMethod, setPayMethod] = useState<"bKash" | "Nagad" | "Rocket" | "SSLCommerz">("bKash");
@@ -60,6 +65,28 @@ export function CustomerInvoices() {
       });
   }
 
+  const paymentParam = (searchParams.get("payment") || "").toLowerCase();
+
+  useEffect(() => {
+    if (paymentParam === "success") {
+      clearPendingPlan();
+      setPaymentBanner({
+        tone: "success",
+        text: "Payment confirmed! Your billing and subscription records have been refreshed.",
+      });
+    } else if (paymentParam === "fail" || paymentParam === "failed") {
+      setPaymentBanner({
+        tone: "error",
+        text: "SSLCommerz payment failed or could not be verified. Please try again.",
+      });
+    } else if (paymentParam === "cancel" || paymentParam === "cancelled") {
+      setPaymentBanner({
+        tone: "warning",
+        text: "SSLCommerz payment was cancelled. No charge was made.",
+      });
+    }
+  }, [paymentParam]);
+
   useEffect(() => {
     loadInvoices();
     customerService
@@ -67,7 +94,10 @@ export function CustomerInvoices() {
       .then((sub) => {
         if (sub && sub.planName) {
           setActivePlanName(sub.planName);
-          setHasActivePlan(true);
+          setHasActivePlan(sub.hasActiveSubscription);
+          if (sub.hasActiveSubscription) {
+            clearPendingPlan();
+          }
         } else {
           setActivePlanName("No Active Plan");
           setHasActivePlan(false);
@@ -81,7 +111,7 @@ export function CustomerInvoices() {
       loadInvoices();
     });
     return unsubscribe;
-  }, [user?.id]);
+  }, [user?.id, paymentParam]);
 
   const handlePayNow = () => {
     if (!selectedInvoice || isPaying) return;
@@ -120,7 +150,7 @@ export function CustomerInvoices() {
         setTimeout(() => setPaySuccess(false), 3000);
       }
     } catch (err: any) {
-      setPayError(err?.response?.data?.message || err?.message || "Payment transaction failed.");
+      setPayError(extractApiErrorMessage(err, "Payment transaction failed."));
     } finally {
       setIsPaying(false);
     }
@@ -152,6 +182,35 @@ export function CustomerInvoices() {
   return (
     <Layout title="Invoices">
       <div className="space-y-6 max-w-6xl mx-auto pb-24">
+        {paymentBanner && (
+          <div
+            className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+              paymentBanner.tone === "success"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/25 dark:text-emerald-300"
+                : paymentBanner.tone === "warning"
+                ? "bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/25 dark:text-amber-300"
+                : "bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/25 dark:text-rose-300"
+            }`}
+          >
+            <span className="font-semibold">{paymentBanner.text}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setPaymentBanner(null);
+                if (searchParams.has("payment")) {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete("payment");
+                  setSearchParams(next, { replace: true });
+                }
+              }}
+              aria-label="Dismiss payment status"
+              className="p-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              <XIcon size={14} />
+            </button>
+          </div>
+        )}
+
         {error && (
           <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-400 text-xs flex items-center justify-between">
             <span>{error}</span>
