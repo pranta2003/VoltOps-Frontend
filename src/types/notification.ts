@@ -4,7 +4,7 @@
 
 import { Role } from "./index";
 
-export type NotificationType = "info" | "success" | "warning" | "alert";
+export type NotificationType = "info" | "success" | "warning" | "alert" | (string & {});
 
 export interface AppNotification {
   id: string;
