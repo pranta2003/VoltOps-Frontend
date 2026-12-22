@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -22,8 +22,9 @@ import { formatBdt } from "../config/coveragePricing";
 import { clearPendingPlan, doesSubscriptionSupersedePending, getPendingPlan } from "../utils/pendingPlan";
 import { DemonstrationReceiptModal } from "../components/DemonstrationReceiptModal";
 import { CustomerFeedbackModal } from "../components/CustomerFeedbackModal";
-import { CustomerSupportModal } from "../components/CustomerSupportModal";
 import { notificationService } from "../services/notificationService";
+import { getMessagesRouteForRole } from "../services/messageService";
+import { extractCompletedWorkCardDetails } from "../utils/completionReport";
 import {
   ClockIcon,
   CheckCircleIcon,
@@ -34,7 +35,8 @@ import {
   ShieldCheckIcon,
   StarIcon,
   SendIcon,
-  LockIcon,
+  PhoneIcon,
+  MessageSquareIcon,
 } from "../components/Icons";
 
 export interface CustomerViewRequest {
@@ -91,6 +93,7 @@ interface CustomerDashboardProps {
 
 export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const viewParam = searchParams.get("view");
 
@@ -148,10 +151,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
 
   // Dedicated Modals State
   const [activeFeedbackOrder, setActiveFeedbackOrder] = useState<CustomerViewRequest | null>(null);
-  const [supportModalOpen, setSupportModalOpen] = useState(false);
-  const [supportDispatcher, setSupportDispatcher] = useState<DispatcherContactSummary | null>(null);
   const [dispatcherCallModal, setDispatcherCallModal] = useState<DispatcherContactSummary | null>(null);
-  const [supportDefaultId, setSupportDefaultId] = useState("");
   const paymentParam = (searchParams.get("payment") || "").toLowerCase();
   const [paymentStatusBanner, setPaymentStatusBanner] = useState<{
     tone: "success" | "error" | "warning";
@@ -221,7 +221,6 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
         setActiveFeedbackOrder(null);
         setShowQuotationModal(false);
         setActiveReceipt(null);
-        setSupportModalOpen(false);
         setDispatcherCallModal(null);
       }
     };
@@ -249,6 +248,10 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
       });
     }
   }, [paymentParam]);
+
+  const openDispatcherMessage = (dispatcher?: DispatcherContactSummary | null, refCode?: string | null) => {
+    navigate(getMessagesRouteForRole("CUSTOMER", dispatcher?.id, refCode));
+  };
 
   function loadCustomerData() {
     setIsLoading(true);
@@ -406,7 +409,23 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             dispatcher,
             workOrderId: linkedOrder?.id || r.workOrderId,
             workNotes,
-            completionReport: linkedOrder?.completionReport,
+            completionReport: linkedOrder?.completionReport
+              ? {
+                  ...linkedOrder.completionReport,
+                  extraPartsCost:
+                    linkedOrder.completionReport.extraPartsCost ??
+                    (linkedOrder as any).extraPartsCost,
+                  noteForCustomer:
+                    linkedOrder.completionReport.noteForCustomer ??
+                    linkedOrder.completionReport.dispatcherNote ??
+                    (linkedOrder as any).noteForCustomer ??
+                    (linkedOrder as any).dispatcherNote,
+                  dispatcherApprovedBy:
+                    linkedOrder.completionReport.dispatcherApprovedBy ??
+                    linkedOrder.dispatcherApprovedBy ??
+                    (linkedOrder as any).approvedByName,
+                }
+              : undefined,
           };
         });
 
@@ -1007,13 +1026,15 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.displayCode);
-                          setSupportDispatcher(activeRequestObj.dispatcher || DEFAULT_DISPATCH_DESK);
-                          setSupportModalOpen(true);
-                        }}
+                        onClick={() =>
+                          openDispatcherMessage(
+                            activeRequestObj.dispatcher || DEFAULT_DISPATCH_DESK,
+                            activeRequestObj.displayCode
+                          )
+                        }
                         className="w-8 h-8 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/5 flex items-center justify-center transition-all"
-                        title="Message Assigned Dispatcher"
+                        title="Message Dispatcher"
+                        aria-label="Message Dispatcher"
                       >
                         <SendIcon size={13} />
                       </button>
@@ -1094,11 +1115,10 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                     0;
                   const techName =
                     activeRequestObj.completionReport?.technicianName || activeRequestObj.assignedTech;
-                  const resolutionSummary =
-                    activeRequestObj.completionReport?.workPerformed ||
-                    activeRequestObj.completionReport?.notes ||
-                    activeRequestObj.workNotes ||
-                    "Service verified and completed.";
+                  const completedDetails = extractCompletedWorkCardDetails(
+                    activeRequestObj.completionReport,
+                    activeRequestObj.workNotes
+                  );
 
                   return (
                     <div className="bg-emerald-50/80 dark:bg-zinc-900 rounded-xl p-5 space-y-3 border border-emerald-300 dark:border-[#10b981]/35 shadow-sm dark:shadow-md">
@@ -1114,9 +1134,43 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                         )}
                       </div>
 
-                      <p className="text-xs text-slate-900 dark:text-zinc-200 font-medium truncate" title={resolutionSummary}>
-                        {resolutionSummary}
+                      <p className="text-xs text-slate-900 dark:text-zinc-200 font-medium leading-relaxed">
+                        {completedDetails.workDone}
                       </p>
+
+                      {completedDetails.partsUsed && (
+                        <div className="text-xs text-slate-800 dark:text-zinc-300">
+                          <span className="font-semibold text-slate-600 dark:text-zinc-400">Parts used: </span>
+                          <span className="font-medium">{completedDetails.partsUsed}</span>
+                        </div>
+                      )}
+
+                      {completedDetails.extraPartsCost > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/25">
+                          <span className="text-xs font-bold text-amber-900 dark:text-amber-300 tabular-nums">
+                            Extra parts cost: ৳{completedDetails.extraPartsCost.toLocaleString("en-BD")}
+                          </span>
+                          <Link
+                            to="/customer/invoices"
+                            className="text-xs font-bold text-emerald-700 dark:text-[#10b981] hover:underline"
+                          >
+                            View Invoice &rarr;
+                          </Link>
+                        </div>
+                      )}
+
+                      {completedDetails.dispatcherNote && (
+                        <div className="text-xs text-slate-700 dark:text-zinc-300">
+                          <span className="font-semibold text-slate-600 dark:text-zinc-400">Dispatcher note: </span>
+                          <span>{completedDetails.dispatcherNote}</span>
+                        </div>
+                      )}
+
+                      {completedDetails.approvedBy && (
+                        <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                          Approved by {completedDetails.approvedBy}
+                        </div>
+                      )}
 
                       {/* Star-Only Feedback Control */}
                       <div className="pt-2 border-t border-emerald-200/80 dark:border-white/10 flex items-center justify-between gap-3">
@@ -1160,8 +1214,10 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                   );
                 })()}
 
-                {/* ── Detail Card 2: Assigned Technician (Status-Only, No Direct Contact) ── */}
-                {activeRequestObj.assignedTech && (
+                {/* ── Detail Card 2: Assigned Technician (hidden once completed or cancelled) ── */}
+                {activeRequestObj.assignedTech &&
+                  activeRequestObj.displayStatus !== "COMPLETED" &&
+                  activeRequestObj.displayStatus !== "CANCELLED" && (
                   <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 flex items-center justify-between gap-3 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className="w-11 h-11 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-sm shadow-xs dark:bg-zinc-800 dark:border-[#10b981]/30 dark:text-[#10b981] flex items-center justify-center shrink-0">
@@ -1191,21 +1247,29 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                   </div>
                 )}
 
-                {/* ── Assigned Dispatcher Contact Card (Strictly Dispatcher-Only) ── */}
+                {/* ── Sleek Dispatcher Contact Card ── */}
                 {(() => {
                   const activeDispatcher = activeRequestObj.dispatcher || DEFAULT_DISPATCH_DESK;
-                  const isAssignedDispatcher = activeDispatcher.channel === "ASSIGNED_DISPATCHER";
+                  const dispatcherInitials = activeDispatcher.name
+                    .split(" ")
+                    .filter(Boolean)
+                    .map((n) => n[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase();
                   return (
-                    <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
-                      <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-[#10b981]">
-                          {isAssignedDispatcher ? "Assigned Dispatcher" : "Dispatch Support Desk"}
+                    <div className="bg-white dark:bg-zinc-900 rounded-xl p-4 sm:p-5 flex items-center justify-between gap-3 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs dark:bg-zinc-800 dark:border-[#10b981]/30 dark:text-[#10b981] flex items-center justify-center shrink-0">
+                          {dispatcherInitials || "VD"}
                         </div>
-                        <div className="text-sm font-extrabold text-slate-950 dark:text-white truncate mt-0.5">
-                          {activeDispatcher.name}
-                        </div>
-                        <div className="text-[11px] text-slate-600 dark:text-zinc-400 mt-0.5">
-                          All coordination is handled through your dispatcher.
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold text-slate-950 dark:text-white truncate">
+                            {activeDispatcher.name}
+                          </div>
+                          <div className="text-xs text-slate-600 dark:text-zinc-400 font-medium">
+                            Dispatcher
+                          </div>
                         </div>
                       </div>
 
@@ -1213,20 +1277,22 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                         <button
                           type="button"
                           onClick={() => setDispatcherCallModal(activeDispatcher)}
-                          className="px-3 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/10 transition-all"
+                          aria-label="Call Dispatcher"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 dark:border-white/10 transition-all"
                         >
-                          Call Dispatcher
+                          <PhoneIcon size={13} />
+                          <span>Call</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.displayCode);
-                            setSupportDispatcher(activeDispatcher);
-                            setSupportModalOpen(true);
-                          }}
-                          className="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 dark:hover:bg-[#34d399] transition-all shadow-xs"
+                          onClick={() =>
+                            openDispatcherMessage(activeDispatcher, activeRequestObj.displayCode)
+                          }
+                          aria-label="Message Dispatcher"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 dark:hover:bg-[#34d399] transition-all shadow-xs"
                         >
-                          Message Dispatcher
+                          <MessageSquareIcon size={13} />
+                          <span>Message</span>
                         </button>
                       </div>
                     </div>
@@ -1396,11 +1462,12 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             </Link>
             <button
               type="button"
-              onClick={() => {
-                setSupportDefaultId(activeRequestObj?.workOrderId || activeRequestObj?.displayCode || "");
-                setSupportDispatcher(activeRequestObj?.dispatcher || DEFAULT_DISPATCH_DESK);
-                setSupportModalOpen(true);
-              }}
+              onClick={() =>
+                openDispatcherMessage(
+                  activeRequestObj?.dispatcher || DEFAULT_DISPATCH_DESK,
+                  activeRequestObj?.displayCode || null
+                )
+              }
               className="text-slate-700 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white transition-colors font-medium"
             >
               Contact Dispatcher
@@ -1493,17 +1560,6 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
         />
       )}
 
-      {supportModalOpen && (
-        <CustomerSupportModal
-          isOpen={supportModalOpen}
-          onClose={() => {
-            setSupportModalOpen(false);
-            setSupportDispatcher(null);
-          }}
-          defaultRelatedId={supportDefaultId}
-          dispatcher={supportDispatcher}
-        />
-      )}
       {dispatcherCallModal && (
         <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-3">
