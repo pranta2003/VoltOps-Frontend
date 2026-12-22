@@ -4,6 +4,7 @@ import { Layout } from "../../components/Layout";
 import { useAuth } from "../../context/AuthContext";
 import { operationalStore, TechnicianLeaveRequest } from "../../services/operationalStore";
 import api from "../../api/axios";
+import { extractApiErrorMessage } from "../../utils/apiError";
 import {
   ClockIcon,
   CheckCircleIcon,
@@ -98,9 +99,15 @@ export function LeaveRequests() {
         attachmentMimeType: attachmentMimeType || undefined,
         attachmentData: attachmentUrl || undefined,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsSubmitting(false);
-      setFormError(err?.response?.data?.message || err?.message || "Failed to submit leave request.");
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      const extracted = extractApiErrorMessage(err, "Failed to submit leave request.");
+      setFormError(
+        status === 409 && extracted === "A record with these details already exists."
+          ? "These leave dates overlap with an existing approved or pending leave request."
+          : extracted
+      );
       return;
     }
     setIsSubmitting(false);
@@ -112,7 +119,7 @@ export function LeaveRequests() {
     setAttachmentUrl(null);
     setFormError(null);
     setActionSuccess("Leave request submitted successfully. Awaiting dispatch manager review.");
-    loadRequests();
+    await loadRequests();
     setTimeout(() => setActionSuccess(null), 4000);
   };
 
@@ -395,9 +402,10 @@ export function LeaveRequests() {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-1.5 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm"
+                    disabled={isSubmitting}
+                    className="px-4 py-1.5 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white transition-all shadow-sm"
                   >
-                    Submit Request
+                    {isSubmitting ? "Submitting..." : "Submit Request"}
                   </button>
                 </div>
               </form>
