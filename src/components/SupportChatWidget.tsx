@@ -1,13 +1,36 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { XIcon, ZapIcon, SendIcon } from "./Icons";
-import api from "../api/axios";
+import { XIcon, SendIcon } from "./Icons";
+import {
+  CHAT_HISTORY_LIMIT,
+  CHAT_REQUEST_TIMEOUT_MS,
+  ChatHistoryItem,
+  ChatLang,
+  sendSupportChatMessage,
+} from "../services/chatService";
 
 interface ChatMessage {
   id: string;
   sender: "assistant" | "user";
   text: string;
   time: string;
+  isError?: boolean;
+}
+
+function formatMessageTime(date: Date = new Date()): string {
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function createWelcomeMessage(lang: "EN" | "BN"): ChatMessage {
+  return {
+    id: lang === "BN" ? "msg-welcome-bn" : "msg-welcome-en",
+    sender: "assistant",
+    text:
+      lang === "BN"
+        ? "ভোল্টঅপ্স কমার্শিয়াল সাপোর্টে স্বাগতম! আপনার কারখানার জরুরি সার্ভিস বা ফিল্ড টেকনিশিয়ান কোঅর্ডিনেশন বিষয়ে কীভাবে সহায়তা করতে পারি?"
+        : "Welcome to VoltOps Commercial Support! How can we assist with your industrial facility operations or dispatch commitments today?",
+    time: formatMessageTime(),
+  };
 }
 
 export function SupportChatWidget() {
@@ -18,42 +41,28 @@ export function SupportChatWidget() {
   const [hasUnread, setHasUnread] = useState(true);
   const shouldReduceMotion = useReducedMotion();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const isSendingRef = useRef(false);
 
-  const initialMessages: Record<"EN" | "BN", ChatMessage[]> = {
-    EN: [
-      {
-        id: "msg-welcome-en",
-        sender: "assistant",
-        text: "Welcome to VoltOps Commercial Support! How can we assist with your industrial facility operations or dispatch commitments today?",
-        time: "Just now",
-      },
-    ],
-    BN: [
-      {
-        id: "msg-welcome-bn",
-        sender: "assistant",
-        text: "ভোল্টঅপ্স কমার্শিয়াল সাপোর্টে স্বাগতম! আপনার কারখানার জরুরি সার্ভিস বা ফিল্ড টেকনিশিয়ান কোঅর্ডিনেশন বিষয়ে কীভাবে সহায়তা করতে পারি?",
-        time: "এইমাত্র",
-      },
-    ],
-  };
-
-  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages["EN"]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    createWelcomeMessage("EN"),
+  ]);
 
   // When language switches, re-initialize if only welcome message exists
   const handleLanguageChange = (lang: "EN" | "BN") => {
     setLanguage(lang);
     if (messages.length <= 1) {
-      setMessages(initialMessages[lang]);
+      setMessages([createWelcomeMessage(lang)]);
     }
   };
 
   useEffect(() => {
     if (isOpen) {
       setHasUnread(false);
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      messagesEndRef.current?.scrollIntoView({
+        behavior: shouldReduceMotion ? "auto" : "smooth",
+      });
     }
-  }, [isOpen, messages]);
+  }, [isOpen, messages, isSending, shouldReduceMotion]);
 
   // Close on Escape key press
   useEffect(() => {
@@ -81,35 +90,39 @@ export function SupportChatWidget() {
   };
 
   const handleSendMessage = async (textToSend?: string) => {
-    const text = (textToSend || inputText).trim();
-    if (!text || isSending) return;
+    const text = (textToSend ?? inputText).trim();
+    if (!text || isSending || isSendingRef.current) return;
 
-    const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    isSendingRef.current = true;
     const userMsg: ChatMessage = {
       id: `usr-${Date.now()}`,
       sender: "user",
       text,
-      time: now,
+      time: formatMessageTime(),
     };
 
-    const historyPayload = messages.slice(-10).map((m) => ({
-      role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
-      content: m.text,
-    }));
+    const historyPayload: ChatHistoryItem[] = messages
+      .filter((m) => !m.isError)
+      .slice(-CHAT_HISTORY_LIMIT)
+      .map((m) => ({
+        role: m.sender === "user" ? "user" : "assistant",
+        content: m.text,
+      }));
+
+    const apiLang: ChatLang = language === "BN" ? "bn" : "en";
 
     setMessages((prev) => [...prev, userMsg]);
     if (!textToSend) setInputText("");
     setIsSending(true);
 
     try {
-      const res = await api.post<{ reply?: string; data?: { reply?: string } }>(
-        "/chat",
+      const res = await sendSupportChatMessage(
         {
           message: text,
-          language: language === "BN" ? "bn" : "en",
+          lang: apiLang,
           history: historyPayload,
         },
-        { timeout: 15000 }
+        { timeoutMs: CHAT_REQUEST_TIMEOUT_MS }
       );
 
       const rawReply = res?.data?.reply ?? res?.data?.data?.reply ?? "";
@@ -126,14 +139,14 @@ export function SupportChatWidget() {
           id: `bot-${Date.now()}`,
           sender: "assistant",
           text: replyText,
-          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          time: formatMessageTime(),
         },
       ]);
     } catch {
       const fallback =
         language === "BN"
-          ? "দুঃখিত, সার্ভারের সাথে সংযোগ করা যাচ্ছে না। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।"
-          : "Unable to reach the VoltOps AI Assistant right now. Please try again shortly.";
+          ? "দুঃখিত, এই মুহূর্তে সংযোগে সমস্যা হচ্ছে — অনুগ্রহ করে একটু পর আবার চেষ্টা করুন।"
+          : "Still having trouble connecting right now — please try sending your message again in a moment.";
 
       setMessages((prev) => [
         ...prev,
@@ -141,10 +154,12 @@ export function SupportChatWidget() {
           id: `bot-${Date.now()}`,
           sender: "assistant",
           text: fallback,
-          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          time: formatMessageTime(),
+          isError: true,
         },
       ]);
     } finally {
+      isSendingRef.current = false;
       setIsSending(false);
     }
   };
@@ -237,31 +252,73 @@ export function SupportChatWidget() {
                     className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed text-xs ${
                       m.sender === "user"
                         ? "bg-emerald-600 text-white rounded-br-none shadow-sm"
-                        : "bg-[var(--bg-surface-2)] text-[var(--text-primary)] border border-[var(--border)] rounded-bl-none shadow-sm"
+                        : m.isError
+                          ? "bg-[var(--bg-surface-2)] text-[var(--text-primary)] border border-amber-500/40 rounded-bl-none shadow-sm"
+                          : "bg-[var(--bg-surface-2)] text-[var(--text-primary)] border border-[var(--border)] rounded-bl-none shadow-sm"
                     }`}
                   >
                     {m.text}
                   </div>
-                  <span className="text-[9px] text-[var(--text-muted)] mt-1 px-1">
+                  <span className="text-[9px] text-[var(--text-muted)] mt-1 px-1 tabular-nums">
                     {m.time}
                   </span>
                 </div>
               ))}
+
+              {isSending && (
+                <div className="flex flex-col items-start">
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    aria-label="Assistant is typing"
+                    className="max-w-[85%] rounded-2xl rounded-bl-none px-3.5 py-3 border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] shadow-sm inline-flex items-center gap-1.5"
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] chat-typing-dot"
+                      style={{ animationDelay: "0ms" }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] chat-typing-dot"
+                      style={{ animationDelay: "160ms" }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] chat-typing-dot"
+                      style={{ animationDelay: "320ms" }}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div ref={messagesEndRef} />
             </div>
 
             {/* Quick Suggestion Chips */}
-            <div className="px-3 py-2 border-t border-[var(--border)] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {quickPrompts[language].map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => handleSendMessage(chip)}
-                  className="px-2.5 py-1 rounded-full text-[10px] font-semibold border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 whitespace-nowrap transition-all active:scale-95 shrink-0"
-                >
-                  {chip}
-                </button>
-              ))}
+            <div className="relative border-t border-[var(--border)]">
+              <div
+                className="pl-3 pr-4 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth"
+                role="region"
+                aria-label="Quick suggestion prompts"
+              >
+                {quickPrompts[language].map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    disabled={isSending}
+                    onClick={() => handleSendMessage(chip)}
+                    className="px-2.5 py-1 rounded-full text-[10px] font-semibold border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 whitespace-nowrap transition-all active:scale-95 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+                  >
+                    {chip}
+                  </button>
+                ))}
+                <span className="w-1 shrink-0" aria-hidden="true" />
+              </div>
+              <div
+                className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[var(--bg-surface)] via-[var(--bg-surface)]/80 to-transparent"
+                aria-hidden="true"
+              />
             </div>
 
             {/* Composer Input Area */}
@@ -291,6 +348,7 @@ export function SupportChatWidget() {
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder={language === "BN" ? "আপনার বার্তা লিখুন..." : "Type your message..."}
+                  aria-busy={isSending}
                   className="flex-1 px-3 py-2 text-xs rounded-xl border border-[var(--border)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   style={{ background: "var(--bg-surface)", color: "var(--text-primary)" }}
                 />
@@ -307,8 +365,8 @@ export function SupportChatWidget() {
 
                 <button
                   type="submit"
-                  disabled={!inputText.trim()}
-                  className="p-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-40 transition-all shadow-sm active:scale-95 shrink-0"
+                  disabled={!inputText.trim() || isSending}
+                  className="p-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm active:scale-95 shrink-0"
                   title="Send message"
                   aria-label="Send Message"
                 >
