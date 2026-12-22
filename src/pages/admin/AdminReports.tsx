@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Layout } from "../../components/Layout";
 import api from "../../api/axios";
 import { extractApiErrorMessage } from "../../utils/apiError";
-import { AlertTriangleIcon, CheckCircleIcon, RefreshCwIcon } from "../../components/Icons";
+import { AlertTriangleIcon, CheckCircleIcon } from "../../components/Icons";
 
 interface StaffReport {
   id: string;
@@ -97,21 +97,7 @@ export function AdminReports() {
   };
 
   return (
-    <Layout
-      title="Reports"
-      action={
-        <button
-          type="button"
-          onClick={fetchReports}
-          disabled={isLoading}
-          className="p-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 disabled:opacity-50"
-          title="Refresh"
-          aria-label="Refresh reports"
-        >
-          <RefreshCwIcon size={15} className={isLoading ? "animate-spin" : ""} />
-        </button>
-      }
-    >
+    <Layout title="Reports">
       <div className="space-y-4 pb-24">
         {successMessage && (
           <div className="p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-xs font-bold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 flex items-center gap-2 shadow-xs">
