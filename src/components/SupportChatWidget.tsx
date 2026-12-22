@@ -2,11 +2,12 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { XIcon, SendIcon } from "./Icons";
 import {
+  buildChatHistory,
   CHAT_HISTORY_LIMIT,
   CHAT_REQUEST_TIMEOUT_MS,
-  ChatHistoryItem,
   ChatLang,
   sendSupportChatMessage,
+  toChatLang,
 } from "../services/chatService";
 
 interface ChatMessage {
@@ -46,12 +47,20 @@ export function SupportChatWidget() {
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     createWelcomeMessage("EN"),
   ]);
+  const messagesRef = useRef<ChatMessage[]>(messages);
+  const languageRef = useRef<"EN" | "BN">(language);
 
-  // When language switches, re-initialize if only welcome message exists
+  // Switch active reply language for future turns without resetting an active thread
   const handleLanguageChange = (lang: "EN" | "BN") => {
+    if (lang === languageRef.current) return;
+    languageRef.current = lang;
     setLanguage(lang);
-    if (messages.length <= 1) {
-      setMessages([createWelcomeMessage(lang)]);
+
+    const current = messagesRef.current;
+    if (current.length === 1 && current[0]?.id.startsWith("msg-welcome-")) {
+      const nextWelcome = [createWelcomeMessage(lang)];
+      messagesRef.current = nextWelcome;
+      setMessages(nextWelcome);
     }
   };
 
@@ -101,17 +110,14 @@ export function SupportChatWidget() {
       time: formatMessageTime(),
     };
 
-    const historyPayload: ChatHistoryItem[] = messages
-      .filter((m) => !m.isError)
-      .slice(-CHAT_HISTORY_LIMIT)
-      .map((m) => ({
-        role: m.sender === "user" ? "user" : "assistant",
-        content: m.text,
-      }));
+    const currentMessages = messagesRef.current;
+    const activeLanguage = languageRef.current;
+    const historyPayload = buildChatHistory(currentMessages, CHAT_HISTORY_LIMIT);
+    const apiLang: ChatLang = toChatLang(activeLanguage);
 
-    const apiLang: ChatLang = language === "BN" ? "bn" : "en";
-
-    setMessages((prev) => [...prev, userMsg]);
+    const nextWithUser = [...currentMessages, userMsg];
+    messagesRef.current = nextWithUser;
+    setMessages(nextWithUser);
     if (!textToSend) setInputText("");
     setIsSending(true);
 
@@ -129,35 +135,39 @@ export function SupportChatWidget() {
       const sanitized = String(rawReply).replace(/\*\*/g, "").trim();
       const replyText =
         sanitized ||
-        (language === "BN"
+        (activeLanguage === "BN"
           ? "স্বাগতম! VoltOps-এর সার্ভিস প্ল্যান, টেকনিশিয়ান বুকিং বা সাপোর্ট সম্পর্কে জানতে আমাকে প্রশ্ন করুন।"
           : "Hi there! Ask me anything about VoltOps coverage plans, technician dispatch, or commercial support.");
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `bot-${Date.now()}`,
-          sender: "assistant",
-          text: replyText,
-          time: formatMessageTime(),
-        },
-      ]);
+      const botMsg: ChatMessage = {
+        id: `bot-${Date.now()}`,
+        sender: "assistant",
+        text: replyText,
+        time: formatMessageTime(),
+      };
+      setMessages((prev) => {
+        const next = [...prev, botMsg];
+        messagesRef.current = next;
+        return next;
+      });
     } catch {
       const fallback =
-        language === "BN"
+        languageRef.current === "BN"
           ? "দুঃখিত, এই মুহূর্তে সংযোগে সমস্যা হচ্ছে — অনুগ্রহ করে একটু পর আবার চেষ্টা করুন।"
           : "Still having trouble connecting right now — please try sending your message again in a moment.";
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `bot-${Date.now()}`,
-          sender: "assistant",
-          text: fallback,
-          time: formatMessageTime(),
-          isError: true,
-        },
-      ]);
+      const errMsg: ChatMessage = {
+        id: `bot-${Date.now()}`,
+        sender: "assistant",
+        text: fallback,
+        time: formatMessageTime(),
+        isError: true,
+      };
+      setMessages((prev) => {
+        const next = [...prev, errMsg];
+        messagesRef.current = next;
+        return next;
+      });
     } finally {
       isSendingRef.current = false;
       setIsSending(false);
@@ -209,6 +219,8 @@ export function SupportChatWidget() {
                   <button
                     type="button"
                     onClick={() => handleLanguageChange("EN")}
+                    aria-pressed={language === "EN"}
+                    aria-label="Switch chat language to English"
                     className={`px-1.5 py-0.5 rounded transition-all ${
                       language === "EN"
                         ? "bg-emerald-600 text-white"
@@ -220,6 +232,8 @@ export function SupportChatWidget() {
                   <button
                     type="button"
                     onClick={() => handleLanguageChange("BN")}
+                    aria-pressed={language === "BN"}
+                    aria-label="Switch chat language to Bangla"
                     className={`px-1.5 py-0.5 rounded transition-all ${
                       language === "BN"
                         ? "bg-emerald-600 text-white"

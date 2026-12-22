@@ -44,12 +44,60 @@ async function sendSupportChatMessage(payload, options = {}) {
   }
 }
 
-test("chatService.ts defines 25000ms timeout, history limit 10, and transient retry for network/502/503/504", () => {
+function buildChatHistory(messages, limit = CHAT_HISTORY_LIMIT) {
+  return messages
+    .filter((m) => !m.isError && m.text.trim().length > 0)
+    .slice(-limit)
+    .map((m) => ({
+      role: m.sender === "user" ? "user" : "assistant",
+      content: m.text,
+    }));
+}
+
+function toChatLang(lang) {
+  return lang === "BN" ? "bn" : "en";
+}
+
+test("chatService.ts defines 25000ms timeout, history limit 10, buildChatHistory, and transient retry for network/502/503/504", () => {
   const src = fs.readFileSync(path.join(root, "src/services/chatService.ts"), "utf8");
   assert.ok(src.includes("CHAT_REQUEST_TIMEOUT_MS = 25000"));
   assert.ok(src.includes("CHAT_HISTORY_LIMIT = 10"));
+  assert.ok(src.includes("export function buildChatHistory"));
+  assert.ok(src.includes("export function toChatLang"));
   assert.ok(src.includes("502, 503, 504"));
   assert.ok(src.includes('lang: payload.lang'));
+});
+
+test("buildChatHistory preserves mixed EN and BN turns including latest assistant reply across language toggle", async () => {
+  const conversation = [
+    { id: "msg-welcome-en", sender: "assistant", text: "Welcome to VoltOps Commercial Support!" },
+    { id: "usr-1", sender: "user", text: "What is Plan C arrival SLA?" },
+    { id: "bot-1", sender: "assistant", text: "Plan C guarantees a 20-minute physical arrival SLA." },
+    // User toggles EN -> BN mid-conversation and asks follow-up
+    { id: "bot-err", sender: "assistant", text: "Network error", isError: true },
+    { id: "usr-2", sender: "user", text: "এই প্ল্যানের মাসিক ফি কত?" },
+    { id: "bot-2", sender: "assistant", text: "Plan C-এর মাসিক ফি ৳১২,০০০।" },
+  ];
+
+  const history = buildChatHistory(conversation, CHAT_HISTORY_LIMIT);
+  assert.equal(history.length, 5);
+  assert.deepEqual(history[0], { role: "assistant", content: "Welcome to VoltOps Commercial Support!" });
+  assert.deepEqual(history[2], { role: "assistant", content: "Plan C guarantees a 20-minute physical arrival SLA." });
+  assert.deepEqual(history[4], { role: "assistant", content: "Plan C-এর মাসিক ফি ৳১২,০০০।" });
+
+  let captured = null;
+  await sendSupportChatMessage(
+    { message: "Can you repeat that in English?", lang: toChatLang("EN"), history },
+    {
+      postFn: async (url, data, config) => {
+        captured = { url, data, config };
+        return { data: { reply: "Plan C is ৳12,000/month with a 20-minute arrival SLA." } };
+      },
+    }
+  );
+  assert.equal(captured.data.lang, "en");
+  assert.equal(captured.data.history.length, 5);
+  assert.equal(captured.data.history[4].content, "Plan C-এর মাসিক ফি ৳১২,০০০।");
 });
 
 test("sendSupportChatMessage passes 25000ms timeout, lang, and last 10 history items", async () => {

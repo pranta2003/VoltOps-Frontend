@@ -7,6 +7,7 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { SpotlightCard } from "../components/landing/SpotlightCard";
 import { AnimatedCounter } from "../components/landing/AnimatedCounter";
 import { LightHeroVisual } from "../components/landing/LightHeroVisual";
+import { DottedSkylineCanvas } from "../components/landing/DottedSkylineCanvas";
 import { COVERAGE_PLANS } from "../config/coveragePricing";
 import { OPERATIONAL_REACH_METRICS } from "../config/operationalReach";
 import {
@@ -294,7 +295,7 @@ const statusDotVariants = {
 // ── Main Landing Page Component ──────────────────────────────────────────
 export function LandingPage() {
   const navigate = useNavigate();
-  const { resolved } = useTheme();
+  const { resolved, setTheme } = useTheme();
   const { user } = useAuth();
   const isDark = resolved === "dark";
   const shouldReduceMotion = useReducedMotion();
@@ -1767,21 +1768,20 @@ export function LandingPage() {
           </div>
           <div className="lg:col-span-6 space-y-3.5">
             {[
-              { title: "No uncertified technicians", desc: "Trade licenses and safety credentials are authenticated before dispatch." },
-              { title: "No double bookings", desc: "Live workload balancing and hub proximity prevent overlapping assignments." },
-              { title: "Guaranteed arrival accountability", desc: "Transparent physical arrival countdowns and digital itemized sign-off." },
-            ].map(({ title, desc }, idx) => (
+              "No uncertified technicians",
+              "No double bookings",
+              "Guaranteed arrival accountability",
+            ].map((title, idx) => (
               <SpotlightCard
                 key={title}
                 delay={idx * 0.08}
                 spotlightColor="rgba(16, 185, 129, 0.14)"
-                className="p-5 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none space-y-1 hover:border-emerald-500/40 transition-all"
+                className="px-6 py-5 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/40 transition-all"
               >
-                <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white font-heading">
-                  <CheckCircleIcon size={16} className="text-emerald-500 shrink-0" />
+                <div className="flex items-center gap-3.5 text-lg md:text-xl font-semibold tracking-tight text-slate-900 dark:text-white font-heading">
+                  <CheckCircleIcon size={20} className="text-emerald-500 shrink-0" />
                   <span>{title}</span>
                 </div>
-                <p className="text-xs pl-6 text-slate-600 dark:text-slate-400 font-medium">{desc}</p>
               </SpotlightCard>
             ))}
           </div>
@@ -1842,7 +1842,12 @@ export function LandingPage() {
                     value: "prantakumerpandit@gmail.com",
                     href: "mailto:prantakumerpandit@gmail.com",
                   },
-                  { icon: PhoneIcon, label: "Phone", value: "+880 1XXX-XXXXXX" },
+                  {
+                    icon: PhoneIcon,
+                    label: "Phone",
+                    value: "+880 1793-725875",
+                    href: "tel:+8801793725875",
+                  },
                   { icon: MapPinIcon, label: "Operations Desk", value: "Dhaka Central & Regional Hubs, Bangladesh" },
                 ].map(({ icon: Icon, label, value, href }, idx) => (
                   <SpotlightCard
@@ -1980,110 +1985,144 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── Production-Quality SaaS Footer (Dark, Sophisticated, Focused) ── */}
-      <footer data-section-tone="dark" className="relative border-t border-[var(--border)] bg-[#070b10] text-slate-400 overflow-hidden">
-        {/* Subtle top emerald gradient glow */}
+      {/* ── Minimalist Dot-Matrix Skyline Footer ────────────────────────── */}
+      <footer
+        data-section-tone="dark"
+        className="relative border-t border-white/10 bg-[#0B0D12] text-slate-300 overflow-hidden"
+      >
+        {/* Subtle top emerald hairline glow */}
         <div
-          className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 max-w-4xl h-[1px] bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent pointer-events-none"
+          className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 max-w-4xl h-[1px] bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent pointer-events-none z-10"
           aria-hidden="true"
         />
 
-        <div className="max-w-6xl mx-auto px-5 pt-14 pb-8 sm:pt-16 sm:pb-10 space-y-10">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 pb-10 border-b border-white/10 items-start">
-            {/* Brand Area (md:col-span-5 lg:col-span-4) */}
-            <div className="md:col-span-5 lg:col-span-4 space-y-3.5 text-left">
+        {/* Procedural Puku-inspired dot-matrix city skyline anchored to footer bottom */}
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-72 sm:h-80 z-0"
+          aria-hidden="true"
+        >
+          <DottedSkylineCanvas />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0B0D12] via-[#0B0D12]/55 to-transparent" />
+        </div>
+
+        <div className="relative z-10 max-w-6xl mx-auto px-5 pt-16 pb-10 sm:pt-20 sm:pb-12 space-y-12">
+          {/* Top Grid: Brand + Tagline + Theme Switcher on Left | 3 Navigation Columns on Right */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <div className="md:col-span-5 space-y-6 text-left">
               <a href="#" className="flex items-center gap-2.5 group w-fit focus-visible:outline-none">
-                <LogoMark size={28} />
-                <span className="font-heading font-extrabold text-[18px] tracking-tight text-white group-hover:text-emerald-400 transition-colors">
+                <LogoMark size={30} />
+                <span className="font-heading font-extrabold text-xl tracking-tight text-white group-hover:text-emerald-400 transition-colors">
                   VoltOps
                 </span>
               </a>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Commercial field-service coordination platform. Deterministic 20–40 minute physical arrival SLAs and verified multi-trade dispatching for mission-critical facilities.
+
+              <p className="text-2xl md:text-3xl font-medium leading-tight tracking-tight text-white max-w-sm">
+                Commercial dispatch built for speed and proof.
               </p>
-              <div className="flex items-center gap-2 pt-1 text-[11px] font-semibold text-emerald-400">
-                <span>Enterprise Dispatch Engine & Skill Passport Verification</span>
+
+              <div
+                role="group"
+                aria-label="Theme switcher"
+                className="inline-flex items-center p-1 rounded-full border border-white/15 bg-white/[0.04] backdrop-blur-sm"
+              >
+                {(["light", "dark"] as const).map((mode) => {
+                  const active = resolved === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setTheme(mode)}
+                      aria-pressed={active}
+                      className={`px-3.5 py-1 rounded-full text-xs font-semibold capitalize transition-all ${
+                        active
+                          ? "bg-emerald-500 text-zinc-950 shadow-sm"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Quick Navigation: 3 Distinct Columns (md:col-span-7 lg:col-span-8) */}
-            <div className="md:col-span-7 lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-6 sm:gap-8 text-left">
-              {/* Column 1: Platform */}
-              <div className="space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-white">
-                  Platform
-                </div>
-                <ul className="space-y-2 text-xs">
+            <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 lg:gap-10 text-left">
+              {/* Column 1: PLATFORM */}
+              <div className="space-y-3.5">
+                <h3 className="text-xs font-semibold tracking-widest uppercase text-slate-400">
+                  PLATFORM
+                </h3>
+                <ul className="space-y-2.5 text-sm md:text-[15px]">
                   <li>
-                    <a href="#services" className="hover:text-emerald-400 transition-colors">
+                    <a href="#services" className="text-slate-200 hover:text-emerald-400 transition-colors">
                       Services & Trades
                     </a>
                   </li>
                   <li>
-                    <a href="#how" className="hover:text-emerald-400 transition-colors">
+                    <a href="#how" className="text-slate-200 hover:text-emerald-400 transition-colors">
                       How It Works
                     </a>
                   </li>
                   <li>
-                    <a href="#packages" className="hover:text-emerald-400 transition-colors">
+                    <a href="#packages" className="text-slate-200 hover:text-emerald-400 transition-colors">
                       Coverage Plans
                     </a>
                   </li>
                 </ul>
               </div>
 
-              {/* Column 2: Support */}
-              <div className="space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-white">
-                  Support
-                </div>
-                <ul className="space-y-2 text-xs">
+              {/* Column 2: SUPPORT */}
+              <div className="space-y-3.5">
+                <h3 className="text-xs font-semibold tracking-widest uppercase text-slate-400">
+                  SUPPORT
+                </h3>
+                <ul className="space-y-2.5 text-sm md:text-[15px]">
                   <li>
-                    <a href="#contact" className="hover:text-emerald-400 transition-colors">
+                    <a href="#contact" className="text-slate-200 hover:text-emerald-400 transition-colors">
                       Dispatch Inquiries
                     </a>
                   </li>
                   <li>
-                    <a href="#hubs" className="hover:text-emerald-400 transition-colors">
+                    <a href="#hubs" className="text-slate-200 hover:text-emerald-400 transition-colors">
                       Regional Hubs
                     </a>
                   </li>
                   <li>
-                    <a href="#statistics" className="hover:text-emerald-400 transition-colors">
+                    <a href="#statistics" className="text-slate-200 hover:text-emerald-400 transition-colors">
                       SLA Commitments
                     </a>
                   </li>
                   <li>
-                    <span className="text-emerald-400/80 cursor-default">
+                    <span className="text-emerald-400/90 cursor-default">
                       24/7 Hotline Support
                     </span>
                   </li>
                 </ul>
               </div>
 
-              {/* Column 3: Legal & Standards */}
-              <div className="space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-white">
-                  Governance
-                </div>
-                <ul className="space-y-2 text-xs">
+              {/* Column 3: GOVERNANCE */}
+              <div className="space-y-3.5 col-span-2 sm:col-span-1">
+                <h3 className="text-xs font-semibold tracking-widest uppercase text-slate-400">
+                  GOVERNANCE
+                </h3>
+                <ul className="space-y-2.5 text-sm md:text-[15px]">
                   <li>
-                    <span className="text-slate-400 hover:text-slate-200 transition-colors cursor-default">
+                    <span className="text-slate-300 hover:text-white transition-colors cursor-default">
                       Service Level Terms
                     </span>
                   </li>
                   <li>
-                    <span className="text-slate-400 hover:text-slate-200 transition-colors cursor-default">
+                    <span className="text-slate-300 hover:text-white transition-colors cursor-default">
                       Commercial Privacy
                     </span>
                   </li>
                   <li>
-                    <span className="text-slate-400 hover:text-slate-200 transition-colors cursor-default">
+                    <span className="text-slate-300 hover:text-white transition-colors cursor-default">
                       Safety & Compliance
                     </span>
                   </li>
                   <li>
-                    <span className="text-slate-400 hover:text-slate-200 transition-colors cursor-default">
+                    <span className="text-slate-300 hover:text-white transition-colors cursor-default">
                       Audit Trail Standards
                     </span>
                   </li>
@@ -2092,54 +2131,54 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Planned Payment Brands & Ecosystem Strip */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col lg:flex-row items-center justify-between gap-5">
-            <div className="space-y-1.5 text-center lg:text-left">
-              <div className="flex items-center justify-center lg:justify-start gap-2.5">
-                <span className="text-base font-semibold text-slate-100">
-                  Payment Ecosystem
-                </span>
-                <span className="text-[10px] uppercase tracking-wider font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                  Planned Gateway Methods
-                </span>
-              </div>
-              <p className="text-sm text-slate-300/90 max-w-md leading-relaxed">
-                Multi-gateway architecture designed for corporate cards, local MFS settlements, and automated recurring subscriptions.
-              </p>
-            </div>
+          {/* Compact Contact / Legal Monospace Block */}
+          <div className="font-mono text-xs text-slate-400 space-y-1 text-left">
+            <p>© 2026 VoltOps · Commercial facility coordination</p>
+            <p>Dhaka Central & Regional Hubs, Bangladesh</p>
+            <p>
+              Phone:{" "}
+              <a
+                href="tel:+8801793725875"
+                className="text-slate-300 hover:text-emerald-400 transition-colors"
+              >
+                +880 1793-725875
+              </a>{" "}
+              · Email:{" "}
+              <a
+                href="mailto:prantakumerpandit@gmail.com"
+                className="text-slate-300 hover:text-emerald-400 transition-colors"
+              >
+                prantakumerpandit@gmail.com
+              </a>
+            </p>
+          </div>
 
-            {/* Horizontal Brand Strip: 6 Recognizable Brands on Single Row on Desktop */}
-            <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap lg:flex-nowrap justify-center lg:justify-end py-1 shrink-0">
+          {/* Bottom Bar: Compact Payment Badge Strip + Team Pranta Credit */}
+          <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2">
               {[
-                { name: "Stripe", src: "/images/payment-methods/stripe.svg", alt: "Stripe Secure Payments" },
                 { name: "SSLCommerz", src: "/images/payment-methods/sslcommerz.svg", alt: "SSLCommerz Gateway" },
                 { name: "Visa", src: "/images/payment-methods/visa.svg", alt: "Visa Card" },
                 { name: "Mastercard", src: "/images/payment-methods/mastercard.svg", alt: "Mastercard" },
-                { name: "American Express", src: "/images/payment-methods/amex.svg", alt: "American Express" },
+                { name: "AMEX", src: "/images/payment-methods/amex.svg", alt: "American Express" },
                 { name: "bKash", src: "/images/payment-methods/bkash.svg", alt: "bKash Merchant Payment" },
               ].map((brand) => (
                 <div
                   key={brand.name}
-                  className="h-9 px-2.5 py-1 rounded-lg bg-white/95 dark:bg-white/10 border border-slate-200/80 dark:border-white/15 shadow-sm flex items-center justify-center transition-transform hover:scale-105 shrink-0"
+                  className="h-7 px-2.5 py-1 rounded-md bg-white border border-white/20 shadow-sm flex items-center justify-center shrink-0"
                   title={brand.alt}
                 >
                   <img
                     src={brand.src}
                     alt={brand.alt}
-                    className="h-5 w-auto max-w-[84px] object-contain"
+                    className="h-4 w-auto max-w-[72px] object-contain"
                     loading="lazy"
                   />
                 </div>
               ))}
             </div>
-          </div>
 
-          {/* Bottom Row */}
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-xs text-slate-500">
-            <div>
-              © {new Date().getFullYear()} VoltOps. All rights reserved. Commercial facility coordination.
-            </div>
-            <div className="flex items-center gap-1.5 text-slate-400 font-medium">
+            <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium lg:pr-20">
               <span>Developed by</span>
               <a
                 href="https://github.com/pranta2003/VoltOps-Frontend"
