@@ -10,7 +10,6 @@ import {
   CheckCircleIcon,
   AlertTriangleIcon,
   XIcon,
-  RefreshCwIcon,
   ArrowRightIcon,
 } from "../../components/Icons";
 
