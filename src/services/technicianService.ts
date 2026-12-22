@@ -33,6 +33,113 @@ export class TechnicianApiError extends Error {
   }
 }
 
+export interface TechnicianLicenseItem {
+  id: string;
+  name: string;
+  expiryDate?: string | null;
+  verified: boolean;
+}
+
+export interface TechnicianPassportData {
+  id: string;
+  name: string;
+  email?: string;
+  primaryTrade: string;
+  hub: string;
+  status: string;
+  verified: boolean;
+  licenses: TechnicianLicenseItem[];
+  skills: string[];
+}
+
+export function isLicenseExpired(expiryDate?: string | null, nowMs: number = Date.now()): boolean {
+  if (!expiryDate) return false;
+  const parsed = new Date(expiryDate);
+  if (Number.isNaN(parsed.getTime())) return false;
+  const todayStart = new Date(nowMs);
+  todayStart.setHours(0, 0, 0, 0);
+  return parsed.getTime() < todayStart.getTime();
+}
+
+function normalizeSkillNames(rawSkills: any): string[] {
+  if (!Array.isArray(rawSkills)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const s of rawSkills) {
+    const label =
+      typeof s === "string"
+        ? s.trim()
+        : String(s?.name ?? s?.skill?.name ?? s?.title ?? "").trim();
+    if (label && !seen.has(label.toLowerCase())) {
+      seen.add(label.toLowerCase());
+      out.push(label);
+    }
+  }
+  return out;
+}
+
+function normalizeLicenses(raw: any): TechnicianLicenseItem[] {
+  const certs = Array.isArray(raw?.certifications) ? raw.certifications : [];
+  const list: TechnicianLicenseItem[] = certs
+    .map((c: any, idx: number) => {
+      const name = String(
+        c?.name ?? c?.title ?? c?.certification?.name ?? c?.licenseName ?? ""
+      ).trim();
+      if (!name) return null;
+      return {
+        id: String(c?.id ?? `lic-${idx}`),
+        name,
+        expiryDate: c?.expiryDate ?? c?.expiresAt ?? null,
+        verified: Boolean(
+          c?.verified ??
+            (c?.verificationStatus ? c.verificationStatus === "VERIFIED" : raw?.verificationStatus === "VERIFIED")
+        ),
+      };
+    })
+    .filter(Boolean) as TechnicianLicenseItem[];
+
+  if (list.length === 0 && raw?.licenseName) {
+    list.push({
+      id: "lic-primary",
+      name: String(raw.licenseName).trim(),
+      expiryDate: raw.licenseExpiryDate ?? null,
+      verified: raw?.verificationStatus === "VERIFIED" || Boolean(raw?.verified),
+    });
+  }
+
+  return list;
+}
+
+function mapRawTechnicianToPassport(
+  raw: any,
+  fallbackUser?: { id?: string; name?: string; email?: string } | null
+): TechnicianPassportData {
+  const skills = normalizeSkillNames(raw?.skills);
+  const licenses = normalizeLicenses(raw);
+  const primaryTrade =
+    raw?.primaryTrade ||
+    raw?.primaryCategory ||
+    raw?.trade ||
+    (Array.isArray(raw?.skills) ? raw.skills.find((s: any) => s?.category)?.category : undefined) ||
+    raw?.designation ||
+    "Field Technician";
+
+  return {
+    id: String(raw?.id ?? fallbackUser?.id ?? "tech-self"),
+    name: String(raw?.user?.name ?? raw?.fullName ?? raw?.name ?? fallbackUser?.name ?? "Technician"),
+    email: raw?.user?.email ?? raw?.email ?? fallbackUser?.email,
+    primaryTrade: String(primaryTrade),
+    hub: String(raw?.hub ?? raw?.zone ?? raw?.branch ?? raw?.currentArea ?? "Assigned Hub"),
+    status: String(raw?.availabilityStatus ?? raw?.status ?? "AVAILABLE"),
+    verified:
+      raw?.verificationStatus === "VERIFIED" ||
+      raw?.verified === true ||
+      licenses.some((l) => l.verified),
+    licenses,
+    skills,
+  };
+}
+
 function isLiveAuthenticatedSession(): boolean {
   if (typeof window === "undefined") return false;
   const hasToken = !!window.localStorage?.getItem("voltops_token");
@@ -41,6 +148,92 @@ function isLiveAuthenticatedSession(): boolean {
 }
 
 export const technicianService = {
+  /**
+   * Fetch the authenticated technician's real Skill Passport profile & credentials.
+   * Never falls back to hardcoded Kamrul Islam when a different user is logged in.
+   */
+  async getMyProfile(user?: {
+    id?: string;
+    name?: string;
+    email?: string;
+  } | null): Promise<TechnicianPassportData> {
+    if (isLiveAuthenticatedSession()) {
+      // 1. Try dedicated /technicians/me endpoint if available
+      try {
+        const res = await api.get("/technicians/me");
+        const raw = res.data?.technician ?? res.data?.data ?? res.data;
+        if (raw && typeof raw === "object" && (raw.id || raw.name || raw.user)) {
+          return mapRawTechnicianToPassport(raw, user);
+        }
+      } catch {
+        // Fall through to /technicians lookup or /auth/me
+      }
+
+      // 2. Try /technicians directory and match strictly to logged-in user
+      try {
+        const res = await api.get("/technicians");
+        const list = Array.isArray(res.data?.technicians)
+          ? res.data.technicians
+          : Array.isArray(res.data?.data)
+          ? res.data.data
+          : Array.isArray(res.data)
+          ? res.data
+          : [];
+        const match = list.find((t: any) => {
+          const tUserId = t?.userId ?? t?.user?.id;
+          const tEmail = t?.user?.email ?? t?.email;
+          if (user?.id && (tUserId === user.id || t?.id === user.id)) return true;
+          if (user?.email && tEmail && String(tEmail).toLowerCase() === user.email.toLowerCase()) {
+            return true;
+          }
+          return false;
+        });
+        if (match) {
+          return mapRawTechnicianToPassport(match, user);
+        }
+      } catch {
+        // Fall through to /auth/me
+      }
+
+      // 3. Try /auth/me in case user object carries nested technician profile
+      try {
+        const meRes = await api.get("/auth/me");
+        const meUser = meRes.data?.user ?? meRes.data;
+        const nestedTech = meUser?.technician ?? meUser?.technicianProfile;
+        if (nestedTech && typeof nestedTech === "object") {
+          return mapRawTechnicianToPassport(
+            { ...nestedTech, user: meUser },
+            user
+          );
+        }
+        if (meUser && typeof meUser === "object") {
+          return mapRawTechnicianToPassport(meUser, user);
+        }
+      } catch {
+        // Fall through to authenticated user identity
+      }
+
+      return mapRawTechnicianToPassport({}, user);
+    }
+
+    // Preview / offline mode
+    const techs = operationalStore.getTechnicians();
+    const matched =
+      techs.find(
+        (t) =>
+          (user?.id && t.id === user.id) ||
+          (user?.email && t.email?.toLowerCase() === user.email.toLowerCase()) ||
+          (user?.name && t.name.toLowerCase() === user.name.toLowerCase())
+      ) ||
+      (user?.id === "usr-preview-technician" ? techs.find((t) => t.id === "tech-01") : undefined);
+
+    if (matched) {
+      return mapRawTechnicianToPassport(matched, user);
+    }
+
+    return mapRawTechnicianToPassport({}, user);
+  },
+
   /**
    * Fetch active job roster assigned to the authenticated technician
    */
