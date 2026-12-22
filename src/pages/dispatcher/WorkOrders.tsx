@@ -669,14 +669,9 @@ export const WorkOrders: FC = () => {
           <div className="w-full max-w-2xl rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  Advisory Matching Engine (SDP-4 Hard Rules)
-                </span>
-                <h3 id={assignModalHeadingId} className="text-base font-bold text-slate-950 dark:text-zinc-50">
-                  Assign Technician to {formatWorkOrderCode(assignOrder)}
-                </h3>
-              </div>
+              <h3 id={assignModalHeadingId} className="text-base font-bold text-slate-950 dark:text-zinc-50">
+                Assign {formatWorkOrderCode(assignOrder)}
+              </h3>
               <button
                 type="button"
                 onClick={handleCloseModals}
@@ -686,24 +681,13 @@ export const WorkOrders: FC = () => {
               </button>
             </div>
 
-            {/* Target Breakdown Card */}
-            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 text-xs space-y-1">
-              <div>
-                <strong className="text-slate-950 dark:text-zinc-100">Customer:</strong>{" "}
-                {assignOrder.customerName || "Customer Facility"}
+            {/* Compact Summary */}
+            <div className="p-3 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 text-xs space-y-0.5">
+              <div className="font-semibold text-slate-950 dark:text-zinc-100">
+                {(assignOrder.customerName || "Customer Facility")} · {assignOrder.category}
               </div>
-              <div>
-                <strong className="text-slate-950 dark:text-zinc-100">Facility:</strong>{" "}
-                {assignOrder.facilityAddress || "Facility address on file"}
-              </div>
-              <div>
-                <strong className="text-slate-950 dark:text-zinc-100">Required Trade:</strong>{" "}
-                {assignOrder.category}
-              </div>
-              <div>
-                <strong className="text-slate-950 dark:text-zinc-100">Equipment & Problem:</strong>{" "}
-                {assignOrder.assetName || "Facility Equipment"} —{" "}
-                {assignOrder.problemSummary || "Service breakdown reported"}
+              <div className="text-slate-600 dark:text-zinc-400 truncate">
+                {assignOrder.problemSummary || assignOrder.assetName || "Service breakdown reported"}
               </div>
             </div>
 
@@ -713,9 +697,8 @@ export const WorkOrders: FC = () => {
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">
-                  <span>Eligible Candidates (Ranked by Arithmetic Score)</span>
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-zinc-400">Human Confirmation Required</span>
+                <div className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">
+                  Eligible Technicians
                 </div>
 
                 {isLoadingMatches ? (
@@ -732,45 +715,32 @@ export const WorkOrders: FC = () => {
                       <div
                         key={candidate.technicianId}
                         onClick={() => setSelectedTech(candidate)}
-                        className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                        className={`p-3 rounded-xl border cursor-pointer transition-all ${
                           selectedTech?.technicianId === candidate.technicianId
                             ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 ring-1 ring-emerald-500"
                             : "border-slate-300 bg-white hover:border-slate-400 dark:border-white/10 dark:bg-zinc-900 dark:hover:border-white/20"
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-bold text-xs text-slate-950 dark:text-zinc-50">
                                 {candidate.technicianName}
                               </span>
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-                                  candidate.recommendationTier === "TIER_1_PREFERRED"
-                                    ? "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
-                                    : "bg-blue-50 text-blue-800 border-blue-300 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/40"
-                                }`}
-                              >
-                                {candidate.recommendationTier === "TIER_1_PREFERRED" ? "Tier 1: Preferred" : "Tier 2: Eligible"}
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 tabular-nums">
+                                {Math.round(candidate.matchScore ?? 0)}/100
                               </span>
-                              <span className="text-[11px] text-slate-600 dark:text-zinc-400 tabular-nums">· ETA ~{candidate.etaMinutes}m</span>
+                              <span className="text-[11px] text-slate-600 dark:text-zinc-400 tabular-nums">
+                                ~{candidate.etaMinutes}m
+                              </span>
                             </div>
-                            <div className="text-[11px] text-slate-600 dark:text-zinc-400 flex flex-wrap items-center gap-1.5 pt-0.5">
-                              <span>{candidate.designation}</span>
-                              <span>•</span>
-                              <span className="text-emerald-700 dark:text-emerald-400 font-semibold">✓ Active License</span>
-                              <span>•</span>
-                              <span>{`${candidate.activeJobCount ?? 0} Active Job(s)`}</span>
-                              {candidate.eligibilityFactors?.branchMatched && (
-                                <>
-                                  <span>•</span>
-                                  <span className="text-cyan-700 dark:text-cyan-400 font-semibold">✓ Branch Match</span>
-                                </>
-                              )}
+                            <div className="text-[11px] text-slate-600 dark:text-zinc-400 truncate">
+                              {`${candidate.branch || "Dhaka Hub"} · ${candidate.activeJobCount ?? 0} active · ${
+                                candidate.eligibilityFactors?.licenseVerifiedAndActive === false
+                                  ? "Pending License"
+                                  : "Licensed"
+                              }`}
                             </div>
-                            <p className="text-[11px] text-slate-700 dark:text-zinc-300 italic pt-0.5">
-                              "{candidate.explanation}"
-                            </p>
                           </div>
 
                           <div className="shrink-0">
