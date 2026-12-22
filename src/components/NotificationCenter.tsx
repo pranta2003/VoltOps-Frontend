@@ -10,6 +10,7 @@ import {
   ClockIcon,
   WrenchIcon,
   XIcon,
+  MessageSquareIcon,
 } from "./Icons";
 
 export function NotificationCenter() {
@@ -70,7 +71,7 @@ export function NotificationCenter() {
     notificationService.markAsRead(n.id, user?.id);
     setNotifications((prev) => prev.map((item) => (item.id === n.id ? { ...item, read: true } : item)));
     setIsOpen(false);
-    const targetRoute = resolveNotificationRoute(n.link, n.type, role);
+    const targetRoute = resolveNotificationRoute(n.link, n.type, role, n.senderId);
     if (targetRoute) {
       navigate(targetRoute);
     }
@@ -144,6 +145,13 @@ export function NotificationCenter() {
         icon: <AlertTriangleIcon size={14} className="text-rose-500 shrink-0 mt-0.5" />,
         badge: normalized === "ALERT" ? null : normalized.replace(/_/g, " "),
         badgeClass: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+      };
+    }
+    if (normalized === "MESSAGE_RECEIVED") {
+      return {
+        icon: <MessageSquareIcon size={14} className="text-emerald-500 shrink-0 mt-0.5" />,
+        badge: "NEW MESSAGE",
+        badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
       };
     }
     return {

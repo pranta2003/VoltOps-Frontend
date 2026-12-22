@@ -10,6 +10,7 @@ export interface AppNotification {
   id: string;
   role: Role;
   userId?: string;
+  senderId?: string;
   title: string;
   message: string;
   timestamp: string;

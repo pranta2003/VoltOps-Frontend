@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -9,6 +9,7 @@ import { NotFound } from "./pages/NotFound";
 import { Unauthorized } from "./pages/Unauthorized";
 import { LandingPage } from "./pages/LandingPage";
 import { SupportChatWidget } from "./components/SupportChatWidget";
+import { shouldShowSupportChatWidget } from "./utils/chatbotVisibility";
 
 // Route-Level Code Splitting for Dashboards & Complex Portal Views
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
@@ -39,6 +40,9 @@ const CustomerInvoices = lazy(() => import("./pages/customer/CustomerInvoices").
 const Checkout = lazy(() => import("./pages/customer/Checkout").then((m) => ({ default: m.Checkout })));
 const SslcommerzGateway = lazy(() =>
   import("./pages/customer/SslcommerzGateway").then((m) => ({ default: m.SslcommerzGateway }))
+);
+const MessagesPage = lazy(() =>
+  import("./pages/shared/MessagesPage").then((m) => ({ default: m.MessagesPage }))
 );
 
 import { VoltOpsLoadingMark } from "./components/VoltOpsLoadingMark";
@@ -71,6 +75,15 @@ function HomeRedirect() {
     default:
       return <Navigate to="/unauthorized" replace />;
   }
+}
+
+function ScopedSupportChatWidget() {
+  const location = useLocation();
+  const { user, isLoading } = useAuth();
+  if (!shouldShowSupportChatWidget(location.pathname, user?.role, isLoading)) {
+    return null;
+  }
+  return <SupportChatWidget />;
 }
 
 export default function App() {
@@ -138,6 +151,14 @@ export default function App() {
                 }
               />
               <Route
+                path="/admin/messages"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN"]}>
+                    <MessagesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/dispatcher"
                 element={
                   <ProtectedRoute allowedRoles={["DISPATCHER"]}>
@@ -194,6 +215,14 @@ export default function App() {
                 }
               />
               <Route
+                path="/dispatcher/messages"
+                element={
+                  <ProtectedRoute allowedRoles={["DISPATCHER"]}>
+                    <MessagesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/technician"
                 element={
                   <ProtectedRoute allowedRoles={["TECHNICIAN"]}>
@@ -222,6 +251,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={["TECHNICIAN"]}>
                     <LeaveRequests />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/technician/messages"
+                element={
+                  <ProtectedRoute allowedRoles={["TECHNICIAN"]}>
+                    <MessagesPage />
                   </ProtectedRoute>
                 }
               />
@@ -266,6 +303,14 @@ export default function App() {
                 }
               />
               <Route
+                path="/customer/messages"
+                element={
+                  <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+                    <MessagesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/checkout"
                 element={
                   <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
@@ -276,7 +321,7 @@ export default function App() {
 
               <Route path="*" element={<NotFound />} />
             </Routes>
-            <SupportChatWidget />
+            <ScopedSupportChatWidget />
           </Suspense>
         </AuthProvider>
       </BrowserRouter>
