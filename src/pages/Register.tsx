@@ -2,7 +2,12 @@ import { useState, FormEvent, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
-import { getCoveragePlanPricing, CoveragePlanId } from "../config/coveragePricing";
+import { getCoveragePlanPricing } from "../config/coveragePricing";
+import {
+  getPendingPlan,
+  normalizePendingPlanValue,
+  setPendingPlan,
+} from "../utils/pendingPlan";
 
 export function Register() {
   const { register, loginWithGoogle } = useAuth();
@@ -10,14 +15,16 @@ export function Register() {
   const [searchParams] = useSearchParams();
 
   // Retrieve plan from URL query param or fallback to persisted session state
-  const rawPlanParam = searchParams.get("package") || searchParams.get("plan") || sessionStorage.getItem("voltops_pending_plan");
-  const selectedPlanId = (rawPlanParam ? rawPlanParam.toLowerCase().trim() : null) as CoveragePlanId | null;
+  const urlPlanParam = normalizePendingPlanValue(
+    searchParams.get("package") || searchParams.get("plan")
+  );
+  const selectedPlanId = urlPlanParam || getPendingPlan();
 
   useEffect(() => {
-    if (selectedPlanId) {
-      sessionStorage.setItem("voltops_pending_plan", selectedPlanId);
+    if (urlPlanParam) {
+      setPendingPlan(urlPlanParam);
     }
-  }, [selectedPlanId]);
+  }, [urlPlanParam]);
 
   const planPricing = selectedPlanId ? getCoveragePlanPricing(selectedPlanId) : null;
 
@@ -30,7 +37,7 @@ export function Register() {
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
   function continueAfterAuth() {
-    const pendingPlan = selectedPlanId || sessionStorage.getItem("voltops_pending_plan");
+    const pendingPlan = selectedPlanId || getPendingPlan();
     if (pendingPlan && pendingPlan !== "custom") {
       navigate(`/checkout?plan=${pendingPlan}`);
     } else {

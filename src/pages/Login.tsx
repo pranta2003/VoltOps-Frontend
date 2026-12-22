@@ -3,21 +3,47 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { getCoveragePlanPricing, CoveragePlanId } from "../config/coveragePricing";
+import { customerService } from "../services/customerService";
+import {
+  clearPendingPlan,
+  doesSubscriptionSupersedePending,
+  getPendingPlan,
+  normalizePendingPlanValue,
+  setPendingPlan,
+} from "../utils/pendingPlan";
+import { XIcon } from "../components/Icons";
 
 export function Login() {
   const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Retrieve plan from URL query param or fallback to persisted session state
-  const rawPlanParam = searchParams.get("package") || searchParams.get("plan") || sessionStorage.getItem("voltops_pending_plan");
-  const selectedPlanId = (rawPlanParam ? rawPlanParam.toLowerCase().trim() : null) as CoveragePlanId | null;
+  const urlPlanParam = normalizePendingPlanValue(
+    searchParams.get("package") || searchParams.get("plan")
+  );
+  const [selectedPlanId, setSelectedPlanId] = useState<CoveragePlanId | null>(
+    () => urlPlanParam || getPendingPlan()
+  );
 
   useEffect(() => {
-    if (selectedPlanId) {
-      sessionStorage.setItem("voltops_pending_plan", selectedPlanId);
+    if (urlPlanParam) {
+      setSelectedPlanId(urlPlanParam);
+      setPendingPlan(urlPlanParam);
+    } else {
+      setSelectedPlanId(getPendingPlan());
     }
-  }, [selectedPlanId]);
+  }, [urlPlanParam]);
+
+  function handleDismissPendingPlan() {
+    clearPendingPlan();
+    setSelectedPlanId(null);
+    if (searchParams.has("package") || searchParams.has("plan")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("package");
+      next.delete("plan");
+      setSearchParams(next, { replace: true });
+    }
+  }
 
   const planPricing = selectedPlanId ? getCoveragePlanPricing(selectedPlanId) : null;
 
@@ -27,11 +53,27 @@ export function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
-  function continueAfterAuth(role: "ADMIN" | "DISPATCHER" | "TECHNICIAN" | "CUSTOMER") {
-    const pendingPlan = selectedPlanId || sessionStorage.getItem("voltops_pending_plan");
+  async function continueAfterAuth(role: "ADMIN" | "DISPATCHER" | "TECHNICIAN" | "CUSTOMER") {
+    const pendingPlan = selectedPlanId || getPendingPlan();
     if (role === "CUSTOMER" && pendingPlan && pendingPlan !== "custom") {
+      try {
+        const liveSub = await customerService.fetchLiveSubscription();
+        if (
+          liveSub?.hasActiveSubscription &&
+          doesSubscriptionSupersedePending(liveSub.planId, pendingPlan)
+        ) {
+          clearPendingPlan();
+          navigate("/");
+          return;
+        }
+      } catch {
+        // Proceed to checkout if subscription status check fails
+      }
       navigate(`/checkout?plan=${pendingPlan}`);
     } else {
+      if (role !== "CUSTOMER") {
+        clearPendingPlan();
+      }
       navigate("/");
     }
   }
@@ -42,7 +84,7 @@ export function Login() {
 
     try {
       const user = await loginWithGoogle();
-      continueAfterAuth(user.role);
+      await continueAfterAuth(user.role);
     } catch (err: any) {
       setError(err.message || "Google authentication failed. Please try again.");
     } finally {
@@ -69,7 +111,7 @@ export function Login() {
 
     try {
       const loggedInUser = await login(trimmedEmail, password);
-      continueAfterAuth(loggedInUser.role);
+      await continueAfterAuth(loggedInUser.role);
     } catch (err: any) {
       setPassword("");
 
@@ -115,13 +157,24 @@ export function Login() {
           {/* Preserved Plan Notice */}
           {planPricing && (
             <div className="text-xs rounded-xl p-3 border bg-emerald-500/10 border-emerald-500/30 space-y-1">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                   Pending plan: <strong className="text-[var(--text-primary)]">{planPricing.code}</strong>
                 </span>
-                <span className="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400">
-                  {planPricing.formattedPrice}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                    {planPricing.formattedPrice}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleDismissPendingPlan}
+                    aria-label="Dismiss pending plan"
+                    title="Dismiss pending plan"
+                    className="p-0.5 rounded-md text-emerald-700/70 hover:text-emerald-950 hover:bg-emerald-500/20 dark:text-emerald-300/70 dark:hover:text-emerald-100 transition-colors"
+                  >
+                    <XIcon size={13} />
+                  </button>
+                </div>
               </div>
               <div className="text-[11px] text-[var(--text-muted)]">
                 Log in as Customer to continue directly to subscription checkout.
