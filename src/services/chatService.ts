@@ -25,6 +25,36 @@ export const CHAT_REQUEST_TIMEOUT_MS = 25000;
 export const CHAT_RETRY_DELAY_MS = 600;
 export const CHAT_HISTORY_LIMIT = 10;
 
+export type UiChatLanguage = "EN" | "BN";
+
+export interface ChatTurnLike {
+  sender: "assistant" | "user";
+  text: string;
+  isError?: boolean;
+}
+
+export function toChatLang(lang: UiChatLanguage): ChatLang {
+  return lang === "BN" ? "bn" : "en";
+}
+
+/**
+ * Builds the prior-conversation history array sent with the next `/chat` request.
+ * Preserves all non-error turns across both EN and BN (including the latest assistant turn)
+ * up to `limit` (default 10) turns.
+ */
+export function buildChatHistory(
+  messages: readonly ChatTurnLike[],
+  limit: number = CHAT_HISTORY_LIMIT
+): ChatHistoryItem[] {
+  return messages
+    .filter((m) => !m.isError && m.text.trim().length > 0)
+    .slice(-limit)
+    .map((m) => ({
+      role: m.sender === "user" ? "user" : "assistant",
+      content: m.text,
+    }));
+}
+
 const TRANSIENT_STATUS_CODES = new Set([502, 503, 504]);
 
 /**
