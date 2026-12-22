@@ -185,6 +185,21 @@ h1, h2, h3, h4, .font-heading {
   animation: fadeIn 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes typingBounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.chat-typing-dot {
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+
 /* ── Chart & Metric Graphics Animations ─────────────────────────────── */
 @keyframes barRise {
   from {
