@@ -84,6 +84,11 @@ export interface WorkOrderCompletionReport {
   completedAt: string;
   notes: string;
   materialsUsed?: string;
+  partsUsed?: string;
+  extraPartsDescription?: string;
+  extraPartsCost?: number;
+  noteForCustomer?: string;
+  dispatcherNote?: string;
   workPerformed?: string;
   diagnosis?: string;
   technicianId?: string;
