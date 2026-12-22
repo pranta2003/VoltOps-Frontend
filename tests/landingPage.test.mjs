@@ -97,6 +97,10 @@ test("Landing footer renders Puku-style DottedSkylineCanvas, theme toggle, payme
   assert.ok(landing.includes("<DottedSkylineCanvas"), "Footer must render DottedSkylineCanvas");
   assert.ok(skyline.includes("<canvas"), "DottedSkylineCanvas must render an HTML5 <canvas>");
   assert.ok(skyline.includes("devicePixelRatio"), "DottedSkylineCanvas must be DPR-scaled");
+  assert.ok(skyline.includes("ResizeObserver"), "DottedSkylineCanvas must redraw via ResizeObserver");
+  assert.ok(skyline.includes("roundRect"), "DottedSkylineCanvas must render rounded square matrix cells");
+  assert.ok(landing.includes("bg-[#141518]"), "Footer must use #141518 Puku-grade dark shell");
+  assert.ok(landing.includes("bg-white rounded-[3px]"), "Footer must use a single unified slim white payment strip");
   assert.ok(landing.includes("Commercial dispatch built for speed and proof."));
   assert.ok(landing.includes("PLATFORM") && landing.includes("SUPPORT") && landing.includes("GOVERNANCE"));
   assert.ok(landing.includes("© 2026 VoltOps · Commercial facility coordination"));
