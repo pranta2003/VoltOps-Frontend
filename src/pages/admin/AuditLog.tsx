@@ -18,17 +18,14 @@ import {
 } from "../../utils/auditLog";
 import {
   AlertTriangleIcon,
-  FileTextIcon,
   SearchIcon,
   XIcon,
-  RefreshCwIcon,
   EyeIcon,
 } from "../../components/Icons";
 
 export function AuditLog() {
   const [events, setEvents] = useState<SystemAuditEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isLiveConnected, setIsLiveConnected] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
   // Filters & Pagination
@@ -68,13 +65,11 @@ export function AuditLog() {
       setEvents(cleanEvents);
       setTotalPages(result.data.meta?.totalPages || 1);
       setTotalCount(result.data.meta?.total ?? cleanEvents.length);
-      setIsLiveConnected(result.isLive);
       if (result.error) {
         setApiError(result.error);
       }
     } else {
       setApiError(result.error || "Failed to load system audit logs.");
-      setIsLiveConnected(false);
     }
     setIsLoading(false);
   }, [currentPage, searchQuery, categoryFilter, severityFilter]);
@@ -110,36 +105,6 @@ export function AuditLog() {
     setCurrentPage(1);
   };
 
-  const handleExportJSON = () => {
-    const exportPayload = {
-      exportMetadata: {
-        system: "VoltOps Field Service & Security Engine",
-        exportTimestamp: new Date().toISOString(),
-        totalExportedRecords: visibleEvents.length,
-        filterCriteria: {
-          searchQuery: searchQuery || null,
-          category: categoryFilter,
-          severity: severityFilter,
-        },
-        complianceStandard: "VoltOps Immutable Audit Specification v2.1",
-      },
-      auditRecords: visibleEvents,
-    };
-
-    const dataStr =
-      "data:text/json;charset=utf-8," +
-      encodeURIComponent(JSON.stringify(exportPayload, null, 2));
-    const downloadAnchor = document.createElement("a");
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute(
-      "download",
-      `voltops-audit-ledger-${new Date().toISOString().split("T")[0]}.json`
-    );
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
-  };
-
   const handleCopyId = (id: string) => {
     navigator.clipboard.writeText(id);
     setCopiedEventId(true);
@@ -169,54 +134,8 @@ export function AuditLog() {
   const selectedSummary = selectedEvent ? resolveAuditSummary(selectedEvent) : "";
 
   return (
-    <Layout
-      title="Audit Log"
-      action={
-        <button
-          type="button"
-          onClick={handleExportJSON}
-          disabled={visibleEvents.length === 0}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-800 hover:text-slate-950 hover:bg-slate-100 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 transition-all shadow-xs disabled:opacity-40 btn-press"
-          title="Download compliance audit trail in JSON format"
-        >
-          <FileTextIcon size={14} className="text-slate-500 dark:text-zinc-400" />
-          <span>Export JSON</span>
-        </button>
-      }
-    >
+    <Layout title="Audit Log">
       <div className="space-y-4 pb-24">
-        {/* Status Toolbar */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-700 dark:text-zinc-400 font-medium tabular-nums">
-              {totalCount} events recorded
-            </span>
-            <span className="text-xs text-slate-400 dark:text-zinc-600 hidden sm:inline">•</span>
-            <span className="text-xs text-slate-700 dark:text-zinc-400 font-medium hidden sm:inline">
-              Immutable ledger
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {isLiveConnected && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                Live API
-              </span>
-            )}
-
-            <button
-              type="button"
-              onClick={loadAuditLogs}
-              disabled={isLoading}
-              title="Refresh audit ledger"
-              aria-label="Refresh audit ledger"
-              className="p-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50 hover:border-slate-400 disabled:opacity-40 transition-colors btn-press shadow-xs"
-            >
-              <RefreshCwIcon size={14} className={isLoading ? "animate-spin" : ""} />
-            </button>
-          </div>
-        </div>
-
         {apiError && (
           <div className="p-3 rounded-lg border border-rose-300 bg-rose-50 text-xs text-[#8a1858] dark:bg-[#b8287a]/15 dark:text-[#e879b9] dark:border-[#b8287a]/30 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">

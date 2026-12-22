@@ -16,7 +16,6 @@ import {
 import {
   SearchIcon,
   XIcon,
-  RefreshCwIcon,
   DownloadIcon,
   AlertTriangleIcon,
   ChevronDownIcon,
@@ -26,7 +25,6 @@ import {
 export function DispatchAuditLog() {
   const [events, setEvents] = useState<DispatchEventLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isOffline, setIsOffline] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -49,7 +47,6 @@ export function DispatchAuditLog() {
       setErrorMessage(extractApiErrorMessage(err, "Failed to retrieve dispatch audit events."));
     } finally {
       setIsLoading(false);
-      setIsRefreshing(false);
     }
   }, []);
 
@@ -66,11 +63,6 @@ export function DispatchAuditLog() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [inspectEvent]);
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    await fetchEvents();
-  };
 
   const handleCopyId = (id: string) => {
     navigator.clipboard.writeText(id);
@@ -164,16 +156,6 @@ export function DispatchAuditLog() {
             <DownloadIcon size={13} />
             <span>Export JSON</span>
           </button>
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            aria-label="Refresh audit events"
-            className="p-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50 hover:border-slate-400 dark:hover:border-white/20 active:scale-95 transition-all disabled:opacity-50"
-          >
-            <RefreshCwIcon size={15} className={isRefreshing ? "animate-spin text-emerald-500" : ""} />
-          </button>
         </div>
       }
     >
@@ -186,7 +168,7 @@ export function DispatchAuditLog() {
             </div>
             <button
               type="button"
-              onClick={handleRefresh}
+              onClick={fetchEvents}
               className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 active:scale-95 transition-all text-xs"
             >
               Retry

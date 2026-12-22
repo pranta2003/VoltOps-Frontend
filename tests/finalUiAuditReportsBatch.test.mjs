@@ -165,3 +165,39 @@ test("4. Technician verification and Admin reports use apiError.ts, show toasts,
   assert.ok(adminReports.includes("Deactivated"));
   assert.ok(adminReports.includes("api.patch(`/reports/${id}/action`, payload)"));
 });
+
+test("5. Admin AuditLog clutter, Security Posture card, and all manual Refresh buttons are removed across portals", () => {
+  const auditLog = readSrc("src/pages/admin/AuditLog.tsx");
+  assert.equal(auditLog.includes("Export JSON"), false);
+  assert.equal(auditLog.includes("Immutable ledger"), false);
+  assert.equal(auditLog.includes("events recorded"), false);
+  assert.equal(auditLog.includes("Live API"), false);
+  assert.equal(auditLog.includes("RefreshCwIcon"), false);
+  assert.ok(auditLog.includes('aria-label="Search audit records"'));
+  assert.ok(auditLog.includes('aria-label="Filter by category"'));
+  assert.ok(auditLog.includes('"CRITICAL"'));
+
+  const adminDash = readSrc("src/pages/AdminDashboard.tsx");
+  assert.equal(adminDash.includes("Security Posture"), false);
+  assert.equal(adminDash.includes("0 Alerts"), false);
+  assert.equal(adminDash.includes("All Roles Guarded"), false);
+  assert.ok(adminDash.includes("md:grid-cols-3"));
+  assert.ok(adminDash.includes("Platform status"));
+  assert.ok(adminDash.includes("Pending Approvals"));
+  assert.ok(adminDash.includes("System Accounts"));
+
+  const srcFiles = collectAllSrcFiles(path.join(root, "src"));
+  for (const filePath of srcFiles) {
+    const content = fs.readFileSync(filePath, "utf8");
+    assert.equal(
+      /title="Refresh[^"]*"|aria-label="Refresh[^"]*"|>Refresh</.test(content),
+      false,
+      `Found manual Refresh button UI in ${filePath}`
+    );
+  }
+
+  // Visibility-aware polling in MessagesPage remains intact
+  const messagesPage = readSrc("src/pages/shared/MessagesPage.tsx");
+  assert.ok(messagesPage.includes("visibilitychange"));
+  assert.ok(messagesPage.includes("setInterval(refreshActive, 8000)"));
+});

@@ -8,12 +8,10 @@ import { MetricCard } from "../components/MetricCard";
 import { HorizontalBarChart, HorizontalBarItem } from "../components/charts/HorizontalBarChart";
 import { DonutChart, DonutSegment } from "../components/charts/DonutChart";
 import {
-  ShieldCheckIcon,
   AlertTriangleIcon,
   CheckCircleIcon,
   BuildingIcon,
   ArrowRightIcon,
-  RefreshCwIcon,
   ClockIcon,
 } from "../components/Icons";
 
@@ -100,25 +98,13 @@ export function AdminDashboard() {
       title="Overview"
       subtitle="EPZ Industrial Core Hub"
       action={
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={loadDashboardData}
-            disabled={loading}
-            className="p-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50 hover:border-slate-400 transition-all disabled:opacity-50 btn-press"
-            title="Refresh telemetry"
-            aria-label="Refresh telemetry"
-          >
-            <RefreshCwIcon size={14} className={loading ? "animate-spin" : ""} />
-          </button>
-          <Link
-            to="/admin/users"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] text-[#06090e] hover:bg-[#059669] transition-all shadow-sm btn-press"
-          >
-            <span>Users</span>
-            <ArrowRightIcon size={12} />
-          </Link>
-        </div>
+        <Link
+          to="/admin/users"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] text-[#06090e] hover:bg-[#059669] transition-all shadow-sm btn-press"
+        >
+          <span>Users</span>
+          <ArrowRightIcon size={12} />
+        </Link>
       }
     >
       <div className="space-y-5 pb-24">
@@ -176,7 +162,7 @@ export function AdminDashboard() {
         )}
 
         {/* ── Compact Operational Overview Indicators ─────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="p-3.5 rounded-xl border border-slate-300 bg-white shadow-md dark:border-white/5 dark:bg-zinc-900 dark:shadow-none space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
@@ -213,16 +199,6 @@ export function AdminDashboard() {
               subtext="Active Directory"
               icon={BuildingIcon}
               trend={{ direction: "neutral", label: "Directory" }}
-            />
-          </Link>
-
-          <Link to="/admin/audit" className="block">
-            <MetricCard
-              label="Security Posture"
-              value="Compliant"
-              subtext="All Roles Guarded"
-              icon={ShieldCheckIcon}
-              trend={{ direction: "neutral", label: "0 Alerts" }}
             />
           </Link>
         </div>

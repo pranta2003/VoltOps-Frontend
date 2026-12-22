@@ -11,7 +11,6 @@ import { dispatcherService, formatServiceRequestCode } from "../../services/disp
 import {
   SearchIcon,
   XIcon,
-  RefreshCwIcon,
   ChevronDownIcon,
   ArrowRightIcon,
   AlertTriangleIcon,
@@ -24,7 +23,6 @@ export const ServiceRequests: FC = () => {
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -67,18 +65,12 @@ export const ServiceRequests: FC = () => {
       setIsStale(true);
     } finally {
       setIsLoading(false);
-      setIsRefreshing(false);
     }
   }, [searchQuery, selectedCategory, selectedPriority, selectedStatus]);
 
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    await fetchRequests();
-  };
 
   const handleOpenTriage = (req: ServiceRequest, e: React.MouseEvent<HTMLButtonElement>) => {
     lastFocusedTriggerRef.current = e.currentTarget;
@@ -213,24 +205,11 @@ export const ServiceRequests: FC = () => {
     <Layout
       title="Service Requests"
       action={
-        <div className="flex items-center gap-2">
-          {!isOffline && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20">
-              Live API
-            </span>
-          )}
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            aria-label="Refresh requests"
-            title="Refresh requests"
-            className="p-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50 hover:border-slate-400 dark:hover:border-white/20 active:scale-95 transition-all duration-150 disabled:opacity-50"
-          >
-            <RefreshCwIcon size={15} className={isRefreshing ? "animate-spin text-emerald-500" : ""} />
-          </button>
-        </div>
+        !isOffline ? (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20">
+            Live API
+          </span>
+        ) : undefined
       }
     >
       <div className="space-y-4 pb-24">
@@ -243,7 +222,7 @@ export const ServiceRequests: FC = () => {
             </div>
             <button
               type="button"
-              onClick={handleRefresh}
+              onClick={fetchRequests}
               className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 active:scale-95 transition-all text-xs"
             >
               Retry

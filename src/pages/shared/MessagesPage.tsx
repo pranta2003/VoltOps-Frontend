@@ -15,7 +15,6 @@ import {
   SendIcon,
   SearchIcon,
   XIcon,
-  RefreshCwIcon,
   MessageSquareIcon,
   AlertTriangleIcon,
   ChevronRightIcon,
@@ -300,27 +299,13 @@ export function MessagesPage() {
     <Layout
       title="Messages"
       action={
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowContactsPicker((v) => !v)}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 dark:hover:bg-[#34d399] transition-all shadow-xs"
-          >
-            {showContactsPicker ? "View Conversations" : "+ New Message"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              loadInbox();
-              if (selectedUserId) loadThread(selectedUserId);
-            }}
-            aria-label="Refresh messages"
-            title="Refresh messages"
-            className="p-2 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white transition-all shadow-xs"
-          >
-            <RefreshCwIcon size={14} className={isLoadingInbox ? "animate-spin text-[#10b981]" : ""} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setShowContactsPicker((v) => !v)}
+          className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 dark:hover:bg-[#34d399] transition-all shadow-xs"
+        >
+          {showContactsPicker ? "View Conversations" : "+ New Message"}
+        </button>
       }
     >
       <div className="space-y-3 pb-6">

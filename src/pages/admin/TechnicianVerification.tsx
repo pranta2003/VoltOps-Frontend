@@ -16,7 +16,6 @@ import {
   FileTextIcon,
   SearchIcon,
   XIcon,
-  RefreshCwIcon,
   ChevronRightIcon,
   UserIcon,
 } from "../../components/Icons";
@@ -222,24 +221,11 @@ export function TechnicianVerification() {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
-            {isLiveConnected && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                Live API
-              </span>
-            )}
-
-            <button
-              type="button"
-              onClick={loadTechnicians}
-              disabled={isLoading}
-              title="Refresh"
-              aria-label="Refresh list"
-              className="p-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50 hover:border-slate-400 disabled:opacity-40 transition-colors btn-press"
-            >
-              <RefreshCwIcon size={14} className={isLoading ? "animate-spin" : ""} />
-            </button>
-          </div>
+          {isLiveConnected && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+              Live API
+            </span>
+          )}
         </div>
 
         {/* ── Alerts ──────────────────────────────────────────── */}
