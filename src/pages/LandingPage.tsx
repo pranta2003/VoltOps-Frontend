@@ -1985,45 +1985,48 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── Minimalist Dot-Matrix Skyline Footer ────────────────────────── */}
+      {/* ── Puku-Grade Architectural Dot-Matrix Skyline Footer ──────────── */}
       <footer
         data-section-tone="dark"
-        className="relative border-t border-white/10 bg-[#0B0D12] text-slate-300 overflow-hidden"
+        className="relative overflow-hidden bg-[#141518] text-zinc-100 min-h-[500px] md:min-h-[540px] flex flex-col justify-between border-t border-white/[0.06]"
       >
-        {/* Subtle top emerald hairline glow */}
+        {/* Full-bleed procedural dot-matrix city skyline */}
+        <DottedSkylineCanvas />
+
+        {/* Subtle dark text-protection scrim behind ONLY the right link columns */}
         <div
-          className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 max-w-4xl h-[1px] bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent pointer-events-none z-10"
+          className="pointer-events-none absolute top-0 right-0 h-[78%] w-full lg:w-[46%] bg-[radial-gradient(ellipse_at_top_right,rgba(20,21,24,0.74)_0%,rgba(20,21,24,0.34)_52%,transparent_80%)] z-0"
           aria-hidden="true"
         />
 
-        {/* Procedural Puku-inspired dot-matrix city skyline anchored to footer bottom */}
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-72 sm:h-80 z-0"
-          aria-hidden="true"
-        >
-          <DottedSkylineCanvas />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0B0D12] via-[#0B0D12]/55 to-transparent" />
-        </div>
-
-        <div className="relative z-10 max-w-6xl mx-auto px-5 pt-16 pb-10 sm:pt-20 sm:pb-12 space-y-12">
-          {/* Top Grid: Brand + Tagline + Theme Switcher on Left | 3 Navigation Columns on Right */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 items-start">
-            <div className="md:col-span-5 space-y-6 text-left">
-              <a href="#" className="flex items-center gap-2.5 group w-fit focus-visible:outline-none">
-                <LogoMark size={30} />
-                <span className="font-heading font-extrabold text-xl tracking-tight text-white group-hover:text-emerald-400 transition-colors">
+        {/* Top Row: Left Brand + Tagline + Monochrome Theme Toggle | Open Center | Right 3 Columns */}
+        <div className="relative z-10 w-full max-w-[1400px] mx-auto px-6 md:px-12 pt-14 md:pt-16">
+          <div className="flex flex-col lg:flex-row justify-between gap-12">
+            {/* Left Column */}
+            <div className="lg:max-w-sm space-y-6 text-left">
+              <a
+                href="#"
+                className="inline-flex items-center gap-2.5 group w-fit focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40 rounded"
+              >
+                <span
+                  className="flex h-7 w-7 items-center justify-center rounded-[5px] bg-emerald-600 text-white shrink-0"
+                  aria-hidden="true"
+                >
+                  <ZapIcon size={16} />
+                </span>
+                <span className="font-heading font-bold text-xl tracking-tight text-white">
                   VoltOps
                 </span>
               </a>
 
-              <p className="text-2xl md:text-3xl font-medium leading-tight tracking-tight text-white max-w-sm">
+              <p className="text-[26px] md:text-[32px] font-medium leading-[1.15] tracking-tight text-white">
                 Commercial dispatch built for speed and proof.
               </p>
 
               <div
                 role="group"
                 aria-label="Theme switcher"
-                className="inline-flex items-center p-1 rounded-full border border-white/15 bg-white/[0.04] backdrop-blur-sm"
+                className="inline-flex items-center bg-white/[0.05] border border-white/10 rounded-md p-0.5"
               >
                 {(["light", "dark"] as const).map((mode) => {
                   const active = resolved === mode;
@@ -2033,10 +2036,10 @@ export function LandingPage() {
                       type="button"
                       onClick={() => setTheme(mode)}
                       aria-pressed={active}
-                      className={`px-3.5 py-1 rounded-full text-xs font-semibold capitalize transition-all ${
+                      className={`px-3 py-1 rounded-[4px] text-xs font-medium capitalize transition-colors ${
                         active
-                          ? "bg-emerald-500 text-zinc-950 shadow-sm"
-                          : "text-slate-400 hover:text-white"
+                          ? "bg-white/[0.14] text-white"
+                          : "text-zinc-400 hover:text-white"
                       }`}
                     >
                       {mode}
@@ -2046,25 +2049,35 @@ export function LandingPage() {
               </div>
             </div>
 
-            <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 lg:gap-10 text-left">
+            {/* Right Columns (Center stays completely open on desktop for the skyline) */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-12 xl:gap-16 text-left">
               {/* Column 1: PLATFORM */}
-              <div className="space-y-3.5">
-                <h3 className="text-xs font-semibold tracking-widest uppercase text-slate-400">
+              <div>
+                <h3 className="text-[11px] font-medium tracking-[0.12em] uppercase text-zinc-400 mb-4">
                   PLATFORM
                 </h3>
-                <ul className="space-y-2.5 text-sm md:text-[15px]">
+                <ul className="space-y-1">
                   <li>
-                    <a href="#services" className="text-slate-200 hover:text-emerald-400 transition-colors">
+                    <a
+                      href="#services"
+                      className="text-[15px] leading-8 text-zinc-200 hover:text-white transition-colors"
+                    >
                       Services & Trades
                     </a>
                   </li>
                   <li>
-                    <a href="#how" className="text-slate-200 hover:text-emerald-400 transition-colors">
+                    <a
+                      href="#how"
+                      className="text-[15px] leading-8 text-zinc-200 hover:text-white transition-colors"
+                    >
                       How It Works
                     </a>
                   </li>
                   <li>
-                    <a href="#packages" className="text-slate-200 hover:text-emerald-400 transition-colors">
+                    <a
+                      href="#packages"
+                      className="text-[15px] leading-8 text-zinc-200 hover:text-white transition-colors"
+                    >
                       Coverage Plans
                     </a>
                   </li>
@@ -2072,28 +2085,37 @@ export function LandingPage() {
               </div>
 
               {/* Column 2: SUPPORT */}
-              <div className="space-y-3.5">
-                <h3 className="text-xs font-semibold tracking-widest uppercase text-slate-400">
+              <div>
+                <h3 className="text-[11px] font-medium tracking-[0.12em] uppercase text-zinc-400 mb-4">
                   SUPPORT
                 </h3>
-                <ul className="space-y-2.5 text-sm md:text-[15px]">
+                <ul className="space-y-1">
                   <li>
-                    <a href="#contact" className="text-slate-200 hover:text-emerald-400 transition-colors">
+                    <a
+                      href="#contact"
+                      className="text-[15px] leading-8 text-zinc-200 hover:text-white transition-colors"
+                    >
                       Dispatch Inquiries
                     </a>
                   </li>
                   <li>
-                    <a href="#hubs" className="text-slate-200 hover:text-emerald-400 transition-colors">
+                    <a
+                      href="#hubs"
+                      className="text-[15px] leading-8 text-zinc-200 hover:text-white transition-colors"
+                    >
                       Regional Hubs
                     </a>
                   </li>
                   <li>
-                    <a href="#statistics" className="text-slate-200 hover:text-emerald-400 transition-colors">
+                    <a
+                      href="#statistics"
+                      className="text-[15px] leading-8 text-zinc-200 hover:text-white transition-colors"
+                    >
                       SLA Commitments
                     </a>
                   </li>
                   <li>
-                    <span className="text-emerald-400/90 cursor-default">
+                    <span className="text-[15px] leading-8 text-zinc-300 hover:text-white transition-colors cursor-default">
                       24/7 Hotline Support
                     </span>
                   </li>
@@ -2101,28 +2123,28 @@ export function LandingPage() {
               </div>
 
               {/* Column 3: GOVERNANCE */}
-              <div className="space-y-3.5 col-span-2 sm:col-span-1">
-                <h3 className="text-xs font-semibold tracking-widest uppercase text-slate-400">
+              <div className="col-span-2 sm:col-span-1">
+                <h3 className="text-[11px] font-medium tracking-[0.12em] uppercase text-zinc-400 mb-4">
                   GOVERNANCE
                 </h3>
-                <ul className="space-y-2.5 text-sm md:text-[15px]">
+                <ul className="space-y-1">
                   <li>
-                    <span className="text-slate-300 hover:text-white transition-colors cursor-default">
+                    <span className="text-[15px] leading-8 text-zinc-200 hover:text-white transition-colors cursor-default">
                       Service Level Terms
                     </span>
                   </li>
                   <li>
-                    <span className="text-slate-300 hover:text-white transition-colors cursor-default">
+                    <span className="text-[15px] leading-8 text-zinc-200 hover:text-white transition-colors cursor-default">
                       Commercial Privacy
                     </span>
                   </li>
                   <li>
-                    <span className="text-slate-300 hover:text-white transition-colors cursor-default">
+                    <span className="text-[15px] leading-8 text-zinc-200 hover:text-white transition-colors cursor-default">
                       Safety & Compliance
                     </span>
                   </li>
                   <li>
-                    <span className="text-slate-300 hover:text-white transition-colors cursor-default">
+                    <span className="text-[15px] leading-8 text-zinc-200 hover:text-white transition-colors cursor-default">
                       Audit Trail Standards
                     </span>
                   </li>
@@ -2130,61 +2152,110 @@ export function LandingPage() {
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Compact Contact / Legal Monospace Block */}
-          <div className="font-mono text-xs text-slate-400 space-y-1 text-left">
+        {/* Bottom Area: Compact Monospace Legal Block + Unified Payment Strip & Credit */}
+        <div className="relative z-10 w-full max-w-[1400px] mx-auto px-6 md:px-12 pb-6 pt-24 md:pt-28">
+          <div className="font-mono text-[12px] leading-relaxed text-zinc-300/90 space-y-0.5 mb-4 text-left">
             <p>© 2026 VoltOps · Commercial facility coordination</p>
             <p>Dhaka Central & Regional Hubs, Bangladesh</p>
             <p>
               Phone:{" "}
               <a
                 href="tel:+8801793725875"
-                className="text-slate-300 hover:text-emerald-400 transition-colors"
+                className="text-zinc-200 hover:text-white transition-colors"
               >
                 +880 1793-725875
               </a>{" "}
               · Email:{" "}
               <a
                 href="mailto:prantakumerpandit@gmail.com"
-                className="text-slate-300 hover:text-emerald-400 transition-colors"
+                className="text-zinc-200 hover:text-white transition-colors"
               >
                 prantakumerpandit@gmail.com
               </a>
             </p>
           </div>
 
-          {/* Bottom Bar: Compact Payment Badge Strip + Team Pranta Credit */}
-          <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { name: "SSLCommerz", src: "/images/payment-methods/sslcommerz.svg", alt: "SSLCommerz Gateway" },
-                { name: "Visa", src: "/images/payment-methods/visa.svg", alt: "Visa Card" },
-                { name: "Mastercard", src: "/images/payment-methods/mastercard.svg", alt: "Mastercard" },
-                { name: "AMEX", src: "/images/payment-methods/amex.svg", alt: "American Express" },
-                { name: "bKash", src: "/images/payment-methods/bkash.svg", alt: "bKash Merchant Payment" },
-              ].map((brand) => (
-                <div
-                  key={brand.name}
-                  className="h-7 px-2.5 py-1 rounded-md bg-white border border-white/20 shadow-sm flex items-center justify-center shrink-0"
-                  title={brand.alt}
-                >
-                  <img
-                    src={brand.src}
-                    alt={brand.alt}
-                    className="h-4 w-auto max-w-[72px] object-contain"
-                    loading="lazy"
-                  />
-                </div>
-              ))}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 lg:pr-20">
+            {/* Unified Slim Payment Gateway & Card Strip */}
+            <div
+              className="inline-flex flex-wrap items-center gap-4 bg-white rounded-[3px] px-4 py-1.5 shadow-sm w-fit"
+              aria-label="Accepted payment gateways and cards"
+            >
+              {/* SSLCommerz */}
+              <span
+                className="inline-flex items-center gap-1 select-none"
+                title="SSLCommerz"
+                aria-label="SSLCommerz"
+              >
+                <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="11" fill="#ED1C24" />
+                  <path d="M12 6.5a3 3 0 0 0-3 3v1.5h6V9.5a3 3 0 0 0-3-3Zm-1.5 4.5V9.5a1.5 1.5 0 0 1 3 0V11h-3Z" fill="#fff" />
+                  <rect x="8" y="11" width="8" height="6.5" rx="1" fill="#fff" />
+                </svg>
+                <span className="text-[11px] font-extrabold tracking-tight leading-none">
+                  <span className="text-[#ED1C24]">SSL</span>
+                  <span className="text-slate-900">Commerz</span>
+                </span>
+              </span>
+
+              {/* VISA */}
+              <span
+                className="text-[12px] font-black italic tracking-tight text-[#1434CB] leading-none select-none"
+                title="Visa"
+                aria-label="Visa"
+              >
+                VISA
+              </span>
+
+              {/* Mastercard */}
+              <span
+                className="inline-flex items-center gap-1 select-none"
+                title="Mastercard"
+                aria-label="Mastercard"
+              >
+                <svg className="h-3.5 w-5 shrink-0" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="9" r="7" fill="#EB001B" />
+                  <circle cx="18" cy="9" r="7" fill="#F79E1B" />
+                  <path d="M14 3.4a7 7 0 0 1 0 11.2 7 7 0 0 1 0-11.2Z" fill="#FF5F00" />
+                </svg>
+                <span className="sr-only">Mastercard</span>
+              </span>
+
+              {/* AMEX */}
+              <span
+                className="inline-flex items-center justify-center rounded-[2px] bg-[#006FCF] px-1.5 py-0.5 text-[9.5px] font-black tracking-wider text-white leading-none select-none"
+                title="American Express"
+                aria-label="AMEX"
+              >
+                AMEX
+              </span>
+
+              {/* bKash */}
+              <span
+                className="inline-flex items-center gap-1 select-none"
+                title="bKash"
+                aria-label="bKash"
+              >
+                <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path fill="#E2136E" d="M13.5 2 2 9l7 13 13-5.2L13.5 2Z" />
+                  <path fill="#C0104B" d="M16 22l6-5.2-13 5.2h7Z" />
+                </svg>
+                <span className="text-[11px] font-extrabold tracking-tight text-[#E2136E] leading-none">
+                  bKash
+                </span>
+              </span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium lg:pr-20">
+            {/* Subtle Inline Credit */}
+            <div className="flex items-center gap-1.5 text-xs md:text-[13px] text-zinc-300">
               <span>Developed by</span>
               <a
                 href="https://github.com/pranta2003/VoltOps-Frontend"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-emerald-400 font-semibold hover:text-emerald-300 underline underline-offset-4 decoration-emerald-500/40 hover:decoration-emerald-300 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400 rounded"
+                className="text-white hover:underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60 rounded"
               >
                 Team Pranta
               </a>
