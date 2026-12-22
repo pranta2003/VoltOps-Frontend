@@ -7,6 +7,7 @@ import { CANONICAL_SERVICE_CATEGORIES } from "../../types";
 import { technicianService } from "../../services/technicianService";
 import { formatWorkOrderCode } from "../../services/dispatcherService";
 import { operationalStore } from "../../services/operationalStore";
+import { CompleteJobModal } from "../../components/CompleteJobModal";
 import {
   WrenchIcon,
   ClockIcon,
@@ -55,8 +56,6 @@ export function MyJobs() {
   const [completionModalJob, setCompletionModalJob] = useState<TechnicianJobItem | null>(null);
   const [completionNotes, setCompletionNotes] = useState("");
   const [materialsUsed, setMaterialsUsed] = useState("");
-  const [extraPartsCost, setExtraPartsCost] = useState("");
-  const [laborHours, setLaborHours] = useState("1 hr");
   const [completionError, setCompletionError] = useState<string | null>(null);
   const [isSubmittingCompletion, setIsSubmittingCompletion] = useState(false);
   const [interimNote, setInterimNote] = useState("");
@@ -64,7 +63,6 @@ export function MyJobs() {
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  const completionModalHeadingId = useId();
   const inspectModalHeadingId = useId();
 
   function loadJobs() {
@@ -178,7 +176,7 @@ export function MyJobs() {
     if (!completionModalJob || isSubmittingCompletion) return;
 
     if (!completionNotes.trim()) {
-      setCompletionError("Please provide diagnostic observations and resolution notes detailing the completed work.");
+      setCompletionError("Please describe the work done before submitting.");
       return;
     }
 
@@ -186,20 +184,18 @@ export function MyJobs() {
     setCompletionError(null);
 
     try {
+      const cleanNotes = completionNotes.trim();
       await technicianService.submitJobCompletion(completionModalJob.id, {
-        notes: completionNotes.trim(),
+        notes: cleanNotes,
+        workPerformed: cleanNotes,
         materialsUsed: materialsUsed.trim() || undefined,
-        extraPartsCost: Number(extraPartsCost) || 0,
-        laborDuration: laborHours,
         technicianName: user?.name || "Technician",
-      } as any);
+      });
 
       setActionSuccess(`Completion report submitted for ${completionModalJob.displayId}. Work order moved to 'Pending Confirmation'.`);
       setCompletionModalJob(null);
       setCompletionNotes("");
       setMaterialsUsed("");
-      setExtraPartsCost("");
-      setLaborHours("1 hr");
       loadJobs();
       setTimeout(() => setActionSuccess(null), 5000);
     } catch (err: any) {
@@ -561,131 +557,19 @@ export function MyJobs() {
           </div>
         </div>
 
-        {/* ── Technician Job Completion Modal ────────────────────────────── */}
+        {/* ── Technician Job Completion Modal (KISS) ───────────────────────── */}
         {completionModalJob && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={completionModalHeadingId}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
-          >
-            <div className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-                <div>
-                  <div className="text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    REPORT JOB COMPLETION
-                  </div>
-                  <h3 id={completionModalHeadingId} className="font-heading font-bold text-base text-slate-950 dark:text-zinc-50">
-                    {completionModalJob.displayId} · {completionModalJob.assetName}
-                  </h3>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Facility: {completionModalJob.customerName} ({completionModalJob.facilityAddress})
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCompletionModalJob(null)}
-                  disabled={isSubmittingCompletion}
-                  aria-label="Close completion form"
-                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                >
-                  <XIcon size={16} />
-                </button>
-              </div>
-
-              {completionError && (
-                <div className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
-                  <AlertTriangleIcon size={14} className="shrink-0 text-red-500" />
-                  <span>{completionError}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmitCompletion} className="space-y-3 text-xs">
-                <div>
-                  <label className="block font-semibold text-[var(--text-secondary)] mb-1">
-                    Work Summary <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={completionNotes}
-                    onChange={(e) => setCompletionNotes(e.target.value)}
-                    placeholder="Brief summary of repair..."
-                    className="w-full text-xs p-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div>
-                    <label className="block font-semibold text-[var(--text-secondary)] mb-1">
-                      Extra Parts Used
-                    </label>
-                    <input
-                      type="text"
-                      value={materialsUsed}
-                      onChange={(e) => setMaterialsUsed(e.target.value)}
-                      placeholder="e.g. 1x Tube"
-                      className="w-full text-xs p-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-[var(--text-secondary)] mb-1">
-                      Extra Cost (BDT)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={extraPartsCost}
-                      onChange={(e) => setExtraPartsCost(e.target.value)}
-                      placeholder="0"
-                      className="w-full text-xs p-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-[var(--text-secondary)] mb-1">
-                      Labor Time
-                    </label>
-                    <select
-                      value={laborHours}
-                      onChange={(e) => setLaborHours(e.target.value)}
-                      className="w-full text-xs p-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    >
-                      <option value="0.5 hr">0.5 hr</option>
-                      <option value="1 hr">1 hr</option>
-                      <option value="1.5 hrs">1.5 hrs</option>
-                      <option value="2 hrs">2 hrs</option>
-                      <option value="3+ hrs">3+ hrs</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-[var(--border)]">
-                  <div className="text-[11px] text-[var(--text-muted)] font-mono">
-                    Lead: {user?.name || "Kamrul Islam"}
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setCompletionModalJob(null)}
-                      disabled={isSubmittingCompletion}
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isSubmittingCompletion}
-                      className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm disabled:opacity-50"
-                    >
-                      {isSubmittingCompletion ? "Submitting..." : "Submit Completion Report"}
-                    </button>
-                  </div>
-                </div>
-              </form>
-            </div>
-          </div>
+          <CompleteJobModal
+            workOrderCode={completionModalJob.displayId}
+            notes={completionNotes}
+            onNotesChange={setCompletionNotes}
+            materialsUsed={materialsUsed}
+            onMaterialsUsedChange={setMaterialsUsed}
+            error={completionError}
+            isSubmitting={isSubmittingCompletion}
+            onClose={() => setCompletionModalJob(null)}
+            onSubmit={handleSubmitCompletion}
+          />
         )}
 
         {/* ── Job Inspection Drawer / Modal ───────────────────────────────── */}

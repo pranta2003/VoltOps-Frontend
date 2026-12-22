@@ -18,6 +18,7 @@ const VALID_ROUTE_SET = new Set([
   "/admin/dispatchers",
   "/admin/audit",
   "/admin/reports",
+  "/admin/messages",
   "/dispatcher",
   "/dispatcher/requests",
   "/dispatcher/work-orders",
@@ -25,15 +26,18 @@ const VALID_ROUTE_SET = new Set([
   "/dispatcher/schedule",
   "/dispatcher/audit",
   "/dispatcher/leave",
+  "/dispatcher/messages",
   "/technician",
   "/technician/jobs",
   "/technician/skills",
   "/technician/leave",
+  "/technician/messages",
   "/customer",
   "/customer/new-request",
   "/customer/history",
   "/customer/assets",
   "/customer/invoices",
+  "/customer/messages",
   "/checkout",
 ]);
 
@@ -54,10 +58,23 @@ function roleDefaultRoute(role: Role): string {
 export function resolveNotificationRoute(
   rawLink: string | undefined | null,
   rawType: string | undefined | null,
-  role: Role
+  role: Role,
+  senderId?: string | null
 ): string {
   const link = (rawLink || "").trim();
   const type = (rawType || "").toUpperCase();
+
+  if (type === "MESSAGE_RECEIVED") {
+    const baseMessagesPath = `/${role.toLowerCase()}/messages`;
+    if (senderId && senderId.trim()) {
+      return `${baseMessagesPath}?with=${encodeURIComponent(senderId.trim())}`;
+    }
+    if (link && link.includes("/messages")) {
+      const qsIndex = link.indexOf("?");
+      return qsIndex >= 0 ? `${baseMessagesPath}${link.slice(qsIndex)}` : baseMessagesPath;
+    }
+    return baseMessagesPath;
+  }
 
   if (link) {
     const cleanPath = link.split("?")[0].replace(/\/+$/, "") || "/";
@@ -202,18 +219,27 @@ export const notificationService = {
       const raw = res.data?.data ?? res.data?.notifications ?? [];
       if (!Array.isArray(raw)) return [];
       const readIds = getReadIds(userId);
-      return raw.map((n: any) => ({
-        id: String(n.id),
-        role: (n.role || role) as Role,
-        userId: n.userId || userId,
-        title: n.title || "Notification",
-        message: n.message || "",
-        timestamp: n.timestamp || n.createdAt || new Date().toISOString(),
-        read: Boolean(n.read) || readIds.has(String(n.id)),
-        type: (n.type || "info") as AppNotification["type"],
-        link: resolveNotificationRoute(n.link, n.type, role),
-        actionLabel: n.actionLabel,
-      }));
+      return raw.map((n: any) => {
+        const senderId =
+          n.senderId ??
+          n.fromUserId ??
+          n.metadata?.senderId ??
+          n.data?.senderId ??
+          undefined;
+        return {
+          id: String(n.id),
+          role: (n.role || role) as Role,
+          userId: n.userId || userId,
+          senderId: senderId ? String(senderId) : undefined,
+          title: n.title || "Notification",
+          message: n.message || "",
+          timestamp: n.timestamp || n.createdAt || new Date().toISOString(),
+          read: Boolean(n.read) || readIds.has(String(n.id)),
+          type: (n.type || "info") as AppNotification["type"],
+          link: resolveNotificationRoute(n.link, n.type, role, senderId),
+          actionLabel: n.actionLabel,
+        };
+      });
     } catch {
       return [];
     }

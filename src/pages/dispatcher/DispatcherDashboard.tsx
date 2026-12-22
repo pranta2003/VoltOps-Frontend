@@ -8,6 +8,8 @@ import { Layout } from "../../components/Layout";
 import { WorkOrder, ServiceRequest } from "../../types";
 import { DispatcherMetrics, TechnicianRecommendation, DispatchEventLog } from "../../types/dispatcher";
 import { dispatcherService, formatWorkOrderCode, formatServiceRequestCode } from "../../services/dispatcherService";
+import { stripLegacyLaborTag, cleanPartsDisplay } from "../../utils/completionReport";
+import { useAuth } from "../../context/AuthContext";
 import { DonutChart } from "../../components/charts/DonutChart";
 import { HorizontalBarChart } from "../../components/charts/HorizontalBarChart";
 import { MetricCard } from "../../components/MetricCard";
@@ -23,6 +25,7 @@ import {
 } from "../../components/Icons";
 
 export const DispatcherDashboard: FC = () => {
+  const { user } = useAuth();
   const [metrics, setMetrics] = useState<DispatcherMetrics | null>(null);
   const [activeOrders, setActiveOrders] = useState<WorkOrder[]>([]);
   const [urgentRequests, setUrgentRequests] = useState<ServiceRequest[]>([]);
@@ -160,11 +163,13 @@ export const DispatcherDashboard: FC = () => {
 
   const [confirmedExtraPartsDesc, setConfirmedExtraPartsDesc] = useState("");
   const [confirmedExtraPartsCost, setConfirmedExtraPartsCost] = useState<string>("0");
+  const [noteForCustomer, setNoteForCustomer] = useState("");
 
   useEffect(() => {
     if (reviewingOrder) {
       setConfirmedExtraPartsDesc(reviewingOrder.completionReport?.materialsUsed || "");
       setConfirmedExtraPartsCost(String((reviewingOrder.completionReport as any)?.extraPartsCost || 0));
+      setNoteForCustomer(reviewingOrder.completionReport?.noteForCustomer || "");
     }
   }, [reviewingOrder]);
 
@@ -173,9 +178,11 @@ export const DispatcherDashboard: FC = () => {
     setIsReviewSubmitting(true);
     setReviewError(null);
     try {
-      const res = await (dispatcherService as any).approveCompletionReport(reviewingOrder.id, {
+      const res = await dispatcherService.approveCompletionReport(reviewingOrder.id, {
+        dispatcherName: user?.name || "Dispatcher",
         extraPartsDescription: confirmedExtraPartsDesc.trim() || undefined,
         extraPartsCost: Number(confirmedExtraPartsCost) || 0,
+        noteForCustomer: noteForCustomer.trim() || undefined,
       });
       if (res.success) {
         setReviewActionSuccess(`Work Order ${formatWorkOrderCode(reviewingOrder)} approved and finalized as COMPLETED.`);
@@ -837,29 +844,25 @@ export const DispatcherDashboard: FC = () => {
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
         >
-          <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4 text-slate-950 dark:text-zinc-50">
+          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 shadow-2xl space-y-4 text-slate-950 dark:text-zinc-50">
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold font-heading text-slate-950 dark:text-zinc-50">
-                    Technician completion report review
-                  </h3>
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-cyan-50 text-cyan-800 border border-cyan-300 dark:bg-[#06b6d4]/15 dark:text-[#06b6d4] dark:border-[#06b6d4]/30">
-                    {formatWorkOrderCode(reviewingOrder)}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600 dark:text-zinc-400 mt-0.5 font-medium">
-                  Verify technical findings, materials used, and work performed before closing work order.
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-3">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold font-heading text-slate-950 dark:text-zinc-50">
+                  Review Completion · {formatWorkOrderCode(reviewingOrder)}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-zinc-400 mt-0.5 font-medium truncate">
+                  {reviewingOrder.customerName} · {reviewingOrder.assignedTechnicianName || "Assigned Technician"}
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setReviewingOrder(null)}
-                className="p-1 rounded-md text-slate-500 hover:text-slate-950 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-zinc-50 dark:hover:bg-zinc-800"
+                aria-label="Close review modal"
+                className="p-1 rounded-md text-slate-500 hover:text-slate-950 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-zinc-50 dark:hover:bg-zinc-800 shrink-0"
               >
-                <XIcon size={14} />
+                <XIcon size={15} />
               </button>
             </div>
 
@@ -877,48 +880,31 @@ export const DispatcherDashboard: FC = () => {
               </div>
             )}
 
-            {/* Summary Grid */}
-            <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-950 text-xs border border-slate-300 dark:border-white/10">
-              <div>
-                <span className="text-slate-600 dark:text-zinc-400 text-[10px] font-bold block">Customer & asset</span>
-                <span className="font-bold text-slate-950 dark:text-zinc-50">{reviewingOrder.customerName}</span>
-                <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium truncate">{reviewingOrder.assetName}</div>
-              </div>
-
-              <div>
-                <span className="text-slate-600 dark:text-zinc-400 text-[10px] font-bold block">Technician & trade</span>
-                <span className="font-bold text-slate-950 dark:text-zinc-50">{reviewingOrder.assignedTechnicianName || "Assigned Technician"}</span>
-                <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium truncate">{reviewingOrder.category}</div>
-              </div>
-            </div>
-
-            {/* Detailed Report Fields */}
+            {/* Scannable Report Fields */}
             <div className="space-y-3 text-xs">
-              <div className="p-3.5 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-zinc-950/50 space-y-1">
-                <span className="font-bold text-xs text-emerald-700 dark:text-emerald-400 block">
-                  Work performed & resolution
+              <div className="p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 space-y-1">
+                <span className="font-bold text-[11px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
+                  Work done
                 </span>
                 <p className="text-slate-900 dark:text-zinc-100 font-medium leading-relaxed">
-                  {reviewingOrder.completionReport?.workPerformed || reviewingOrder.completionReport?.notes || reviewingOrder.workNotes || "Technical diagnostic inspection completed."}
+                  {stripLegacyLaborTag(
+                    reviewingOrder.completionReport?.workPerformed ||
+                      reviewingOrder.completionReport?.notes ||
+                      reviewingOrder.workNotes
+                  ) || "Completed on site."}
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-zinc-950/50 space-y-1">
-                <span className="font-bold text-xs text-cyan-800 dark:text-cyan-400 block">
-                  On-site diagnosis & root cause
-                </span>
-                <p className="text-slate-900 dark:text-zinc-100 font-medium leading-relaxed">
-                  {reviewingOrder.completionReport?.diagnosis || "Component failure inspected and verified on site."}
-                </p>
-              </div>
+              <div className="p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 space-y-2.5">
+                <div>
+                  <span className="font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-zinc-400 block">
+                    Extra parts
+                  </span>
+                  <p className="text-xs text-slate-900 dark:text-zinc-100 font-medium mt-0.5">
+                    {cleanPartsDisplay(reviewingOrder.completionReport?.materialsUsed) || "None"}
+                  </p>
+                </div>
 
-              <div className="p-3.5 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50/50 dark:bg-zinc-950/50 space-y-2">
-                <span className="font-bold text-xs text-slate-700 dark:text-zinc-300 block">
-                  Materials & parts used
-                </span>
-                <p className="font-mono tabular-nums text-[11px] text-slate-900 dark:text-zinc-100 font-medium">
-                  {reviewingOrder.completionReport?.materialsUsed || "Standard diagnostic tooling & equipment consumed."}
-                </p>
                 <div className="pt-2 border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
                   <label htmlFor="confirm-extra-cost" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
                     Extra Parts Cost (৳ BDT)
@@ -929,24 +915,38 @@ export const DispatcherDashboard: FC = () => {
                     min="0"
                     value={confirmedExtraPartsCost}
                     onChange={(e) => setConfirmedExtraPartsCost(e.target.value)}
-                    className="w-28 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-xs font-mono text-right text-slate-950 dark:text-zinc-50"
+                    className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-xs font-mono text-right text-slate-950 dark:text-zinc-50 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
               </div>
 
+              <div>
+                <label htmlFor="note-for-customer" className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">
+                  Note for customer (optional)
+                </label>
+                <input
+                  id="note-for-customer"
+                  type="text"
+                  value={noteForCustomer}
+                  onChange={(e) => setNoteForCustomer(e.target.value)}
+                  placeholder="Optional note shown on customer completion card..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 text-xs text-slate-950 dark:text-zinc-50 placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+
               {/* Correction Reason Drawer */}
               {showCorrectionInput && (
-                <div className="p-3.5 rounded-xl border border-cyan-300 bg-cyan-50/70 dark:border-cyan-500/30 dark:bg-[#06b6d4]/10 space-y-2 animate-fade-in">
+                <div className="p-3 rounded-xl border border-cyan-300 bg-cyan-50/70 dark:border-cyan-500/30 dark:bg-[#06b6d4]/10 space-y-2 animate-fade-in">
                   <label htmlFor="correction-reason" className="font-bold text-cyan-950 dark:text-cyan-100 block text-xs">
-                    Correction Notes / Reason for Return:
+                    Correction reason:
                   </label>
                   <textarea
                     id="correction-reason"
                     rows={2}
                     value={correctionReason}
                     onChange={(e) => setCorrectionReason(e.target.value)}
-                    placeholder="Specify additional measurements, missing photos, or required repairs..."
-                    className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 dark:bg-zinc-950 dark:border-white/10 dark:text-zinc-50"
+                    placeholder="Specify what needs to be updated..."
+                    className="w-full p-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 dark:bg-zinc-950 dark:border-white/10 dark:text-zinc-50"
                   />
                   <div className="flex justify-end gap-2">
                     <button
@@ -962,7 +962,7 @@ export const DispatcherDashboard: FC = () => {
                       disabled={isReviewSubmitting}
                       className="px-3 py-1 rounded-lg bg-[#06b6d4] hover:bg-[#0891b2] text-white font-bold text-xs shadow-xs btn-press"
                     >
-                      {isReviewSubmitting ? "Returning..." : "Send Back for Correction"}
+                      {isReviewSubmitting ? "Returning..." : "Send Back"}
                     </button>
                   </div>
                 </div>
@@ -998,7 +998,7 @@ export const DispatcherDashboard: FC = () => {
                   className="px-4 py-1.5 rounded-xl text-xs font-bold bg-[#10b981] hover:bg-[#059669] text-[#06090e] transition-all shadow-sm flex items-center gap-1.5 disabled:opacity-50 btn-press"
                 >
                   <CheckIcon size={13} />
-                  <span>{isReviewSubmitting ? "Approving..." : "Approve & Complete Work Order"}</span>
+                  <span>{isReviewSubmitting ? "Approving..." : "Approve & Complete"}</span>
                 </button>
               </div>
             </div>

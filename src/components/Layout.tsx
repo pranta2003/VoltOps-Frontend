@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { ThemeToggle } from "./ThemeToggle";
 import { NotificationCenter } from "./NotificationCenter";
 import { ReportIssueModal } from "./ReportIssueModal";
+import { messageService, MESSAGES_UPDATED_EVENT } from "../services/messageService";
 import {
   BuildingIcon,
   RadioIcon,
@@ -16,6 +17,7 @@ import {
   MenuIcon,
   XIcon,
   ZapIcon,
+  MessageSquareIcon,
 } from "./Icons";
 
 interface LayoutProps {
@@ -31,6 +33,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
 
   async function handleSignOut() {
     await logout();
@@ -51,6 +54,37 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  // Poll unread direct messages count while tab is visible + listen to updates
+  useEffect(() => {
+    if (!user?.id) {
+      setUnreadMessagesCount(0);
+      return;
+    }
+
+    let cancelled = false;
+    const refreshUnread = () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      messageService
+        .getUnreadCount()
+        .then((count) => {
+          if (!cancelled) setUnreadMessagesCount(count);
+        })
+        .catch(() => {});
+    };
+
+    refreshUnread();
+    const interval = setInterval(refreshUnread, 15000);
+    window.addEventListener(MESSAGES_UPDATED_EVENT, refreshUnread);
+    document.addEventListener("visibilitychange", refreshUnread);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener(MESSAGES_UPDATED_EVENT, refreshUnread);
+      document.removeEventListener("visibilitychange", refreshUnread);
+    };
+  }, [user?.id, location.pathname]);
+
   // Derive navigation links based on user role
   const role = user?.role || "CUSTOMER";
 
@@ -64,6 +98,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
           { label: "Technicians", path: "/dispatcher/technicians", icon: ShieldCheckIcon },
           { label: "Schedule", path: "/dispatcher/schedule", icon: ClockIcon },
           { label: "Leave Requests", path: "/dispatcher/leave", icon: ClockIcon },
+          { label: "Messages", path: "/dispatcher/messages", icon: MessageSquareIcon, badge: unreadMessagesCount },
           { label: "Audit Log", path: "/dispatcher/audit", icon: CheckCircleIcon },
         ];
       case "ADMIN":
@@ -73,6 +108,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
           { label: "Dispatchers", path: "/admin/dispatchers", icon: RadioIcon },
           { label: "Technicians", path: "/admin/technicians", icon: ShieldCheckIcon },
           { label: "Reports", path: "/admin/reports", icon: AlertTriangleIcon },
+          { label: "Messages", path: "/admin/messages", icon: MessageSquareIcon, badge: unreadMessagesCount },
           { label: "Audit Log", path: "/admin/audit", icon: CheckCircleIcon },
         ];
       case "TECHNICIAN":
@@ -81,6 +117,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
           { label: "My Jobs", path: "/technician/jobs", icon: ClockIcon },
           { label: "Skills Passport", path: "/technician/skills", icon: ShieldCheckIcon },
           { label: "Leave Requests", path: "/technician/leave", icon: AlertTriangleIcon },
+          { label: "Messages", path: "/technician/messages", icon: MessageSquareIcon, badge: unreadMessagesCount },
         ];
       case "CUSTOMER":
       default:
@@ -89,6 +126,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
           { label: "New Request", path: "/customer/new-request", icon: AlertTriangleIcon },
           { label: "Facility Assets", path: "/customer/assets", icon: WrenchIcon },
           { label: "Invoices & Billing", path: "/customer/invoices", icon: CheckCircleIcon },
+          { label: "Messages", path: "/customer/messages", icon: MessageSquareIcon, badge: unreadMessagesCount },
         ];
     }
   };
@@ -136,14 +174,21 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                  className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                     isActive
                       ? "bg-white/[0.12] text-white font-semibold shadow-sm"
                       : "text-slate-400 hover:text-white hover:bg-white/[0.06]"
                   }`}
                 >
-                  <Icon size={16} className={`shrink-0 ${isActive ? "text-[#10b981]" : "text-slate-400"}`} />
-                  <span className="truncate">{item.label}</span>
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon size={16} className={`shrink-0 ${isActive ? "text-[#10b981]" : "text-slate-400"}`} />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#10b981] text-[#06090e] tabular-nums shrink-0">
+                      {item.badge > 99 ? "99+" : item.badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -282,14 +327,21 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
                         key={item.path}
                         to={item.path}
                         onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium ${
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium ${
                           isActive
                             ? "bg-white/15 text-white font-semibold"
                             : "text-slate-400 hover:text-white hover:bg-white/[0.06]"
                         }`}
                       >
-                        <Icon size={15} className={isActive ? "text-[#10b981]" : "text-slate-400"} />
-                        <span>{item.label}</span>
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <Icon size={15} className={isActive ? "text-[#10b981]" : "text-slate-400"} />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {item.badge !== undefined && item.badge > 0 && (
+                          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#10b981] text-[#06090e] tabular-nums shrink-0">
+                            {item.badge > 99 ? "99+" : item.badge}
+                          </span>
+                        )}
                       </Link>
                     );
                   })}

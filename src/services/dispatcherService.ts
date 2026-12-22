@@ -285,9 +285,26 @@ export function normalizeWorkOrder(raw: any): WorkOrder {
         materialsUsed:
           typeof rawReport.materialsUsed === "string"
             ? rawReport.materialsUsed
-            : rawReport.materialsUsed
-            ? JSON.stringify(rawReport.materialsUsed)
+            : rawReport.partsUsed ?? rawReport.extraPartsDescription ?? (rawReport.materialsUsed ? JSON.stringify(rawReport.materialsUsed) : undefined),
+        partsUsed: rawReport.partsUsed ?? rawReport.materialsUsed ?? rawReport.extraPartsDescription ?? undefined,
+        extraPartsDescription: rawReport.extraPartsDescription ?? rawReport.materialsUsed ?? rawReport.partsUsed ?? undefined,
+        extraPartsCost:
+          rawReport.extraPartsCost !== undefined && rawReport.extraPartsCost !== null
+            ? Number(rawReport.extraPartsCost)
+            : raw?.extraPartsCost !== undefined && raw?.extraPartsCost !== null
+            ? Number(raw.extraPartsCost)
             : undefined,
+        noteForCustomer:
+          rawReport.noteForCustomer ?? rawReport.dispatcherNote ?? raw?.noteForCustomer ?? raw?.dispatcherNote ?? undefined,
+        dispatcherNote:
+          rawReport.dispatcherNote ?? rawReport.noteForCustomer ?? raw?.dispatcherNote ?? raw?.noteForCustomer ?? undefined,
+        dispatcherApprovedBy:
+          rawReport.dispatcherApprovedBy ??
+          rawReport.approvedByName ??
+          rawReport.approvedBy?.name ??
+          raw?.dispatcherApprovedBy ??
+          raw?.approvedByName ??
+          undefined,
         technicianName: rawReport.technicianName ?? techName ?? "Assigned Technician",
       }
     : undefined;
@@ -1198,10 +1215,34 @@ export const dispatcherService = {
    */
   async approveCompletionReport(
     workOrderId: string,
-    dispatcherName: string = "Tania Akter (Dispatcher)"
+    optionsOrDispatcherName:
+      | string
+      | {
+          dispatcherName?: string;
+          extraPartsDescription?: string;
+          extraPartsCost?: number;
+          noteForCustomer?: string;
+        } = "Tania Akter (Dispatcher)"
   ): Promise<DispatcherApiResponse<WorkOrder>> {
+    const opts =
+      typeof optionsOrDispatcherName === "string"
+        ? { dispatcherName: optionsOrDispatcherName }
+        : optionsOrDispatcherName || {};
+    const dispatcherName = opts.dispatcherName || "Tania Akter (Dispatcher)";
+
     try {
-      const res = await api.post(`/work-orders/${workOrderId}/sign-off`);
+      const payload: Record<string, any> = {};
+      if (opts.extraPartsDescription) {
+        payload.extraPartsDescription = opts.extraPartsDescription;
+      }
+      if (typeof opts.extraPartsCost === "number" && !Number.isNaN(opts.extraPartsCost)) {
+        payload.extraPartsCost = opts.extraPartsCost;
+      }
+      if (opts.noteForCustomer) {
+        payload.noteForCustomer = opts.noteForCustomer;
+        payload.dispatcherNote = opts.noteForCustomer;
+      }
+      const res = await api.post(`/work-orders/${workOrderId}/sign-off`, payload);
       const workOrderData = res.data?.workOrder ?? res.data?.data;
       if (workOrderData && typeof workOrderData === "object") {
         return {
@@ -1233,6 +1274,18 @@ export const dispatcherService = {
         notes: "Work completed and verified on site.",
         technicianName: order.assignedTechnicianName || "Assigned Technician",
       };
+    }
+
+    if (opts.extraPartsDescription) {
+      order.completionReport.materialsUsed = opts.extraPartsDescription;
+      order.completionReport.extraPartsDescription = opts.extraPartsDescription;
+    }
+    if (typeof opts.extraPartsCost === "number" && !Number.isNaN(opts.extraPartsCost)) {
+      order.completionReport.extraPartsCost = opts.extraPartsCost;
+    }
+    if (opts.noteForCustomer) {
+      order.completionReport.noteForCustomer = opts.noteForCustomer;
+      order.completionReport.dispatcherNote = opts.noteForCustomer;
     }
 
     order.completionReport.dispatcherApproved = true;

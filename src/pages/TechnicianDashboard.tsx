@@ -7,6 +7,7 @@ import { HorizontalBarChart } from "../components/charts/HorizontalBarChart";
 import { technicianService } from "../services/technicianService";
 import { formatWorkOrderCode } from "../services/dispatcherService";
 import { operationalStore } from "../services/operationalStore";
+import { CompleteJobModal } from "../components/CompleteJobModal";
 import { WorkOrder } from "../types";
 import {
   WrenchIcon,
@@ -49,7 +50,6 @@ export function TechnicianDashboard() {
   const [completionModalJob, setCompletionModalJob] = useState<TechnicianJobItem | null>(null);
   const [completionNotes, setCompletionNotes] = useState("");
   const [materialsUsed, setMaterialsUsed] = useState("");
-  const [laborHours, setLaborHours] = useState("1.0 hour");
   const [completionError, setCompletionError] = useState<string | null>(null);
   const [isSubmittingCompletion, setIsSubmittingCompletion] = useState(false);
   const [interimNote, setInterimNote] = useState("");
@@ -57,7 +57,6 @@ export function TechnicianDashboard() {
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  const completionModalHeadingId = useId();
   const inspectModalHeadingId = useId();
 
   function loadTechJobs() {
@@ -188,7 +187,7 @@ export function TechnicianDashboard() {
     if (!completionModalJob || isSubmittingCompletion) return;
 
     if (!completionNotes.trim()) {
-      setCompletionError("Please provide diagnostic observations and resolution notes detailing the completed work.");
+      setCompletionError("Please describe the work done before submitting.");
       return;
     }
 
@@ -196,10 +195,11 @@ export function TechnicianDashboard() {
     setCompletionError(null);
 
     try {
-      const detailedNotes = `${completionNotes.trim()} [Labor: ${laborHours}]`;
+      const cleanNotes = completionNotes.trim();
       await technicianService.submitJobCompletion(completionModalJob.id, {
-        notes: detailedNotes,
-        materialsUsed: materialsUsed.trim() || "No replacement parts required (Diagnostic / Calibration only)",
+        notes: cleanNotes,
+        workPerformed: cleanNotes,
+        materialsUsed: materialsUsed.trim() || undefined,
         technicianName: user?.name || "Technician",
       });
 
@@ -212,7 +212,6 @@ export function TechnicianDashboard() {
       }
       setCompletionNotes("");
       setMaterialsUsed("");
-      setLaborHours("1.0 hour");
       loadTechJobs();
       setTimeout(() => setActionSuccess(null), 5000);
     } catch (err: any) {
@@ -686,115 +685,19 @@ export function TechnicianDashboard() {
           </div>
         )}
 
-        {/* ── Completion Report Modal ───────────────────────────────────────── */}
+        {/* ── Completion Report Modal (KISS) ─────────────────────────────────── */}
         {completionModalJob && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={completionModalHeadingId}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
-          >
-            <div className="w-full max-w-lg rounded-2xl border border-slate-300 bg-white p-5 shadow-2xl space-y-3.5 dark:border-white/10 dark:bg-zinc-900">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/5 pb-2.5">
-                <div>
-                  <div className="text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    REPORT JOB COMPLETION
-                  </div>
-                  <h3 id={completionModalHeadingId} className="font-heading font-bold text-sm sm:text-base text-slate-950 dark:text-zinc-50">
-                    {completionModalJob.displayId} · {completionModalJob.assetName}
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-zinc-400 font-medium truncate">
-                    {completionModalJob.customerName} ({completionModalJob.facilityAddress})
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCompletionModalJob(null)}
-                  disabled={isSubmittingCompletion}
-                  aria-label="Close completion form"
-                  className="p-1 rounded-lg text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-100"
-                >
-                  <XIcon size={16} />
-                </button>
-              </div>
-
-              {completionError && (
-                <div className="p-2.5 rounded-xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
-                  <AlertTriangleIcon size={14} className="shrink-0 text-red-500" />
-                  <span>{completionError}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmitCompletion} className="space-y-3 text-xs">
-                <div>
-                  <label className="block font-semibold text-slate-800 dark:text-zinc-200 mb-1">
-                    Diagnostic Findings & Work Performed <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={completionNotes}
-                    onChange={(e) => setCompletionNotes(e.target.value)}
-                    placeholder="Describe testing performed, corrective repair steps taken, and operational verification..."
-                    className="w-full text-xs p-2.5 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold text-slate-800 dark:text-zinc-200 mb-1">
-                      Replacement Materials / Parts
-                    </label>
-                    <input
-                      type="text"
-                      value={materialsUsed}
-                      onChange={(e) => setMaterialsUsed(e.target.value)}
-                      placeholder="e.g. 250A Fuse Link, Seal kit"
-                      className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-slate-800 dark:text-zinc-200 mb-1">
-                      Labor Duration Spent
-                    </label>
-                    <select
-                      value={laborHours}
-                      onChange={(e) => setLaborHours(e.target.value)}
-                      className="w-full text-xs p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    >
-                      <option value="0.5 hour">0.5 hour (30 min)</option>
-                      <option value="1.0 hour">1.0 hour (Standard)</option>
-                      <option value="1.5 hours">1.5 hours</option>
-                      <option value="2.0 hours">2.0 hours (Major Repair)</option>
-                      <option value="3.0+ hours">3.0+ hours (Overtime)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/5 text-[11px] text-slate-600 dark:text-zinc-400 font-medium">
-                  Submitting this completion report records physical on-site restoration and advances this work order to <strong>Completion Pending Confirmation</strong>.
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-white/5">
-                  <button
-                    type="button"
-                    onClick={() => setCompletionModalJob(null)}
-                    disabled={isSubmittingCompletion}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmittingCompletion}
-                    className="px-4 py-1.5 rounded-lg text-xs font-bold bg-[#10b981] text-[#06090e] hover:bg-[#34d399] transition-all shadow-sm disabled:opacity-50"
-                  >
-                    {isSubmittingCompletion ? "Submitting..." : "Submit Completion Report"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+          <CompleteJobModal
+            workOrderCode={completionModalJob.displayId}
+            notes={completionNotes}
+            onNotesChange={setCompletionNotes}
+            materialsUsed={materialsUsed}
+            onMaterialsUsedChange={setMaterialsUsed}
+            error={completionError}
+            isSubmitting={isSubmittingCompletion}
+            onClose={() => setCompletionModalJob(null)}
+            onSubmit={handleSubmitCompletion}
+          />
         )}
       </div>
     </Layout>
