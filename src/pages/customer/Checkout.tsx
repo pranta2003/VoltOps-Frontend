@@ -9,7 +9,9 @@ import {
   CoveragePlanId,
 } from "../../config/coveragePricing";
 import { operationalStore } from "../../services/operationalStore";
-import { normalizeCoveragePlanId, toCanonicalPlanKey } from "../../services/customerService";
+import { customerService, normalizeCoveragePlanId, toCanonicalPlanKey } from "../../services/customerService";
+import { clearPendingPlan, doesSubscriptionSupersedePending, getPendingPlan } from "../../utils/pendingPlan";
+import { extractApiErrorMessage } from "../../utils/apiError";
 import { CustomerPurchase } from "../../types";
 import { DemonstrationReceiptModal } from "../../components/DemonstrationReceiptModal";
 import { VoltOpsLoadingMark } from "../../components/VoltOpsLoadingMark";
@@ -110,15 +112,21 @@ export function Checkout() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  // Selected plan determination: URL query param -> sessionStorage -> default Plan C
-  const rawPlan = searchParams.get("plan") || searchParams.get("package") || sessionStorage.getItem("voltops_pending_plan") || "247-priority";
+  const paymentStatusParam = (searchParams.get("payment") || "").toLowerCase();
+  const isPaymentSuccess = paymentStatusParam === "success";
+  const isPaymentCancelled = paymentStatusParam === "cancel" || paymentStatusParam === "cancelled";
+  const isPaymentFailed = paymentStatusParam === "fail" || paymentStatusParam === "failed";
+  const returnedTranId = searchParams.get("tran_id") || "";
+
+  // Selected plan determination: URL query param -> pendingPlan storage -> default Plan C
+  const rawPlan =
+    searchParams.get("plan") ||
+    searchParams.get("package") ||
+    getPendingPlan() ||
+    "247-priority";
   const [selectedPlanId, setSelectedPlanId] = useState<CoveragePlanId>(
     normalizeCoveragePlanId(rawPlan)
   );
-
-  useEffect(() => {
-    sessionStorage.setItem("voltops_pending_plan", selectedPlanId);
-  }, [selectedPlanId]);
 
   const planPricing = getCoveragePlanPricing(selectedPlanId);
 
@@ -136,18 +144,24 @@ export function Checkout() {
   const [selectedGatewayId, setSelectedGatewayId] = useState<PaymentGatewayId>("bkash");
   const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
   const [sslcommerzRedirecting, setSslcommerzRedirecting] = useState(false);
-  const paymentStatusParam = searchParams.get("payment");
+  const [gatewaySuccessNotice, setGatewaySuccessNotice] = useState<string | null>(
+    isPaymentSuccess
+      ? "SSLCommerz payment confirmed! Your coverage plan is now active."
+      : null
+  );
   const [gatewayNotice, setGatewayNotice] = useState<string | null>(
-    paymentStatusParam === "cancelled"
+    isPaymentCancelled
       ? "SSLCommerz payment was cancelled. No charge was made — you can retry below."
-      : paymentStatusParam === "failed"
+      : isPaymentFailed
       ? "SSLCommerz payment failed or could not be verified. Please try again."
       : null
   );
   const [transactionIdInput, setTransactionIdInput] = useState("");
   const [txnError, setTxnError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<"number" | "amount" | null>(null);
-  const [checkoutStep, setCheckoutStep] = useState<"form" | "processing" | "success">("form");
+  const [checkoutStep, setCheckoutStep] = useState<"form" | "processing" | "success">(
+    isPaymentSuccess ? "success" : "form"
+  );
   const [completedPurchase, setCompletedPurchase] = useState<CustomerPurchase | null>(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
 
@@ -160,6 +174,61 @@ export function Checkout() {
   const baseAmount = Math.round(baseMonthlyPrice * multiplier);
   const vatAmount = Math.round(baseAmount * 0.05); // 5% illustrative prototype VAT
   const totalAmount = baseAmount + vatAmount;
+
+  useEffect(() => {
+    let active = true;
+    if (isPaymentSuccess) {
+      clearPendingPlan();
+      setGatewaySuccessNotice("SSLCommerz payment confirmed! Your coverage plan is now active.");
+      setGatewayNotice(null);
+      setCheckoutStep("success");
+    } else if (isPaymentCancelled) {
+      setGatewayNotice("SSLCommerz payment was cancelled. No charge was made — you can retry below.");
+    } else if (isPaymentFailed) {
+      setGatewayNotice("SSLCommerz payment failed or could not be verified. Please try again.");
+    }
+
+    customerService.fetchLiveSubscription().then((liveSub) => {
+      if (!active || !liveSub?.hasActiveSubscription) return;
+      const pending = getPendingPlan();
+      if (isPaymentSuccess || doesSubscriptionSupersedePending(liveSub.planId, pending)) {
+        clearPendingPlan();
+      }
+      if (isPaymentSuccess && liveSub.planId) {
+        const activePricing = getCoveragePlanPricing(liveSub.planId);
+        const activeBase = activePricing.monthlyBdtPrice || baseAmount;
+        const activeVat = Math.round(activeBase * 0.05);
+        setSelectedPlanId(liveSub.planId);
+        setCompletedPurchase((prev) =>
+          prev || {
+            purchaseId: `PUR-${Date.now().toString().slice(-6)}`,
+            receiptId: `REC-SSLCZ-${Date.now().toString().slice(-6)}`,
+            date: new Date().toISOString(),
+            customerId: user?.id || "cust-epz-01",
+            customerName: user?.name || contactName,
+            company: user?.company || facilityName,
+            facilityAddress,
+            planId: liveSub.planId!,
+            planName: activePricing.name,
+            includedVisits: activePricing.includedVisits || liveSub.includedVisits || 15,
+            arrivalSla: activePricing.arrivalSlaLabel,
+            billingPeriod,
+            amount: activeBase,
+            vatAmount: activeVat,
+            totalAmount: activeBase + activeVat,
+            currency: "BDT",
+            paymentMethod: "REAL_GATEWAY",
+            paymentStatus: "DEMO_PAID",
+            gatewayName: "SSLCommerz Sandbox",
+            transactionId: returnedTranId || `SSLCZ-${Date.now().toString().slice(-6)}`,
+          }
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isPaymentSuccess, isPaymentCancelled, isPaymentFailed, returnedTranId]);
 
   function handleCopyValue(field: "number" | "amount", value: string) {
     if (navigator?.clipboard?.writeText) {
@@ -193,11 +262,8 @@ export function Checkout() {
         }
         setGatewayNotice("SSLCommerz did not return a gateway URL. Please try again.");
       } catch (err: unknown) {
-        const e = err as { response?: { data?: { error?: string } }; message?: string };
         setGatewayNotice(
-          e?.response?.data?.error ||
-            e?.message ||
-            "Failed to initialize SSLCommerz Sandbox session. Please try again."
+          extractApiErrorMessage(err, "Failed to initialize SSLCommerz Sandbox session. Please try again.")
         );
       } finally {
         setSslcommerzRedirecting(false);
@@ -239,12 +305,9 @@ export function Checkout() {
         facilityName: facilityName.trim() || user?.company || undefined,
         address: facilityAddress.trim() || undefined,
       });
+      clearPendingPlan();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } }; message?: string };
-      const msg =
-        e?.response?.data?.error ||
-        e?.message ||
-        "Failed to activate subscription. Please try again.";
+      const msg = extractApiErrorMessage(err, "Failed to activate subscription. Please try again.");
       setTxnError(msg);
       setCheckoutStep("form");
       setIsVerifyModalOpen(true);
@@ -288,9 +351,10 @@ export function Checkout() {
       transactionId: normalizedTxn,
     };
 
+    clearPendingPlan();
     setTimeout(() => {
       operationalStore.addPurchase(newPurchase);
-      sessionStorage.removeItem("voltops_pending_plan");
+      clearPendingPlan();
       setCompletedPurchase(newPurchase);
       setCheckoutStep("success");
     }, 650);
@@ -635,6 +699,12 @@ export function Checkout() {
                 </span>
               </div>
 
+              {gatewaySuccessNotice && (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                  {gatewaySuccessNotice}
+                </div>
+              )}
+
               {gatewayNotice && (
                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300 font-medium">
                   {gatewayNotice}
@@ -653,7 +723,7 @@ export function Checkout() {
                     </p>
                   </div>
                 </div>
-              ) : checkoutStep === "success" && completedPurchase ? (
+              ) : checkoutStep === "success" && (completedPurchase || isPaymentSuccess) ? (
                 <div className="p-6 sm:p-7 rounded-3xl border-2 border-emerald-500 bg-emerald-500/10 text-center space-y-5 shadow-xl animate-in fade-in zoom-in-95 duration-200">
                   <div className="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-500 flex items-center justify-center text-emerald-500 mx-auto shadow-[0_0_24px_rgba(16,185,129,0.35)]">
                     <CheckCircleIcon size={34} />
@@ -661,54 +731,66 @@ export function Checkout() {
 
                   <div className="space-y-1">
                     <span className="text-[10px] font-mono font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full">
-                      PAID • {completedPurchase.gatewayName || "BDT GATEWAY"}
+                      PAID • {completedPurchase?.gatewayName || "SSLCOMMERZ SANDBOX"}
                     </span>
                     <h3 className="text-xl font-heading font-extrabold text-[var(--text-primary)] pt-1">
                       Payment Receipt Confirmed
                     </h3>
                     <p className="text-xs text-[var(--text-muted)]">
-                      Subscription active for {completedPurchase.company}
+                      Subscription active for {completedPurchase?.company || facilityName}
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border)] text-left space-y-2 text-xs">
                     <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
                       <span className="text-[var(--text-muted)]">Total Paid (incl. 5% VAT)</span>
-                      <span className="font-extrabold text-sm text-[var(--text-primary)]">{formatBdt(completedPurchase.totalAmount)}</span>
+                      <span className="font-extrabold text-sm text-[var(--text-primary)]">
+                        {formatBdt(completedPurchase?.totalAmount ?? totalAmount)}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-[var(--text-muted)]">Transaction ID</span>
                       <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                        {completedPurchase.transactionId || completedPurchase.receiptId}
+                        {completedPurchase?.transactionId || returnedTranId || completedPurchase?.receiptId || "CONFIRMED"}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-[var(--text-muted)]">Subscribed Plan</span>
-                      <span className="font-semibold text-[var(--text-primary)]">{completedPurchase.planName}</span>
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        {completedPurchase?.planName || planPricing.name}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-[var(--text-muted)]">Payment Method</span>
-                      <span className="font-semibold text-[var(--text-primary)]">{completedPurchase.gatewayName || "bKash Payment"}</span>
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        {completedPurchase?.gatewayName || "SSLCommerz Sandbox"}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-[var(--text-muted)]">Guaranteed Arrival</span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">{completedPurchase.arrivalSla}</span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                        {completedPurchase?.arrivalSla || planPricing.arrivalSlaLabel}
+                      </span>
                     </div>
-                    <div className="flex justify-between items-center pt-1 text-[10px] font-mono text-[var(--text-muted)]">
-                      <span>Receipt Reference</span>
-                      <span>{completedPurchase.receiptId}</span>
-                    </div>
+                    {completedPurchase?.receiptId && (
+                      <div className="flex justify-between items-center pt-1 text-[10px] font-mono text-[var(--text-muted)]">
+                        <span>Receipt Reference</span>
+                        <span>{completedPurchase.receiptId}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setShowReceiptModal(true)}
-                      className="w-full py-3 px-4 rounded-xl text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99]"
-                    >
-                      <CreditCardIcon size={16} />
-                      <span>View Official Receipt</span>
-                    </button>
+                    {completedPurchase && (
+                      <button
+                        type="button"
+                        onClick={() => setShowReceiptModal(true)}
+                        className="w-full py-3 px-4 rounded-xl text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99]"
+                      >
+                        <CreditCardIcon size={16} />
+                        <span>View Official Receipt</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => navigate("/customer")}
@@ -770,13 +852,23 @@ export function Checkout() {
                   </div>
 
                   <div className="pt-2 border-t border-[var(--border)] space-y-3">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-[var(--text-secondary)] font-medium">
-                        Total Payable (incl. 5% VAT)
-                      </span>
-                      <span className="font-mono font-extrabold text-base text-emerald-600 dark:text-emerald-400">
-                        {formatBdt(totalAmount)}
-                      </span>
+                    <div className="p-3 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--border)] space-y-1 text-[11px]">
+                      <div className="flex items-center justify-between text-[var(--text-secondary)]">
+                        <span>{planPricing.code} Base ({billingPeriod})</span>
+                        <span className="font-mono">{formatBdt(baseAmount)}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-[var(--text-secondary)]">
+                        <span>VAT / Regulatory Fee (5%)</span>
+                        <span className="font-mono">{formatBdt(vatAmount)}</span>
+                      </div>
+                      <div className="pt-1.5 border-t border-[var(--border)] flex items-center justify-between text-xs">
+                        <span className="text-[var(--text-primary)] font-bold">
+                          Total Payable (incl. 5% VAT)
+                        </span>
+                        <span className="font-mono font-extrabold text-base text-emerald-600 dark:text-emerald-400">
+                          {formatBdt(totalAmount)}
+                        </span>
+                      </div>
                     </div>
 
                     <button

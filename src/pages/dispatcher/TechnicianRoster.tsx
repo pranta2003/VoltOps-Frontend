@@ -7,18 +7,41 @@ import { Layout } from "../../components/Layout";
 import { TechnicianProfile, ServiceCategory, TechnicianStatus } from "../../types";
 import { CANONICAL_SERVICE_CATEGORIES } from "../../types";
 import { dispatcherService } from "../../services/dispatcherService";
+import { extractApiErrorMessage } from "../../utils/apiError";
 import api from "../../api/axios";
 import {
   SearchIcon,
   XIcon,
   RefreshCwIcon,
   ChevronDownIcon,
-  ShieldCheckIcon,
   BadgeCheckIcon,
   AlertTriangleIcon,
-  MapPinIcon,
-  BriefcaseIcon,
 } from "../../components/Icons";
+
+const HUB_OPTIONS = [
+  "EPZ Industrial Core",
+  "Gazipur Zone",
+  "Tejgaon Hub",
+  "Central Hub",
+] as const;
+
+const CERTIFICATION_TIER_OPTIONS = [
+  "Certified",
+  "Master",
+  "Senior",
+  "Associate",
+  "Licensed",
+] as const;
+
+const AVAILABILITY_STATUS_OPTIONS: Array<{ value: TechnicianStatus; label: string }> = [
+  { value: "AVAILABLE", label: "Available" },
+  { value: "ON_JOB", label: "On Job" },
+  { value: "TRAVELLING", label: "Travelling" },
+  { value: "BREAK", label: "Break" },
+  { value: "OFF_DUTY", label: "Off Duty" },
+  { value: "ON_LEAVE", label: "On Leave" },
+  { value: "UNAVAILABLE", label: "Unavailable" },
+];
 
 export const TechnicianRoster: FC = () => {
   const [technicians, setTechnicians] = useState<TechnicianProfile[]>([]);
@@ -46,13 +69,13 @@ export const TechnicianRoster: FC = () => {
     name: "",
     email: "",
     phone: "",
-    branch: "EPZ Industrial Core",
-    primaryCategory: CANONICAL_SERVICE_CATEGORIES[0] as ServiceCategory,
-    certName: "",
-    certTier: "Certified",
-    expiryDate: "",
+    hub: "EPZ Industrial Core",
+    primaryTrade: CANONICAL_SERVICE_CATEGORIES[0] as ServiceCategory,
+    certificationName: "",
+    certificationTier: "Certified",
+    licenseExpiryDate: "",
     skills: "",
-    status: "AVAILABLE" as TechnicianStatus,
+    availabilityStatus: "AVAILABLE" as TechnicianStatus,
   });
 
   const openCreateModal = () => {
@@ -62,13 +85,13 @@ export const TechnicianRoster: FC = () => {
       name: "",
       email: "",
       phone: "",
-      branch: "EPZ Industrial Core",
-      primaryCategory: CANONICAL_SERVICE_CATEGORIES[0],
-      certName: "",
-      certTier: "Certified",
-      expiryDate: "",
+      hub: "EPZ Industrial Core",
+      primaryTrade: CANONICAL_SERVICE_CATEGORIES[0],
+      certificationName: "",
+      certificationTier: "Certified",
+      licenseExpiryDate: "",
       skills: "",
-      status: "AVAILABLE",
+      availabilityStatus: "AVAILABLE",
     });
     setPassportFormOpen(true);
   };
@@ -77,17 +100,26 @@ export const TechnicianRoster: FC = () => {
     setEditingTechId(tech.id);
     setFormError(null);
     const primaryCert = tech.certifications?.[0];
+    const rawExpiry = primaryCert?.expiryDate || "";
+    const formattedExpiry = rawExpiry ? String(rawExpiry).slice(0, 10) : "";
+    const existingTrade =
+      (tech as any).primaryTrade ||
+      (tech as any).primaryCategory ||
+      tech.skills?.[0]?.category ||
+      CANONICAL_SERVICE_CATEGORIES[0];
     setFormData({
       name: tech.name || "",
       email: "",
       phone: tech.phone || "",
-      branch: tech.branch || "EPZ Industrial Core",
-      primaryCategory: ((tech as any).primaryCategory || CANONICAL_SERVICE_CATEGORIES[0]) as ServiceCategory,
-      certName: (primaryCert as any)?.title || (primaryCert as any)?.name || "",
-      certTier: (primaryCert as any)?.issuingBody || (primaryCert as any)?.tier || "Certified",
-      expiryDate: primaryCert?.expiryDate || "",
+      hub: tech.branch || "EPZ Industrial Core",
+      primaryTrade: CANONICAL_SERVICE_CATEGORIES.includes(existingTrade)
+        ? existingTrade
+        : CANONICAL_SERVICE_CATEGORIES[0],
+      certificationName: (primaryCert as any)?.title || (primaryCert as any)?.name || "",
+      certificationTier: (primaryCert as any)?.issuingBody || (primaryCert as any)?.tier || "Certified",
+      licenseExpiryDate: formattedExpiry,
       skills: tech.skills?.map((s) => s.name).join(", ") || "",
-      status: tech.status || "AVAILABLE",
+      availabilityStatus: tech.status || "AVAILABLE",
     });
     setInspectTech(null);
     setPassportFormOpen(true);
@@ -95,12 +127,12 @@ export const TechnicianRoster: FC = () => {
 
   const handleSavePassport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim()) {
-      setFormError("Full Name is required.");
+    if (!formData.name.trim() || formData.name.trim().length < 2) {
+      setFormError("Full Name must be at least 2 characters.");
       return;
     }
-    if (!editingTechId && !formData.email.trim()) {
-      setFormError("Email is required when adding a technician.");
+    if (!editingTechId && (!formData.email.trim() || !formData.email.includes("@"))) {
+      setFormError("A valid email address is required when adding a technician.");
       return;
     }
     setFormSaving(true);
@@ -114,19 +146,15 @@ export const TechnicianRoster: FC = () => {
         name: formData.name.trim(),
         ...(editingTechId ? {} : { email: formData.email.trim() }),
         phone: formData.phone.trim(),
-        branch: formData.branch.trim(),
-        primaryCategory: formData.primaryCategory,
-        status: formData.status,
+        hub: formData.hub.trim(),
+        zone: formData.hub.trim(),
+        primaryTrade: formData.primaryTrade,
+        availabilityStatus: formData.availabilityStatus,
+        status: formData.availabilityStatus,
+        certificationName: formData.certificationName.trim() || undefined,
+        certificationTier: formData.certificationTier.trim() || undefined,
+        licenseExpiryDate: formData.licenseExpiryDate || null,
         skills: skillsList,
-        certifications: formData.certName.trim()
-          ? [
-              {
-                title: formData.certName.trim(),
-                issuingBody: formData.certTier.trim() || "Certified",
-                expiryDate: formData.expiryDate || undefined,
-              },
-            ]
-          : [],
       };
       if (editingTechId) {
         await api.patch(`/technicians/${editingTechId}/passport`, payload);
@@ -135,8 +163,8 @@ export const TechnicianRoster: FC = () => {
       }
       setPassportFormOpen(false);
       await fetchTechs();
-    } catch (err: any) {
-      setFormError(err?.response?.data?.message || err?.message || "Failed to save technician passport.");
+    } catch (err: unknown) {
+      setFormError(extractApiErrorMessage(err, "Failed to save technician passport."));
     } finally {
       setFormSaving(false);
     }
@@ -671,18 +699,24 @@ export const TechnicianRoster: FC = () => {
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Hub / Zone</label>
-                  <input
-                    type="text"
-                    value={formData.branch}
-                    onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
+                  <select
+                    value={formData.hub}
+                    onChange={(e) => setFormData({ ...formData, hub: e.target.value })}
                     className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
-                  />
+                  >
+                    {!HUB_OPTIONS.includes(formData.hub as (typeof HUB_OPTIONS)[number]) && formData.hub && (
+                      <option value={formData.hub}>{formData.hub}</option>
+                    )}
+                    {HUB_OPTIONS.map((hub) => (
+                      <option key={hub} value={hub}>{hub}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Primary Trade</label>
+                  <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Primary Trade *</label>
                   <select
-                    value={formData.primaryCategory}
-                    onChange={(e) => setFormData({ ...formData, primaryCategory: e.target.value as ServiceCategory })}
+                    value={formData.primaryTrade}
+                    onChange={(e) => setFormData({ ...formData, primaryTrade: e.target.value as ServiceCategory })}
                     className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
                   >
                     {CANONICAL_SERVICE_CATEGORIES.map((c) => (
@@ -693,41 +727,48 @@ export const TechnicianRoster: FC = () => {
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Availability Status</label>
                   <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value as TechnicianStatus })}
+                    value={formData.availabilityStatus}
+                    onChange={(e) => setFormData({ ...formData, availabilityStatus: e.target.value as TechnicianStatus })}
                     className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
                   >
-                    <option value="AVAILABLE">Available</option>
-                    <option value="ON_JOB">On Job</option>
-                    <option value="TRAVELLING">In Transit</option>
-                    <option value="ON_LEAVE">On Leave</option>
-                    <option value="OFF_DUTY">Off Duty</option>
+                    {AVAILABILITY_STATUS_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Certification / License Name</label>
                   <input
                     type="text"
-                    value={formData.certName}
-                    onChange={(e) => setFormData({ ...formData, certName: e.target.value })}
+                    value={formData.certificationName}
+                    onChange={(e) => setFormData({ ...formData, certificationName: e.target.value })}
                     className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
                   />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">Certification Tier</label>
-                  <input
-                    type="text"
-                    value={formData.certTier}
-                    onChange={(e) => setFormData({ ...formData, certTier: e.target.value })}
+                  <select
+                    value={formData.certificationTier}
+                    onChange={(e) => setFormData({ ...formData, certificationTier: e.target.value })}
                     className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
-                  />
+                  >
+                    {!CERTIFICATION_TIER_OPTIONS.includes(
+                      formData.certificationTier as (typeof CERTIFICATION_TIER_OPTIONS)[number]
+                    ) &&
+                      formData.certificationTier && (
+                        <option value={formData.certificationTier}>{formData.certificationTier}</option>
+                      )}
+                    {CERTIFICATION_TIER_OPTIONS.map((tier) => (
+                      <option key={tier} value={tier}>{tier}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-zinc-300 mb-1">License Expiry Date</label>
                   <input
                     type="date"
-                    value={formData.expiryDate}
-                    onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })}
+                    value={formData.licenseExpiryDate}
+                    onChange={(e) => setFormData({ ...formData, licenseExpiryDate: e.target.value })}
                     className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
                   />
                 </div>

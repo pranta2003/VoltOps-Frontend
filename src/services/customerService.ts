@@ -23,6 +23,7 @@ import { checkCreditEligibility, getSubscriptionEntitlement, SubscriptionEntitle
 export interface CreateServiceRequestDTO {
   category: ServiceCategory;
   assetName: string;
+  assetId?: string;
   problemTitle: string;
   problemDescription: string;
   priority: PriorityLevel;
@@ -304,7 +305,7 @@ export const customerService = {
       priority: dto.priority,
       status: "NEW",
       submittedAt: new Date().toISOString(),
-      preferredDateTime: dto.preferredDateTime || "Immediate / ASAP",
+      preferredDateTime: dto.preferredDateTime,
       coveragePlan: plan,
       slaRemainingMinutes,
     };

@@ -18,6 +18,7 @@ export function SslcommerzGateway() {
   const billingCycle = searchParams.get("billingCycle") || "Monthly";
   const tranId = searchParams.get("tran_id") || `SSLCZ-${Date.now()}`;
   const userId = searchParams.get("userId") || user?.id || "";
+  const invoiceId = searchParams.get("invoiceId") || "";
 
   const [activeTab, setActiveTab] = useState<GatewayTab>("cards");
   const [selectedMobile, setSelectedMobile] = useState<string>("bKash");
@@ -33,20 +34,36 @@ export function SslcommerzGateway() {
   const apiBaseUrl = (api.defaults.baseURL || "http://localhost:5000/api").replace(/\/+$/, "");
 
   function handlePay() {
-    if (authorizing || !acceptedTerms) return;
+    if (authorizing || (activeTab === "cards" && !acceptedTerms)) return;
     setAuthorizing(true);
+    const cardType =
+      activeTab === "mobile"
+        ? `${selectedMobile.toUpperCase()}-${selectedMobile}`
+        : activeTab === "netbanking"
+        ? `NETBANK-${selectedBank}`
+        : "CARD-VISA";
     const params = new URLSearchParams({
       tran_id: tranId,
       userId,
       plan,
       billingCycle,
+      amount,
+      card_type: cardType,
+      status: "VALID",
       val_id: "SANDBOX_VALIDATED",
     });
-    window.location.assign(`${apiBaseUrl}/customers/subscription/sslcommerz/success?${params.toString()}`);
+    const successEndpoint = invoiceId
+      ? `${apiBaseUrl}/customers/invoices/${encodeURIComponent(invoiceId)}/sslcommerz/success`
+      : `${apiBaseUrl}/customers/subscription/sslcommerz/success`;
+    window.location.assign(`${successEndpoint}?${params.toString()}`);
   }
 
   function handleCancel() {
-    navigate(`/checkout?plan=${encodeURIComponent(plan)}&payment=cancelled`);
+    if (invoiceId) {
+      navigate(`/customer/invoices?payment=cancel`);
+      return;
+    }
+    navigate(`/checkout?plan=${encodeURIComponent(plan)}&payment=cancel`);
   }
 
   return (
@@ -199,6 +216,9 @@ export function SslcommerzGateway() {
                     </button>
                   ))}
                 </div>
+                <p className="text-[11px] text-slate-500">
+                  Selected wallet: <strong className="text-slate-700">{selectedMobile}</strong> — sandbox payment will auto-validate and activate your coverage immediately.
+                </p>
               </div>
             )}
 
@@ -226,6 +246,10 @@ export function SslcommerzGateway() {
 
             {/* Primary Pay Button */}
             <div className="pt-2 space-y-2.5">
+              <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                <span>Total Payable (incl. 5% VAT)</span>
+                <span className="font-mono font-bold text-slate-800">৳{amount} BDT</span>
+              </div>
               <button
                 type="button"
                 disabled={authorizing || (activeTab === "cards" && !acceptedTerms)}

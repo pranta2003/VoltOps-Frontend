@@ -698,14 +698,9 @@ export const DispatcherDashboard: FC = () => {
           <div className="w-full max-w-2xl rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
-              <div>
-                <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                  Advisory matching engine (SDP-4 rules)
-                </span>
-                <h3 id={assignModalHeadingId} className="text-base font-bold text-slate-950 dark:text-zinc-50">
-                  Assign technician — {formatWorkOrderCode(selectedWorkOrder)}
-                </h3>
-              </div>
+              <h3 id={assignModalHeadingId} className="text-base font-bold text-slate-950 dark:text-zinc-50">
+                Assign {formatWorkOrderCode(selectedWorkOrder)}
+              </h3>
               <button
                 type="button"
                 onClick={() => setSelectedWorkOrder(null)}
@@ -715,20 +710,13 @@ export const DispatcherDashboard: FC = () => {
               </button>
             </div>
 
-            {/* Target Breakdown Card */}
-            <div className="p-3.5 rounded-xl border border-slate-300 bg-slate-50 dark:bg-zinc-950 dark:border-white/10 text-xs space-y-1">
-              <div>
-                <strong className="text-slate-950 dark:text-zinc-50 font-semibold">Customer:</strong> {selectedWorkOrder.customerName}
+            {/* Compact Summary */}
+            <div className="p-3 rounded-xl border border-slate-300 bg-slate-50 dark:bg-zinc-950 dark:border-white/10 text-xs space-y-0.5">
+              <div className="font-semibold text-slate-950 dark:text-zinc-50">
+                {(selectedWorkOrder.customerName || "Customer Facility")} · {selectedWorkOrder.category}
               </div>
-              <div>
-                <strong className="text-slate-950 dark:text-zinc-50 font-semibold">Facility:</strong> {selectedWorkOrder.facilityAddress}
-              </div>
-              <div>
-                <strong className="text-slate-950 dark:text-zinc-50 font-semibold">Required Trade:</strong> {selectedWorkOrder.category}
-              </div>
-              <div>
-                <strong className="text-slate-950 dark:text-zinc-50 font-semibold">Equipment & Problem:</strong> {selectedWorkOrder.assetName} —{" "}
-                {selectedWorkOrder.problemSummary}
+              <div className="text-slate-600 dark:text-zinc-400 truncate">
+                {selectedWorkOrder.problemSummary || selectedWorkOrder.assetName || "Service breakdown reported"}
               </div>
             </div>
 
@@ -738,9 +726,8 @@ export const DispatcherDashboard: FC = () => {
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-zinc-300">
-                  <span>Eligible candidates (ranked by arithmetic score)</span>
-                  <span className="text-[10px] text-slate-500 dark:text-zinc-400 font-medium">Human confirmation required</span>
+                <div className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">
+                  Eligible Technicians
                 </div>
 
                 {isLoadingMatches ? (
@@ -757,45 +744,32 @@ export const DispatcherDashboard: FC = () => {
                       <div
                         key={candidate.technicianId}
                         onClick={() => setSelectedTech(candidate)}
-                        className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
+                        className={`p-3 rounded-xl border cursor-pointer transition-all ${
                           selectedTech?.technicianId === candidate.technicianId
                             ? "border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/20 ring-1 ring-emerald-500"
                             : "border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 hover:border-slate-400 dark:hover:border-zinc-700"
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-bold text-xs text-slate-950 dark:text-zinc-50">
                                 {candidate.technicianName}
                               </span>
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-                                  candidate.recommendationTier === "TIER_1_PREFERRED"
-                                    ? "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20"
-                                    : "bg-sky-50 text-sky-800 border-sky-300 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/20"
-                                }`}
-                              >
-                                {candidate.recommendationTier === "TIER_1_PREFERRED" ? "Tier 1: Preferred" : "Tier 2: Eligible"}
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20 tabular-nums">
+                                {Math.round(candidate.matchScore ?? 0)}/100
                               </span>
-                              <span className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium">· ETA ~{candidate.etaMinutes}m</span>
+                              <span className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium tabular-nums">
+                                ~{candidate.etaMinutes}m
+                              </span>
                             </div>
-                            <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium flex flex-wrap items-center gap-1.5 pt-0.5">
-                              <span>{candidate.designation}</span>
-                              <span className="text-slate-300 dark:text-zinc-700">•</span>
-                              <span className="text-emerald-700 dark:text-emerald-400 font-bold">✓ Active License</span>
-                              <span className="text-slate-300 dark:text-zinc-700">•</span>
-                              <span>{candidate.eligibilityFactors?.standbyAvailable ? "✓ Standby" : `${candidate.activeJobCount} Active Job(s)`}</span>
-                              {candidate.eligibilityFactors?.branchMatched && (
-                                <>
-                                  <span className="text-slate-300 dark:text-zinc-700">•</span>
-                                  <span className="text-sky-700 dark:text-sky-400 font-bold">✓ Branch Match</span>
-                                </>
-                              )}
+                            <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium truncate">
+                              {`${candidate.branch || "Dhaka Hub"} · ${candidate.activeJobCount ?? 0} active · ${
+                                candidate.eligibilityFactors?.licenseVerifiedAndActive === false
+                                  ? "Pending License"
+                                  : "Licensed"
+                              }`}
                             </div>
-                            <p className="text-[11px] text-slate-700 dark:text-zinc-300 italic pt-0.5 font-medium">
-                              "{candidate.explanation}"
-                            </p>
                           </div>
 
                           <div className="shrink-0">

@@ -8,9 +8,116 @@
 import api from "../api/axios";
 import { Role } from "../types";
 import { AppNotification, CustomerFeedback } from "../types/notification";
-import { operationalStore } from "./operationalStore";
 
 export const INITIAL_NOTIFICATIONS: AppNotification[] = [];
+
+const VALID_ROUTE_SET = new Set([
+  "/admin",
+  "/admin/users",
+  "/admin/technicians",
+  "/admin/dispatchers",
+  "/admin/audit",
+  "/admin/reports",
+  "/dispatcher",
+  "/dispatcher/requests",
+  "/dispatcher/work-orders",
+  "/dispatcher/technicians",
+  "/dispatcher/schedule",
+  "/dispatcher/audit",
+  "/dispatcher/leave",
+  "/technician",
+  "/technician/jobs",
+  "/technician/skills",
+  "/technician/leave",
+  "/customer",
+  "/customer/new-request",
+  "/customer/history",
+  "/customer/assets",
+  "/customer/invoices",
+  "/checkout",
+]);
+
+function roleDefaultRoute(role: Role): string {
+  switch (role) {
+    case "ADMIN":
+      return "/admin";
+    case "DISPATCHER":
+      return "/dispatcher";
+    case "TECHNICIAN":
+      return "/technician";
+    case "CUSTOMER":
+    default:
+      return "/customer";
+  }
+}
+
+export function resolveNotificationRoute(
+  rawLink: string | undefined | null,
+  rawType: string | undefined | null,
+  role: Role
+): string {
+  const link = (rawLink || "").trim();
+  const type = (rawType || "").toUpperCase();
+
+  if (link) {
+    const cleanPath = link.split("?")[0].replace(/\/+$/, "") || "/";
+    if (cleanPath === "/admin/verifications") {
+      return role === "ADMIN" ? "/admin/technicians" : roleDefaultRoute(role);
+    }
+    if (cleanPath.startsWith("/work-orders")) {
+      if (role === "DISPATCHER") return "/dispatcher/work-orders";
+      if (role === "TECHNICIAN") return "/technician/jobs";
+      if (role === "ADMIN") return "/admin/audit";
+      return "/customer";
+    }
+    if (VALID_ROUTE_SET.has(cleanPath)) {
+      return link;
+    }
+  }
+
+  switch (type) {
+    case "SERVICE_REQUEST_NEW":
+      return "/dispatcher/requests";
+    case "LEAVE_REQUEST_SUBMITTED":
+      return "/dispatcher/leave";
+    case "LEAVE_REQUEST_ESCALATED":
+      return role === "ADMIN" ? "/admin" : "/dispatcher/leave";
+    case "LEAVE_APPROVED":
+    case "LEAVE_REJECTED":
+      return "/technician/leave";
+    case "STAFF_REPORT_SUBMITTED":
+    case "TECHNICIAN_REPORT_SUBMITTED":
+      return role === "ADMIN" ? "/admin/reports" : "/dispatcher";
+    case "EXTRA_PARTS_SUBMITTED":
+    case "COMPLETION_REPORT_SUBMITTED":
+    case "COMPLETION_AWAITING_APPROVAL":
+      return "/dispatcher/work-orders";
+    case "EXTRA_PARTS_BILLED":
+    case "INVOICE_READY":
+      return "/customer/invoices";
+    case "VERIFICATION_NEEDED":
+    case "CREDENTIAL_EXPIRING":
+      return role === "ADMIN" ? "/admin/technicians" : "/technician/skills";
+    case "VERIFICATION_STATUS_CHANGED":
+      return "/technician/skills";
+    case "WORK_ORDER_ASSIGNED":
+    case "WORK_ORDER_REASSIGNED":
+    case "WORK_ORDER_PRIORITY_CHANGED":
+    case "EXTRA_PARTS_APPROVED":
+    case "EXTRA_PARTS_REJECTED":
+    case "COMPLETION_APPROVED":
+    case "COMPLETION_REJECTED":
+      return role === "TECHNICIAN" ? "/technician/jobs" : roleDefaultRoute(role);
+    case "SLA_BREACH":
+    case "PAYMENT_ANOMALY":
+      return role === "ADMIN" ? "/admin/audit" : "/dispatcher/work-orders";
+    case "SLA_WARNING":
+    case "URGENT_ESCALATION":
+      return "/dispatcher/work-orders";
+    default:
+      return roleDefaultRoute(role);
+  }
+}
 
 const READ_STORAGE_PREFIX = "voltops_read_notifs_";
 
@@ -104,7 +211,7 @@ export const notificationService = {
         timestamp: n.timestamp || n.createdAt || new Date().toISOString(),
         read: Boolean(n.read) || readIds.has(String(n.id)),
         type: (n.type || "info") as AppNotification["type"],
-        link: n.link,
+        link: resolveNotificationRoute(n.link, n.type, role),
         actionLabel: n.actionLabel,
       }));
     } catch {
@@ -121,6 +228,10 @@ export const notificationService = {
     readIds.add(notificationId);
     saveReadIds(userId, readIds);
 
+    if (notificationId && !notificationId.startsWith("notif-")) {
+      api.patch(`/notifications/${encodeURIComponent(notificationId)}/read`).catch(() => {});
+    }
+
     const all = loadNotifications();
     const target = all.find((n) => n.id === notificationId);
     if (target) {
@@ -135,6 +246,8 @@ export const notificationService = {
       ids.forEach((id) => readIds.add(id));
       saveReadIds(userId, readIds);
     }
+
+    api.post("/notifications/read-all").catch(() => {});
 
     const all = loadNotifications();
     for (const n of all) {

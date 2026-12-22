@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from "react
 import api from "../api/axios";
 import { AuthUser, LoginResponse } from "../types";
 import { authService, formatFirebaseErrorMessage } from "../services/authService";
+import { clearPendingPlan } from "../utils/pendingPlan";
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -247,6 +248,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem("voltops_preview_user");
     localStorage.removeItem("voltops_token");
     localStorage.removeItem("voltops_user");
+    clearPendingPlan();
     delete api.defaults.headers.common["Authorization"];
     setUser(null);
 

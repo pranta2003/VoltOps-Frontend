@@ -10,6 +10,7 @@ import {
   CANONICAL_SERVICE_CATEGORIES,
   WorkOrderCompletionReport,
   CustomerPurchase,
+  DispatcherContactSummary,
 } from "../types";
 import { customerService } from "../services/customerService";
 import { formatServiceRequestCode } from "../services/dispatcherService";
@@ -18,6 +19,7 @@ import {
   SubscriptionEntitlement,
 } from "../services/subscriptionService";
 import { formatBdt } from "../config/coveragePricing";
+import { clearPendingPlan, doesSubscriptionSupersedePending, getPendingPlan } from "../utils/pendingPlan";
 import { DemonstrationReceiptModal } from "../components/DemonstrationReceiptModal";
 import { CustomerFeedbackModal } from "../components/CustomerFeedbackModal";
 import { CustomerSupportModal } from "../components/CustomerSupportModal";
@@ -58,9 +60,29 @@ export interface CustomerViewRequest {
   rawSubmittedAt: string;
   arrivalSlaWindow?: string;
   assignedTech?: string;
+  assignedTechStatus?: string;
+  dispatcher?: DispatcherContactSummary;
   workOrderId?: string;
   workNotes?: string;
   completionReport?: WorkOrderCompletionReport;
+}
+
+const DEFAULT_DISPATCH_DESK: DispatcherContactSummary = {
+  id: null,
+  name: "VoltOps Dispatch Desk",
+  role: "DISPATCHER",
+  phone: "+880 1700-000100",
+  email: "dispatch@voltops.io",
+  channel: "DISPATCH_DESK",
+};
+
+function formatTechnicianStatusLabel(status?: string, fallbackDisplayStatus?: string): string {
+  const s = (status || fallbackDisplayStatus || "").toUpperCase();
+  if (s === "TRAVELLING") return "En Route";
+  if (s === "ON_SITE" || s === "ON_JOB") return "On Site";
+  if (s === "COMPLETED" || s === "WORK_COMPLETED_AWAITING_CONFIRMATION") return "Completed";
+  if (s === "AVAILABLE") return "Assigned";
+  return "Assigned";
 }
 
 interface CustomerDashboardProps {
@@ -127,16 +149,14 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
   // Dedicated Modals State
   const [activeFeedbackOrder, setActiveFeedbackOrder] = useState<CustomerViewRequest | null>(null);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
-  const [techContactModal, setTechContactModal] = useState<{
-    mode: "call" | "message";
-    name: string;
-    trade: string;
-    phone: string;
-    workOrderId: string;
-  } | null>(null);
-  const [quickMessageText, setQuickMessageText] = useState("");
-  const [quickMessageSent, setQuickMessageSent] = useState(false);
+  const [supportDispatcher, setSupportDispatcher] = useState<DispatcherContactSummary | null>(null);
+  const [dispatcherCallModal, setDispatcherCallModal] = useState<DispatcherContactSummary | null>(null);
   const [supportDefaultId, setSupportDefaultId] = useState("");
+  const paymentParam = (searchParams.get("payment") || "").toLowerCase();
+  const [paymentStatusBanner, setPaymentStatusBanner] = useState<{
+    tone: "success" | "error" | "warning";
+    text: string;
+  } | null>(null);
 
   // Persistent dismissed feedback tracking
   const [dismissedFeedbackWos, setDismissedFeedbackWos] = useState<string[]>(() => {
@@ -202,11 +222,33 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
         setShowQuotationModal(false);
         setActiveReceipt(null);
         setSupportModalOpen(false);
+        setDispatcherCallModal(null);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (paymentParam === "success") {
+      clearPendingPlan();
+      setPaymentStatusBanner({
+        tone: "success",
+        text: "Payment confirmed! Your coverage plan is now active.",
+      });
+      loadCustomerData();
+    } else if (paymentParam === "fail" || paymentParam === "failed") {
+      setPaymentStatusBanner({
+        tone: "error",
+        text: "SSLCommerz payment failed or could not be verified. Please try again from Billing or Checkout.",
+      });
+    } else if (paymentParam === "cancel" || paymentParam === "cancelled") {
+      setPaymentStatusBanner({
+        tone: "warning",
+        text: "Payment was cancelled. No charge was made.",
+      });
+    }
+  }, [paymentParam]);
 
   function loadCustomerData() {
     setIsLoading(true);
@@ -215,6 +257,12 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
     customerService.fetchLiveSubscription().then((liveSub) => {
       if (liveSub) {
         setSubscription(liveSub);
+        if (
+          liveSub.hasActiveSubscription &&
+          doesSubscriptionSupersedePending(liveSub.planId, getPendingPlan())
+        ) {
+          clearPendingPlan();
+        }
       } else {
         setSubscription({
           hasActiveSubscription: false,
@@ -247,6 +295,8 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
           let displayStatus: CustomerViewRequest["displayStatus"] = "NEW";
           let arrivalSlaWindow = "Pending review";
           let assignedTech: string | undefined = undefined;
+          let assignedTechStatus: string | undefined = undefined;
+          let dispatcher: DispatcherContactSummary | undefined = undefined;
           let workNotes: string | undefined = undefined;
 
           if (linkedOrder) {
@@ -257,6 +307,11 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
               linkedOrder.assignedTechnician?.fullName ||
               linkedOrder.assignedTechnician?.name ||
               undefined;
+            assignedTechStatus =
+              linkedOrder.assignedTechnicianStatus ||
+              linkedOrder.assignedTechnician?.status ||
+              undefined;
+            dispatcher = linkedOrder.dispatcher || undefined;
             workNotes = linkedOrder.workNotes;
 
             switch (linkedOrder.status) {
@@ -347,6 +402,8 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             rawSubmittedAt: rawDateStr,
             arrivalSlaWindow,
             assignedTech,
+            assignedTechStatus,
+            dispatcher,
             workOrderId: linkedOrder?.id || r.workOrderId,
             workNotes,
             completionReport: linkedOrder?.completionReport,
@@ -638,6 +695,37 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
       }
     >
       <div className="space-y-6 max-w-6xl">
+        {paymentStatusBanner && (
+          <div
+            className={`rounded-xl border px-4 py-3 text-xs flex items-center justify-between gap-3 ${
+              paymentStatusBanner.tone === "success"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-500/10 dark:border-emerald-500/25 dark:text-emerald-300"
+                : paymentStatusBanner.tone === "warning"
+                ? "bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/25 dark:text-amber-300"
+                : "bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-500/10 dark:border-rose-500/25 dark:text-rose-300"
+            }`}
+          >
+            <span className="font-semibold">{paymentStatusBanner.text}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setPaymentStatusBanner(null);
+                if (searchParams.has("payment")) {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete("payment");
+                  next.delete("plan");
+                  next.delete("tran_id");
+                  setSearchParams(next, { replace: true });
+                }
+              }}
+              aria-label="Dismiss payment status"
+              className="p-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              <XIcon size={14} />
+            </button>
+          </div>
+        )}
+
         {/* ── 1. Sleek 2-Card Visual Strip (Truthful VoltOps Telemetry) ── */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Card 1: Visit Allowance Gauge */}
@@ -920,11 +1008,12 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                       <button
                         type="button"
                         onClick={() => {
-                          setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.id);
+                          setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.displayCode);
+                          setSupportDispatcher(activeRequestObj.dispatcher || DEFAULT_DISPATCH_DESK);
                           setSupportModalOpen(true);
                         }}
                         className="w-8 h-8 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/5 flex items-center justify-center transition-all"
-                        title="Contact Support or Report Issue"
+                        title="Message Assigned Dispatcher"
                       >
                         <SendIcon size={13} />
                       </button>
@@ -1071,11 +1160,11 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                   );
                 })()}
 
-                {/* ── Detail Card 2: Assigned Technician (hidden if unassigned) ── */}
+                {/* ── Detail Card 2: Assigned Technician (Status-Only, No Direct Contact) ── */}
                 {activeRequestObj.assignedTech && (
-                  <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 flex items-center justify-between border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-11 h-11 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-sm shadow-xs dark:bg-zinc-800 dark:border-[#10b981]/30 dark:text-[#10b981] flex items-center justify-center">
+                  <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 flex items-center justify-between gap-3 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-sm shadow-xs dark:bg-zinc-800 dark:border-[#10b981]/30 dark:text-[#10b981] flex items-center justify-center shrink-0">
                         {activeRequestObj.assignedTech
                           .split(" ")
                           .map((n) => n[0])
@@ -1083,58 +1172,66 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                           .slice(0, 2)
                           .toUpperCase()}
                       </div>
-                      <div>
-                        <div className="text-sm font-extrabold text-slate-950 dark:text-white">
+                      <div className="min-w-0">
+                        <div className="text-sm font-extrabold text-slate-950 dark:text-white truncate">
                           {activeRequestObj.assignedTech}
                         </div>
-                        <div className="text-xs text-slate-700 dark:text-zinc-400 mt-0.5 font-medium">
+                        <div className="text-xs text-slate-700 dark:text-zinc-400 mt-0.5 font-medium truncate">
                           {activeRequestObj.category}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTechContactModal({
-                            mode: "call",
-                            name: activeRequestObj.assignedTech || "Assigned Technician",
-                            trade: activeRequestObj.category || "Field Technician",
-                            phone: (activeRequestObj as any).technicianPhone || "+880 1700-000000",
-                            workOrderId: activeRequestObj.workOrderId || activeRequestObj.id,
-                          });
-                        }}
-                        className="p-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/5 transition-all"
-                        title="Call Technician"
-                      >
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuickMessageText("");
-                          setQuickMessageSent(false);
-                          setTechContactModal({
-                            mode: "message",
-                            name: activeRequestObj.assignedTech || "Assigned Technician",
-                            trade: activeRequestObj.category || "Field Technician",
-                            phone: (activeRequestObj as any).technicianPhone || "+880 1700-000000",
-                            workOrderId: activeRequestObj.workOrderId || activeRequestObj.id,
-                          });
-                        }}
-                        className="p-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/5 transition-all"
-                        title="Message Technician"
-                      >
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                        </svg>
-                      </button>
-                    </div>
+                    <span className="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-[#10b981] dark:border-emerald-500/30">
+                      {formatTechnicianStatusLabel(
+                        activeRequestObj.assignedTechStatus,
+                        activeRequestObj.displayStatus
+                      )}
+                    </span>
                   </div>
                 )}
+
+                {/* ── Assigned Dispatcher Contact Card (Strictly Dispatcher-Only) ── */}
+                {(() => {
+                  const activeDispatcher = activeRequestObj.dispatcher || DEFAULT_DISPATCH_DESK;
+                  const isAssignedDispatcher = activeDispatcher.channel === "ASSIGNED_DISPATCHER";
+                  return (
+                    <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-[#10b981]">
+                          {isAssignedDispatcher ? "Assigned Dispatcher" : "Dispatch Support Desk"}
+                        </div>
+                        <div className="text-sm font-extrabold text-slate-950 dark:text-white truncate mt-0.5">
+                          {activeDispatcher.name}
+                        </div>
+                        <div className="text-[11px] text-slate-600 dark:text-zinc-400 mt-0.5">
+                          All coordination is handled through your dispatcher.
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setDispatcherCallModal(activeDispatcher)}
+                          className="px-3 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-xs dark:bg-zinc-800 dark:text-[#10b981] dark:hover:bg-zinc-700 dark:border-white/10 transition-all"
+                        >
+                          Call Dispatcher
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSupportDefaultId(activeRequestObj.workOrderId || activeRequestObj.displayCode);
+                            setSupportDispatcher(activeDispatcher);
+                            setSupportModalOpen(true);
+                          }}
+                          className="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 dark:hover:bg-[#34d399] transition-all shadow-xs"
+                        >
+                          Message Dispatcher
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* ── Detail Card 3: Incident Details ── */}
                 <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 space-y-4 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md">
@@ -1300,12 +1397,13 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             <button
               type="button"
               onClick={() => {
-                setSupportDefaultId(activeRequestObj?.workOrderId || activeRequestObj?.id || "");
+                setSupportDefaultId(activeRequestObj?.workOrderId || activeRequestObj?.displayCode || "");
+                setSupportDispatcher(activeRequestObj?.dispatcher || DEFAULT_DISPATCH_DESK);
                 setSupportModalOpen(true);
               }}
               className="text-slate-700 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white transition-colors font-medium"
             >
-              Contact Support
+              Contact Dispatcher
             </button>
           </div>
         </div>
@@ -1398,83 +1496,52 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
       {supportModalOpen && (
         <CustomerSupportModal
           isOpen={supportModalOpen}
-          onClose={() => setSupportModalOpen(false)}
+          onClose={() => {
+            setSupportModalOpen(false);
+            setSupportDispatcher(null);
+          }}
           defaultRelatedId={supportDefaultId}
+          dispatcher={supportDispatcher}
         />
       )}
-      {techContactModal && (
+      {dispatcherCallModal && (
         <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-3">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-2.5">
               <div>
                 <h3 className="font-heading font-bold text-sm text-slate-950 dark:text-zinc-50">
-                  {techContactModal.mode === "call" ? "Call Technician" : "Message Technician"}
+                  Call Dispatcher
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-                  {techContactModal.name} · {techContactModal.trade}
+                  {dispatcherCallModal.name} ·{" "}
+                  {dispatcherCallModal.channel === "ASSIGNED_DISPATCHER"
+                    ? "Assigned Dispatcher"
+                    : "VoltOps Dispatch Desk"}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setTechContactModal(null)}
+                onClick={() => setDispatcherCallModal(null)}
                 className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-zinc-400"
               >
                 Close
               </button>
             </div>
 
-            {techContactModal.mode === "call" ? (
-              <div className="space-y-3 text-xs">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/10 flex items-center justify-between">
-                  <span className="text-slate-600 dark:text-zinc-400">Direct Phone</span>
-                  <span className="font-mono font-bold text-slate-950 dark:text-zinc-50">{techContactModal.phone}</span>
-                </div>
-                <a
-                  href={`tel:${techContactModal.phone.replace(/[^+\d]/g, "")}`}
-                  className="block w-full text-center py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
-                >
-                  Dial {techContactModal.phone}
-                </a>
+            <div className="space-y-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-white/10 flex items-center justify-between">
+                <span className="text-slate-600 dark:text-zinc-400">Dispatch Hotline</span>
+                <span className="font-mono font-bold text-slate-950 dark:text-zinc-50">
+                  {dispatcherCallModal.phone}
+                </span>
               </div>
-            ) : quickMessageSent ? (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-300 text-xs font-semibold text-center">
-                Message sent for {techContactModal.workOrderId}.
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!quickMessageText.trim()) return;
-                  setQuickMessageSent(true);
-                  setTimeout(() => setTechContactModal(null), 1200);
-                }}
-                className="space-y-2.5 text-xs"
+              <a
+                href={`tel:${dispatcherCallModal.phone.replace(/[^+\d]/g, "")}`}
+                className="block w-full text-center py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
               >
-                <textarea
-                  rows={3}
-                  required
-                  value={quickMessageText}
-                  onChange={(e) => setQuickMessageText(e.target.value)}
-                  placeholder={`Message ${techContactModal.name} regarding ${techContactModal.workOrderId}...`}
-                  className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50"
-                />
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setTechContactModal(null)}
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/10 text-slate-700 dark:text-zinc-300 font-semibold"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
-                  >
-                    Send Message
-                  </button>
-                </div>
-              </form>
-            )}
+                Dial {dispatcherCallModal.phone}
+              </a>
+            </div>
           </div>
         </div>
       )}

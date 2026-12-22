@@ -307,6 +307,8 @@ export function normalizeWorkOrder(raw: any): WorkOrder {
     status: raw.status ?? "UNASSIGNED",
     assignedTechnicianId: raw.assignedTechnicianId ?? tech?.id ?? undefined,
     assignedTechnicianName: techName,
+    assignedTechnicianStatus: raw.assignedTechnicianStatus ?? tech?.status ?? undefined,
+    dispatcher: raw.dispatcher ?? undefined,
     completionReport,
     slaDeadline: raw.slaDeadline ?? null,
     createdAt: raw.createdAt ?? new Date().toISOString(),

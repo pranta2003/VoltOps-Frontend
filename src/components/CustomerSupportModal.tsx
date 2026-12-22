@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, FormEvent } from "react";
 import { useAuth } from "../context/AuthContext";
+import { DispatcherContactSummary } from "../types";
 import { CustomerSupportTicket, SUPPORT_CATEGORIES, SupportIssueCategory } from "../types/support";
 import { XIcon, SendIcon, AlertTriangleIcon, CheckCircleIcon } from "./Icons";
 
@@ -7,6 +8,7 @@ interface CustomerSupportModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultRelatedId?: string;
+  dispatcher?: DispatcherContactSummary | null;
 }
 
 const SUPPORT_EMAIL_DESTINATION = "prantakumerpandit@gmail.com";
@@ -15,8 +17,13 @@ export function CustomerSupportModal({
   isOpen,
   onClose,
   defaultRelatedId = "",
+  dispatcher = null,
 }: CustomerSupportModalProps) {
   const { user } = useAuth();
+  const recipientEmail = dispatcher?.email || SUPPORT_EMAIL_DESTINATION;
+  const recipientLabel = dispatcher
+    ? `${dispatcher.name} (${dispatcher.channel === "ASSIGNED_DISPATCHER" ? "Assigned Dispatcher" : "VoltOps Dispatch Desk"})`
+    : SUPPORT_EMAIL_DESTINATION;
 
   const [name, setName] = useState(user?.name || "");
   const [email, setEmail] = useState(user?.email || "");
@@ -117,7 +124,7 @@ export function CustomerSupportModal({
       "Dispatched from VoltOps Enterprise Customer Portal",
     ].join("\n");
 
-    const mailtoUrl = `mailto:${SUPPORT_EMAIL_DESTINATION}?subject=${encodeURIComponent(
+    const mailtoUrl = `mailto:${recipientEmail}?subject=${encodeURIComponent(
       emailSubject
     )}&body=${encodeURIComponent(emailBody)}`;
 
@@ -142,10 +149,10 @@ export function CustomerSupportModal({
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
           <div>
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              Operations Assistance
+              {dispatcher?.channel === "ASSIGNED_DISPATCHER" ? "Assigned Dispatcher" : "Dispatch Desk"}
             </span>
             <h3 id="support-modal-title" className="font-heading font-bold text-lg text-[var(--text-primary)]">
-              Contact Support / Report an Issue
+              {dispatcher ? `Message ${dispatcher.name}` : "Contact Support / Report an Issue"}
             </h3>
           </div>
           <button
@@ -166,7 +173,7 @@ export function CustomerSupportModal({
             </h4>
             <p className="text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
               Your default email application has been opened with your support ticket pre-filled and addressed to{" "}
-              <strong className="text-[var(--text-primary)] font-mono">{SUPPORT_EMAIL_DESTINATION}</strong>.
+              <strong className="text-[var(--text-primary)] font-mono">{recipientEmail}</strong>.
               Please verify the details and press send in your email client.
             </p>
             <div className="pt-2">
@@ -292,8 +299,9 @@ export function CustomerSupportModal({
 
             {/* Honest Email Dispatcher Note */}
             <div className="p-3 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border)] text-[11px] text-[var(--text-muted)] leading-relaxed">
-              <strong className="text-[var(--text-primary)]">Email Dispatch Notice:</strong> Submitting will launch your default email program addressed to{" "}
-              <span className="font-mono text-emerald-600 dark:text-emerald-400">{SUPPORT_EMAIL_DESTINATION}</span> with your inquiry details. Please confirm and send from your email application.
+              <strong className="text-[var(--text-primary)]">Dispatcher Routing:</strong> Submitting will launch your default email program addressed to{" "}
+              <span className="font-mono text-emerald-600 dark:text-emerald-400">{recipientLabel}</span>
+              {dispatcher?.email ? ` (${dispatcher.email})` : ""} with your inquiry details.
             </div>
 
             {/* Actions */}

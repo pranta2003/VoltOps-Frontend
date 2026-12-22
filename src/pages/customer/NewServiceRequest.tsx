@@ -1,5 +1,5 @@
 import { useState, useEffect, FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Layout } from "../../components/Layout";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -14,12 +14,9 @@ import { customerService } from "../../services/customerService";
 import { operationalStore } from "../../services/operationalStore";
 import {
   AlertTriangleIcon,
-  CheckCircleIcon,
-  ClockIcon,
   WrenchIcon,
   ArrowRightIcon,
   ShieldCheckIcon,
-  LockIcon,
 } from "../../components/Icons";
 
 const CUSTOMER_ASSETS = [
@@ -35,11 +32,33 @@ const CUSTOMER_ASSETS = [
 
 export function NewServiceRequest() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
+
+  const routeState = (location.state as { assetName?: string; category?: string; assetId?: string } | null) || null;
+  const preselectedAssetParam = (searchParams.get("asset") || routeState?.assetName || "").trim();
+  const preselectedCategoryParam = (searchParams.get("category") || routeState?.category || "").trim();
+  const preselectedAssetIdParam = (searchParams.get("assetId") || routeState?.assetId || "").trim();
+
+  const resolvedPreselectedCategory: ServiceCategory = CANONICAL_SERVICE_CATEGORIES.includes(
+    preselectedCategoryParam as ServiceCategory
+  )
+    ? (preselectedCategoryParam as ServiceCategory)
+    : "Electrical and power systems";
 
   // Active requests state for Single Active Request Rule
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
-  const [isLoadingRequests, setIsLoadingRequests] = useState(true);
+  const [assetOptions, setAssetOptions] = useState<string[]>(() =>
+    preselectedAssetParam && !CUSTOMER_ASSETS.includes(preselectedAssetParam)
+      ? [preselectedAssetParam, ...CUSTOMER_ASSETS]
+      : CUSTOMER_ASSETS
+  );
+  const [assetIdByName, setAssetIdByName] = useState<Record<string, string>>(() =>
+    preselectedAssetParam && preselectedAssetIdParam
+      ? { [preselectedAssetParam]: preselectedAssetIdParam }
+      : {}
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -49,21 +68,38 @@ export function NewServiceRequest() {
         .then((res) => {
           if (mounted) {
             setRequests(res.data);
-            setIsLoadingRequests(false);
           }
         })
-        .catch(() => {
-          if (mounted) setIsLoadingRequests(false);
-        });
+        .catch(() => {});
     };
 
     fetchRequests();
+    customerService
+      .getAssets(user?.id)
+      .then((res) => {
+        if (!mounted || !Array.isArray(res.data) || res.data.length === 0) return;
+        const idMap: Record<string, string> = {};
+        const names = res.data.map((a) => {
+          idMap[a.name] = a.id;
+          return a.name;
+        });
+        if (preselectedAssetParam && !names.includes(preselectedAssetParam)) {
+          names.unshift(preselectedAssetParam);
+        }
+        if (preselectedAssetParam && preselectedAssetIdParam && !idMap[preselectedAssetParam]) {
+          idMap[preselectedAssetParam] = preselectedAssetIdParam;
+        }
+        setAssetIdByName(idMap);
+        setAssetOptions(Array.from(new Set([...names, "Other / Unlisted Commercial Asset"])));
+      })
+      .catch(() => {});
+
     const unsubscribe = operationalStore.subscribe(fetchRequests);
     return () => {
       mounted = false;
       unsubscribe();
     };
-  }, [user?.id]);
+  }, [user?.id, preselectedAssetParam, preselectedAssetIdParam]);
 
   const workOrders = operationalStore.getWorkOrders();
   const activeRequest = requests.find((r) => {
@@ -106,18 +142,30 @@ export function NewServiceRequest() {
   const planInfo = activePlan ? APPROVED_COVERAGE_PLANS[activePlan] : null;
 
   // Form states
-  const [selectedCategory, setSelectedCategory] = useState<ServiceCategory>("Electrical and power systems");
-  const [selectedAsset, setSelectedAsset] = useState<string>(CUSTOMER_ASSETS[0]);
+  const [selectedCategory, setSelectedCategory] = useState<ServiceCategory>(resolvedPreselectedCategory);
+  const [selectedAsset, setSelectedAsset] = useState<string>(
+    preselectedAssetParam || CUSTOMER_ASSETS[0]
+  );
   const [problemTitle, setProblemTitle] = useState("");
   const [problemDescription, setProblemDescription] = useState("");
   const [priority, setPriority] = useState<PriorityLevel>("URGENT");
-  const [preferredDate, setPreferredDate] = useState("2026-11-12");
-  const [preferredTime, setPreferredTime] = useState("Immediate / ASAP");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
   const [createdRequestId, setCreatedRequestId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [requestAsQuotation, setRequestAsQuotation] = useState(false);
+
+  useEffect(() => {
+    if (preselectedCategoryParam && CANONICAL_SERVICE_CATEGORIES.includes(preselectedCategoryParam as ServiceCategory)) {
+      setSelectedCategory(preselectedCategoryParam as ServiceCategory);
+    }
+    if (preselectedAssetParam) {
+      setSelectedAsset(preselectedAssetParam);
+      setAssetOptions((prev) =>
+        prev.includes(preselectedAssetParam) ? prev : [preselectedAssetParam, ...prev]
+      );
+    }
+  }, [preselectedCategoryParam, preselectedAssetParam]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -171,15 +219,17 @@ export function NewServiceRequest() {
 
     try {
       const facilityAddress = user?.company?.trim() || "Plot 14-18, Sector 3, Savar DEPZ, Dhaka";
+      const resolvedAssetId = assetIdByName[selectedAsset] || preselectedAssetIdParam || undefined;
       const res = await customerService.createRequest(
         {
           category: selectedCategory,
           assetName: selectedAsset,
+          assetId: resolvedAssetId,
           problemTitle: problemTitle.trim(),
           problemDescription: problemDescription.trim(),
           priority,
           facilityAddress,
-          preferredDateTime: `${preferredDate} ${preferredTime}`,
+          preferredDateTime: undefined,
           coveragePlan: activePlan,
           isAdditionalPaidQuotation: requestAsQuotation,
         },
@@ -354,7 +404,7 @@ export function NewServiceRequest() {
                 onChange={(e) => setSelectedAsset(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-100/70 dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 text-xs sm:text-sm shadow-xs focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-colors"
               >
-                {CUSTOMER_ASSETS.map((asset) => (
+                {assetOptions.map((asset) => (
                   <option key={asset} value={asset} className="bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100">
                     {asset}
                   </option>
@@ -432,36 +482,6 @@ export function NewServiceRequest() {
                     </label>
                   );
                 })}
-              </div>
-            </div>
-
-            {/* 5. Preferred Timing */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-200 dark:border-white/5 pt-6">
-              <div className="space-y-1.5">
-                <label htmlFor="pref-date" className="block text-xs font-semibold text-slate-900 dark:text-zinc-300">
-                  Preferred Date
-                </label>
-                <input
-                  id="pref-date"
-                  type="date"
-                  value={preferredDate}
-                  onChange={(e) => setPreferredDate(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-100/70 dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 text-xs sm:text-sm shadow-xs focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-colors"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="pref-time" className="block text-xs font-semibold text-slate-900 dark:text-zinc-300">
-                  Preferred Time Window
-                </label>
-                <input
-                  id="pref-time"
-                  type="text"
-                  value={preferredTime}
-                  onChange={(e) => setPreferredTime(e.target.value)}
-                  placeholder="Immediate / ASAP or Specific Shift…"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-white/10 bg-slate-100/70 dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 text-xs sm:text-sm placeholder:text-slate-500 dark:placeholder:text-zinc-500 shadow-xs focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-colors"
-                />
               </div>
             </div>
 

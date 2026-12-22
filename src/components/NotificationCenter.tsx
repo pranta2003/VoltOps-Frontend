@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { notificationService } from "../services/notificationService";
+import { notificationService, resolveNotificationRoute } from "../services/notificationService";
 import { AppNotification } from "../types/notification";
 import {
   BellIcon,
@@ -70,8 +70,9 @@ export function NotificationCenter() {
     notificationService.markAsRead(n.id, user?.id);
     setNotifications((prev) => prev.map((item) => (item.id === n.id ? { ...item, read: true } : item)));
     setIsOpen(false);
-    if (n.link) {
-      navigate(n.link);
+    const targetRoute = resolveNotificationRoute(n.link, n.type, role);
+    if (targetRoute) {
+      navigate(targetRoute);
     }
   };
 
@@ -95,18 +96,61 @@ export function NotificationCenter() {
     }
   };
 
-  const renderTypeIcon = (type: AppNotification["type"]) => {
-    switch (type) {
-      case "success":
-        return <CheckCircleIcon size={14} className="text-emerald-500 shrink-0 mt-0.5" />;
-      case "warning":
-        return <ClockIcon size={14} className="text-amber-500 shrink-0 mt-0.5" />;
-      case "alert":
-        return <AlertTriangleIcon size={14} className="text-rose-500 shrink-0 mt-0.5" />;
-      case "info":
-      default:
-        return <WrenchIcon size={14} className="text-blue-500 shrink-0 mt-0.5" />;
+  const getTypeMeta = (type: AppNotification["type"]) => {
+    const normalized = String(type || "info").toUpperCase();
+    if (
+      normalized === "SUCCESS" ||
+      normalized === "WORK_ORDER_COMPLETED" ||
+      normalized === "LEAVE_APPROVED" ||
+      normalized === "EXTRA_PARTS_APPROVED" ||
+      normalized === "COMPLETION_APPROVED" ||
+      normalized === "VERIFICATION_STATUS_CHANGED"
+    ) {
+      return {
+        icon: <CheckCircleIcon size={14} className="text-emerald-500 shrink-0 mt-0.5" />,
+        badge: normalized === "SUCCESS" ? null : normalized.replace(/_/g, " "),
+        badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+      };
     }
+    if (
+      normalized === "WARNING" ||
+      normalized === "CREDENTIAL_EXPIRING" ||
+      normalized === "SLA_WARNING" ||
+      normalized === "LEAVE_REQUEST_SUBMITTED" ||
+      normalized === "LEAVE_REQUEST_ESCALATED" ||
+      normalized === "VERIFICATION_NEEDED" ||
+      normalized === "EXTRA_PARTS_SUBMITTED" ||
+      normalized === "COMPLETION_AWAITING_APPROVAL"
+    ) {
+      return {
+        icon: <ClockIcon size={14} className="text-amber-500 shrink-0 mt-0.5" />,
+        badge: normalized === "WARNING" ? null : normalized.replace(/_/g, " "),
+        badgeClass: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+      };
+    }
+    if (
+      normalized === "ALERT" ||
+      normalized === "SLA_BREACH" ||
+      normalized === "PAYMENT_ANOMALY" ||
+      normalized === "URGENT_ESCALATION" ||
+      normalized === "STAFF_REPORT_SUBMITTED" ||
+      normalized === "TECHNICIAN_REPORT_SUBMITTED" ||
+      normalized === "LEAVE_REJECTED" ||
+      normalized === "EXTRA_PARTS_REJECTED" ||
+      normalized === "COMPLETION_REJECTED" ||
+      normalized === "WORK_ORDER_CANCELLED"
+    ) {
+      return {
+        icon: <AlertTriangleIcon size={14} className="text-rose-500 shrink-0 mt-0.5" />,
+        badge: normalized === "ALERT" ? null : normalized.replace(/_/g, " "),
+        badgeClass: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+      };
+    }
+    return {
+      icon: <WrenchIcon size={14} className="text-blue-500 shrink-0 mt-0.5" />,
+      badge: normalized === "INFO" ? null : normalized.replace(/_/g, " "),
+      badgeClass: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
+    };
   };
 
   return (
@@ -135,7 +179,7 @@ export function NotificationCenter() {
           ref={panelRef}
           role="region"
           aria-label="Notifications Panel"
-          className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-[360px] rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 shadow-2xl z-[9999] overflow-hidden animate-fade-in text-[var(--text-primary)]"
+          className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-w-[400px] rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 shadow-2xl z-[9999] overflow-hidden animate-fade-in text-[var(--text-primary)]"
         >
           {/* Header */}
           <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between bg-[var(--bg-surface-2)]/50">
@@ -178,38 +222,54 @@ export function NotificationCenter() {
                 <p className="text-[11px] text-[var(--text-muted)]">No new notifications for your role.</p>
               </div>
             ) : (
-              notifications.map((n) => (
-                <div
-                  key={n.id}
-                  onClick={() => handleItemClick(n)}
-                  className={`p-3.5 flex items-start gap-3 transition-colors cursor-pointer hover:bg-[var(--bg-surface-2)] ${
-                    !n.read ? "bg-emerald-500/[0.04]" : ""
-                  }`}
-                >
-                  {renderTypeIcon(n.type)}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1 mb-0.5">
-                      <span className={`text-xs truncate ${!n.read ? "font-bold text-[var(--text-primary)]" : "font-medium text-[var(--text-secondary)]"}`}>
-                        {n.title}
-                      </span>
-                      {!n.read && (
-                        <span className="w-2 h-2 rounded-full bg-[#10b981] shrink-0" />
-                      )}
-                    </div>
-                    <p className="text-[11px] text-[var(--text-muted)] line-clamp-2 leading-relaxed">
-                      {n.message}
-                    </p>
-                    <div className="flex items-center justify-between mt-1.5 text-[10px] text-[var(--text-muted)]">
-                      <span>{formatTimestamp(n.timestamp)}</span>
-                      {n.actionLabel && (
-                        <span className="font-semibold text-[#10b981] hover:underline">
-                          {n.actionLabel} &rarr;
+              notifications.map((n) => {
+                const typeMeta = getTypeMeta(n.type);
+                return (
+                  <div
+                    key={n.id}
+                    onClick={() => handleItemClick(n)}
+                    className={`p-3.5 flex items-start gap-3 transition-colors cursor-pointer hover:bg-[var(--bg-surface-2)] ${
+                      !n.read ? "bg-emerald-500/[0.04]" : ""
+                    }`}
+                  >
+                    {typeMeta.icon}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2 mb-0.5">
+                        <span
+                          className={`text-xs line-clamp-2 leading-snug break-words ${
+                            !n.read ? "font-bold text-[var(--text-primary)]" : "font-medium text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          {n.title}
                         </span>
-                      )}
+                        {!n.read && (
+                          <span className="w-2 h-2 rounded-full bg-[#10b981] shrink-0 mt-1" />
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[var(--text-muted)] line-clamp-3 leading-relaxed break-words">
+                        {n.message}
+                      </p>
+                      <div className="flex items-center justify-between gap-2 mt-1.5 text-[10px] text-[var(--text-muted)]">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="shrink-0">{formatTimestamp(n.timestamp)}</span>
+                          {typeMeta.badge && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded font-semibold uppercase tracking-wide text-[9px] truncate ${typeMeta.badgeClass}`}
+                            >
+                              {typeMeta.badge}
+                            </span>
+                          )}
+                        </div>
+                        {n.actionLabel && (
+                          <span className="font-semibold text-[#10b981] hover:underline shrink-0">
+                            {n.actionLabel} &rarr;
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
