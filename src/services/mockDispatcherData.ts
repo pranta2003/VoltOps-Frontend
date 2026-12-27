@@ -40,7 +40,7 @@ export const INITIAL_SERVICE_REQUESTS: ServiceRequest[] = [
     submittedAt: "2026-11-11T09:40:00Z",
     preferredDateTime: "Within 2 Hours",
     coveragePlan: "247-standard",
-    slaRemainingMinutes: 38,
+    slaRemainingMinutes: null, // Plan B: Office Care Monthly AMC (08:00–17:00 window)
   },
   {
     id: "SR-1003",
@@ -58,7 +58,7 @@ export const INITIAL_SERVICE_REQUESTS: ServiceRequest[] = [
     submittedAt: "2026-11-11T10:05:00Z",
     preferredDateTime: "Today Afternoon",
     coveragePlan: "8hr",
-    slaRemainingMinutes: null, // Plan A: 8-Hour Daily Coverage has no physical arrival SLA
+    slaRemainingMinutes: null, // Plan A: Pay-As-You-Go has no guaranteed physical arrival SLA
   },
   {
     id: "SR-1004",
@@ -317,7 +317,7 @@ export const INITIAL_WORK_ORDERS: WorkOrder[] = [
     assignedTechnicianId: "tech-02",
     assignedTechnicianName: "Farhan Kabir (HVAC Specialist)",
     coveragePlan: "8hr",
-    slaDeadline: null, // Plan A: 8-Hour Daily Coverage has no physical arrival SLA
+    slaDeadline: null, // Plan A: Pay-As-You-Go has no guaranteed physical arrival SLA
     createdAt: "2026-11-11T09:30:00Z",
     workNotes: "Scheduled for 11:30 AM arrival following Kaliakair bypass route.",
   },

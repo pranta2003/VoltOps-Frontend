@@ -203,12 +203,15 @@ export const WorkOrders: FC = () => {
   const renderArrivalSla = (wo: WorkOrder) => {
     if (!wo.slaDeadline) {
       if (wo.coveragePlan === "8hr") {
-        return <span className="text-[10px] text-slate-600 dark:text-zinc-400 font-medium">No SLA (08:00–17:00)</span>;
+        return <span className="text-[10px] text-slate-600 dark:text-zinc-400 font-medium">Pay-As-You-Go (08:00–17:00)</span>;
+      }
+      if (wo.coveragePlan === "247-standard") {
+        return <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Office Care (08:00–17:00)</span>;
       }
       if (wo.coveragePlan === "custom") {
         return <span className="text-[10px] text-cyan-700 dark:text-[#06b6d4] font-medium">Custom Terms</span>;
       }
-      return <span className="text-[10px] text-slate-500 dark:text-zinc-500">No Arrival SLA</span>;
+      return <span className="text-[10px] text-slate-500 dark:text-zinc-500">Scheduled Window</span>;
     }
     return (
       <span className="font-mono tabular-nums text-[11px] text-slate-900 dark:text-zinc-100 font-semibold">

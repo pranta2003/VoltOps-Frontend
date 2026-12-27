@@ -8,6 +8,7 @@ import { SpotlightCard } from "../components/landing/SpotlightCard";
 import { AnimatedCounter } from "../components/landing/AnimatedCounter";
 import { LightHeroVisual } from "../components/landing/LightHeroVisual";
 import { DottedSkylineCanvas } from "../components/landing/DottedSkylineCanvas";
+import { FairBillingPolicy } from "../components/FairBillingPolicy";
 import { COVERAGE_PLANS } from "../config/coveragePricing";
 import { OPERATIONAL_REACH_METRICS } from "../config/operationalReach";
 import {
@@ -59,7 +60,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#10b981",
     glowClass: "glow-card-emerald",
     badge: "Electrical",
-    slaBadge: "20–40 Min SLA",
+    slaBadge: "30–40 Min SLA",
     shortDesc: "Commercial electrical systems, switchgear, backup power, and distribution panels.",
     capabilities: ["Generators", "Switchgear", "Panels"],
   },
@@ -71,7 +72,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#38bdf8",
     glowClass: "glow-card-cyan",
     badge: "AC / HVAC",
-    slaBadge: "20–40 Min SLA",
+    slaBadge: "30–40 Min SLA",
     shortDesc: "Central chillers, cooling towers, refrigerant systems, and air handling units.",
     capabilities: ["Chillers", "Cooling Plants", "Ventilation"],
   },
@@ -83,7 +84,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#a855f7",
     glowClass: "glow-card-purple",
     badge: "Security",
-    slaBadge: "20–40 Min SLA",
+    slaBadge: "30–40 Min SLA",
     shortDesc: "Surveillance networks, biometric access control, perimeter sensors, and alarms.",
     capabilities: ["CCTV Networks", "Biometrics", "Access Gates"],
   },
@@ -95,7 +96,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#10b981",
     glowClass: "glow-card-emerald",
     badge: "Networking",
-    slaBadge: "20–40 Min SLA",
+    slaBadge: "30–40 Min SLA",
     shortDesc: "Enterprise server racks, managed switches, structured cabling, and fiber feeds.",
     capabilities: ["Server Racks", "Switches", "Fiber Lines"],
   },
@@ -107,7 +108,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#6366f1",
     glowClass: "glow-card-indigo",
     badge: "IT Support",
-    slaBadge: "20–40 Min SLA",
+    slaBadge: "30–40 Min SLA",
     shortDesc: "On-site system recovery, POS hardware, network security, and terminal diagnostics.",
     capabilities: ["System Recovery", "POS Terminals", "Firewalls"],
   },
@@ -119,7 +120,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#06b6d4",
     glowClass: "glow-card-cyan",
     badge: "Plumbing",
-    slaBadge: "20–40 Min SLA",
+    slaBadge: "30–40 Min SLA",
     shortDesc: "Commercial water mains, pressure booster pumps, drainage lines, and valves.",
     capabilities: ["Booster Pumps", "Water Mains", "Valves & Drains"],
   },
@@ -131,7 +132,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#f43f5e",
     glowClass: "glow-card-purple",
     badge: "Facility",
-    slaBadge: "20–40 Min SLA",
+    slaBadge: "30–40 Min SLA",
     shortDesc: "Automatic sliding doors, industrial roll-up shutters, and structural upkeep.",
     capabilities: ["Auto Doors", "Roll-Up Shutters", "Structural Upkeep"],
   },
@@ -160,19 +161,19 @@ const REGIONAL_HUBS = [
     name: "Dhaka Central Hub",
     coverage: "Motijheel · Tejgaon · Gulshan · Banani · Dhanmondi",
     desc: "Rapid response across commercial office towers, corporate headquarters, and retail complexes.",
-    sla: "20–40 Min SLA",
+    sla: "30–40 Min SLA",
   },
   {
     name: "EPZ Industrial Core",
     coverage: "Savar · Ashulia · Gazipur Industrial Clusters",
     desc: "Heavy-duty power, HVAC, and mechanical upkeep for manufacturing plants and export zones.",
-    sla: "20–40 Min SLA",
+    sla: "30–40 Min SLA",
   },
   {
     name: "Chittagong Port Hub",
     coverage: "Agrabad Commercial Area · Port Zone · Halishahar",
     desc: "Continuous service coordination for maritime logistics, cold storage, and port warehouses.",
-    sla: "20–40 Min SLA",
+    sla: "30–40 Min SLA",
   },
 ];
 
@@ -1059,36 +1060,36 @@ export function LandingPage() {
             </motion.a>
           </motion.div>
 
-          {/* Minimal Single-Row Glassmorphic SLA Strip */}
+          {/* Minimal Single-Row Glassmorphic Hybrid Billing & SLA Strip */}
           <motion.div
             variants={heroItemVariants}
-            className="mt-12 inline-flex flex-wrap items-center justify-center gap-3 sm:gap-6 px-6 py-2.5 rounded-full border border-white/15 bg-zinc-950/85 backdrop-blur-xl shadow-2xl"
+            className="mt-12 inline-flex flex-wrap items-center justify-center gap-3 sm:gap-5 px-6 py-2.5 rounded-full border border-white/15 bg-zinc-950/85 backdrop-blur-xl shadow-2xl"
           >
             <div className="flex items-center gap-2">
-              <ZapIcon size={13} className="text-emerald-400 shrink-0" />
+              <CalendarIcon size={13} className="text-teal-400 shrink-0" />
               <span className="text-xs font-semibold text-slate-200">
-                Plan C: <strong className="text-emerald-400 font-bold">20m Arrival</strong>
+                Pay-As-You-Go: <strong className="text-teal-300 font-bold">৳0/mo</strong>
               </span>
             </div>
             <span className="hidden sm:inline text-white/20">·</span>
             <div className="flex items-center gap-2">
               <ClockIcon size={13} className="text-cyan-400 shrink-0" />
               <span className="text-xs font-semibold text-slate-200">
-                Plan B: <strong className="text-cyan-400 font-bold">40m Arrival</strong>
+                Office Care: <strong className="text-cyan-400 font-bold">Monthly AMC</strong>
               </span>
             </div>
             <span className="hidden sm:inline text-white/20">·</span>
             <div className="flex items-center gap-2">
-              <CalendarIcon size={13} className="text-slate-400 shrink-0" />
+              <ZapIcon size={13} className="text-emerald-400 shrink-0" />
               <span className="text-xs font-semibold text-slate-200">
-                Plan A: <strong className="text-slate-300 font-bold">8h Daily</strong>
+                Priority SLA: <strong className="text-emerald-400 font-bold">30–40m Arrival</strong>
               </span>
             </div>
             <span className="hidden sm:inline text-white/20">·</span>
             <div className="flex items-center gap-2">
               <ShieldCheckIcon size={14} className="text-emerald-400" />
               <span className="text-xs font-semibold text-emerald-300">
-                7 Licensed Trades
+                Fair Flat-Rate Billing
               </span>
             </div>
           </motion.div>
@@ -1322,8 +1323,8 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── Section: Subscription Coverage Plans (CONCISE & ACCURATE) ──── */}
-      <section id="packages" data-section-tone="auto" className="py-20 max-w-6xl mx-auto px-5">
+      {/* ── Section: Hybrid Pricing & Coverage Plans ──────────────────── */}
+      <section id="packages" data-section-tone="auto" className="py-20 max-w-7xl mx-auto px-5">
         <motion.div
           initial="hidden"
           whileInView="visible"
@@ -1332,68 +1333,84 @@ export function LandingPage() {
           className="text-center max-w-2xl mx-auto space-y-2.5 mb-8"
         >
           <span className="text-xs font-bold uppercase tracking-wider text-[#10b981] dark:text-[#34d399]">
-            Coverage Plans
+            Hybrid Pricing &amp; Fair Billing
           </span>
           <h2 className="text-3xl sm:text-4xl font-space font-bold tracking-tight text-[var(--text-primary)]">
             Choose your facility{" "}
             <span className="font-serif-italic font-normal">
-              coverage schedule
+              coverage model
             </span>
           </h2>
           <p className="text-sm text-slate-700 dark:text-slate-300">
-            All 7 trades included.
+            Start with ৳0/mo Pay-As-You-Go, save with Office Care Monthly AMC, or lock in 24/7 Priority SLA — all 7 trades included.
           </p>
         </motion.div>
 
-        {/* SLA Clarification Banner */}
+        {/* Hybrid Billing & SLA Clarification Banner */}
         <div
-          className="max-w-2xl mx-auto mb-10 p-3.5 rounded-xl border border-slate-300 border-l-4 border-l-emerald-500 dark:border-white/10 dark:border-l-emerald-500 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none text-xs sm:text-sm flex items-center gap-3"
+          className="max-w-3xl mx-auto mb-10 p-3.5 rounded-xl border border-slate-300 border-l-4 border-l-emerald-500 dark:border-white/10 dark:border-l-emerald-500 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none text-xs sm:text-sm flex items-center gap-3"
         >
           <ClockIcon size={18} className="shrink-0 text-[#10b981]" />
           <div className="text-slate-800 dark:text-slate-200">
-            <strong className="text-slate-900 dark:text-white">Physical Arrival SLA:</strong>{" "}
-            Certified technician on site within the stated window.
+            <strong className="text-slate-900 dark:text-white">Fair Billing &amp; Physical Arrival SLA:</strong>{" "}
+            Transparent flat-rate tasks across every tier, with a guaranteed 30–40 min physical technician arrival SLA on Plan C.
           </div>
         </div>
 
-        {/* 4 Plan Cards */}
+        {/* 4 Hybrid Plan Cards — Equal Height Grid with Baseline-Aligned CTAs */}
         <motion.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-40px" }}
           variants={sectionContainerVariants}
-          className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch"
+          className="pt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch"
         >
-          {/* Plan A: 8-Hour Daily */}
+          {/* PLAN_A: Pay-As-You-Go */}
           <SpotlightCard
             delay={0}
-            spotlightColor="rgba(16, 185, 129, 0.12)"
-            className="flex flex-col transition-shadow duration-300 rounded-2xl"
+            spotlightColor="rgba(20, 184, 166, 0.14)"
+            className="flex flex-col h-full transition-shadow duration-300 rounded-2xl"
           >
-            <div className="h-full p-6 sm:p-7 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none flex flex-col justify-between hover:border-emerald-500/40 transition-all">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white">8-Hour Daily</h3>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold border border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                    Plan A
+            <div className="h-full p-6 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none flex flex-col justify-between hover:border-teal-500/50 transition-all">
+              <div className="flex-1 flex flex-col">
+                <div className="min-h-[52px] space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:border-teal-500/30 whitespace-nowrap">
+                      {COVERAGE_PLANS["8hr"].topBadge}
+                    </span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold border border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                      {COVERAGE_PLANS["8hr"].code}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white leading-snug">
+                    {COVERAGE_PLANS["8hr"].name}
+                  </h3>
+                </div>
+
+                <div className="my-3.5 py-3.5 border-y border-[var(--border)] min-h-[78px] flex flex-col justify-center">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+                      {COVERAGE_PLANS["8hr"].formattedPrice}
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {COVERAGE_PLANS["8hr"].billingUnit}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                    {COVERAGE_PLANS["8hr"].vatNote}
                   </span>
                 </div>
 
-                <div className="py-3 border-y border-[var(--border)]">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">{COVERAGE_PLANS["8hr"].formattedPrice}</span>
-                    <span className="text-xs text-slate-500">/mo</span>
-                  </div>
+                <div className="inline-flex items-center w-fit px-3 py-1 rounded-xl border border-teal-200 dark:border-teal-500/30 bg-teal-50/70 dark:bg-teal-500/10">
+                  <span className="text-xs font-bold text-teal-800 dark:text-teal-300">
+                    {COVERAGE_PLANS["8hr"].inspectionFeeLabel}
+                  </span>
                 </div>
 
-                <div className="inline-flex items-center px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">No arrival SLA</span>
-                </div>
-
-                <ul className="space-y-2 text-xs text-slate-800 dark:text-slate-200">
-                  {["15 visits / cycle", "08:00–17:00 window", "All 7 trades"].map((b) => (
-                    <li key={b} className="flex items-center gap-2 font-medium">
-                      <CheckIcon className="text-emerald-500 shrink-0" />
+                <ul className="mt-4 space-y-2 text-xs text-slate-800 dark:text-slate-200 flex-1">
+                  {COVERAGE_PLANS["8hr"].cardBullets.map((b) => (
+                    <li key={b} className="flex items-start gap-2 font-medium leading-snug">
+                      <CheckIcon className="text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
                       <span>{b}</span>
                     </li>
                   ))}
@@ -1405,44 +1422,60 @@ export function LandingPage() {
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => handlePlan("8hr")}
-                className="mt-6 w-full py-2.5 rounded-full font-semibold text-xs border border-slate-300 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all flex items-center justify-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                className="mt-6 w-full py-2.5 px-4 rounded-full font-semibold text-xs border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-teal-500 hover:bg-teal-500/10 hover:text-teal-700 dark:hover:text-teal-300 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-teal-500/40"
               >
-                <span>Select Plan A</span>
+                <span>{COVERAGE_PLANS["8hr"].ctaLabel}</span>
                 <ArrowRightIcon size={12} />
               </motion.button>
             </div>
           </SpotlightCard>
 
-          {/* Plan B: 24/7 Standard */}
+          {/* PLAN_B: Office Care (Monthly AMC) */}
           <SpotlightCard
             delay={0.08}
             spotlightColor="rgba(6, 182, 212, 0.14)"
-            className="flex flex-col transition-shadow duration-300 rounded-2xl"
+            className="flex flex-col h-full transition-shadow duration-300 rounded-2xl"
           >
-            <div className="h-full p-6 sm:p-7 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none flex flex-col justify-between hover:border-emerald-500/40 transition-all">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white">24/7 Standard</h3>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
-                    Plan B
+            <div className="h-full p-6 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none flex flex-col justify-between hover:border-emerald-500/40 transition-all">
+              <div className="flex-1 flex flex-col">
+                <div className="min-h-[52px] space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                      {COVERAGE_PLANS["247-standard"].subtitle}
+                    </span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 whitespace-nowrap">
+                      {COVERAGE_PLANS["247-standard"].code}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white leading-snug">
+                    {COVERAGE_PLANS["247-standard"].name}
+                  </h3>
+                </div>
+
+                <div className="my-3.5 py-3.5 border-y border-[var(--border)] min-h-[78px] flex flex-col justify-center">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+                      {COVERAGE_PLANS["247-standard"].formattedPrice}
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {COVERAGE_PLANS["247-standard"].billingUnit}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                    ({COVERAGE_PLANS["247-standard"].vatNote})
                   </span>
                 </div>
 
-                <div className="py-3 border-y border-[var(--border)]">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">{COVERAGE_PLANS["247-standard"].formattedPrice}</span>
-                    <span className="text-xs text-slate-500">/mo</span>
-                  </div>
+                <div className="inline-flex items-center w-fit px-3 py-1 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                    {COVERAGE_PLANS["247-standard"].flatRateDiscountLabel}
+                  </span>
                 </div>
 
-                <div className="inline-flex items-center px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
-                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">40-min arrival SLA</span>
-                </div>
-
-                <ul className="space-y-2 text-xs text-slate-800 dark:text-slate-200">
-                  {["25 visits / cycle", "24/7 coverage", "All 7 trades"].map((b) => (
-                    <li key={b} className="flex items-center gap-2 font-medium">
-                      <CheckIcon className="text-emerald-500 shrink-0" />
+                <ul className="mt-4 space-y-2 text-xs text-slate-800 dark:text-slate-200 flex-1">
+                  {COVERAGE_PLANS["247-standard"].cardBullets.map((b) => (
+                    <li key={b} className="flex items-start gap-2 font-medium leading-snug">
+                      <CheckIcon className="text-emerald-500 shrink-0 mt-0.5" />
                       <span>{b}</span>
                     </li>
                   ))}
@@ -1454,49 +1487,72 @@ export function LandingPage() {
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => handlePlan("247-standard")}
-                className="mt-6 w-full py-2.5 rounded-full font-semibold text-xs border border-slate-300 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all flex items-center justify-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                className="mt-6 w-full py-2.5 px-4 rounded-full font-semibold text-xs border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               >
-                <span>Select Plan B</span>
+                <span>{COVERAGE_PLANS["247-standard"].ctaLabel}</span>
                 <ArrowRightIcon size={12} />
               </motion.button>
             </div>
           </SpotlightCard>
 
-          {/* Plan C: 24/7 Priority */}
+          {/* PLAN_C: 24/7 Priority SLA (Exclusive Highlighted Card) */}
           <SpotlightCard
             delay={0.16}
             spotlightColor="rgba(16, 185, 129, 0.3)"
-            className="flex flex-col transition-shadow duration-300 rounded-2xl relative shadow-md dark:shadow-[0_0_40px_-10px_rgba(16,185,129,0.35)]"
+            className="flex flex-col h-full transition-shadow duration-300 rounded-2xl relative shadow-md shadow-emerald-500/10 dark:shadow-[0_0_40px_-10px_rgba(16,185,129,0.35)]"
           >
-            <div className="h-full p-6 sm:p-7 rounded-2xl border-2 border-emerald-500 bg-white dark:bg-zinc-900 flex flex-col justify-between relative">
-              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-0.5 rounded-full bg-emerald-500 text-zinc-950 text-[11px] font-bold uppercase tracking-wider shadow-md flex items-center gap-1 z-20 whitespace-nowrap">
+            <div className="h-full p-6 rounded-2xl border-2 border-emerald-500 bg-white dark:bg-zinc-900 flex flex-col justify-between relative">
+              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-0.5 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-extrabold uppercase tracking-wider shadow-md flex items-center gap-1 z-20 whitespace-nowrap">
                 <ZapIcon size={11} />
-                <span>Fastest Response</span>
+                <span>{COVERAGE_PLANS["247-priority"].topBadge}</span>
               </div>
 
-              <div className="space-y-3 mt-1.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white">24/7 Priority</h3>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-[#10b981]/20 text-[#10b981] dark:text-[#34d399] border border-[#10b981]/40">
-                    Plan C
+              <div className="flex-1 flex flex-col">
+                <div className="min-h-[52px] space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                      Emergency Priority
+                    </span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full font-bold bg-[#10b981]/20 text-emerald-700 dark:text-[#34d399] border border-[#10b981]/40 whitespace-nowrap">
+                      {COVERAGE_PLANS["247-priority"].code}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white leading-snug">
+                    {COVERAGE_PLANS["247-priority"].name}
+                  </h3>
+                </div>
+
+                <div className="my-3.5 py-3.5 border-y border-[var(--border)] min-h-[78px] flex flex-col justify-center">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+                      {COVERAGE_PLANS["247-priority"].formattedPrice}
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {COVERAGE_PLANS["247-priority"].billingUnit}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                    ({COVERAGE_PLANS["247-priority"].vatNote})
                   </span>
                 </div>
 
-                <div className="py-3 border-y border-[var(--border)]">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">{COVERAGE_PLANS["247-priority"].formattedPrice}</span>
-                    <span className="text-xs text-slate-500">/mo</span>
-                  </div>
+                <div className="inline-flex items-center w-fit px-3 py-1 rounded-xl border border-[#10b981]/40 bg-[#10b981]/10">
+                  <span className="text-xs font-extrabold font-heading text-slate-900 dark:text-white">
+                    {COVERAGE_PLANS["247-priority"].arrivalSlaLabel}
+                  </span>
                 </div>
 
-                <div className="inline-flex items-center px-3 py-1.5 rounded-xl border border-[#10b981]/40 bg-[#10b981]/10">
-                  <span className="text-xs font-extrabold font-heading text-slate-900 dark:text-white">20-min arrival SLA</span>
-                </div>
-
-                <ul className="space-y-2 text-xs">
-                  {["30 visits / cycle", "Top emergency priority", "All 7 trades"].map((b, i) => (
-                    <li key={b} className={`flex items-center gap-2 ${i === 0 || i === 1 ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-800 dark:text-slate-200"}`}>
-                      <CheckIcon className="text-[#10b981] shrink-0" />
+                <ul className="mt-4 space-y-2 text-xs flex-1">
+                  {COVERAGE_PLANS["247-priority"].cardBullets.map((b, i) => (
+                    <li
+                      key={b}
+                      className={`flex items-start gap-2 leading-snug ${
+                        i === 0 || i === 1
+                          ? "font-bold text-slate-900 dark:text-white"
+                          : "font-medium text-slate-800 dark:text-slate-200"
+                      }`}
+                    >
+                      <CheckIcon className="text-[#10b981] shrink-0 mt-0.5" />
                       <span>{b}</span>
                     </li>
                   ))}
@@ -1508,47 +1564,61 @@ export function LandingPage() {
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => handlePlan("247-priority")}
-                className="relative overflow-hidden mt-6 w-full py-2.5 rounded-full font-bold text-xs bg-emerald-500 text-zinc-950 shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:bg-emerald-400 hover:shadow-[0_0_26px_rgba(16,185,129,0.5)] transition-all flex items-center justify-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 group"
+                className="relative overflow-hidden mt-6 w-full py-2.5 px-4 rounded-full font-bold text-xs bg-emerald-500 text-zinc-950 shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:bg-emerald-400 hover:shadow-[0_0_26px_rgba(16,185,129,0.5)] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 group"
               >
                 <span
                   className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"
                   aria-hidden="true"
                 />
-                <span className="relative z-10">Select Plan C</span>
+                <span className="relative z-10">{COVERAGE_PLANS["247-priority"].ctaLabel}</span>
                 <ArrowRightIcon size={12} className="relative z-10 group-hover:translate-x-0.5 transition-transform" />
               </motion.button>
             </div>
           </SpotlightCard>
 
-          {/* Plan D: Custom Coverage */}
+          {/* PLAN_D: Enterprise Custom */}
           <SpotlightCard
             delay={0.24}
             spotlightColor="rgba(6, 182, 212, 0.14)"
-            className="flex flex-col transition-shadow duration-300 rounded-2xl"
+            className="flex flex-col h-full transition-shadow duration-300 rounded-2xl"
           >
-            <div className="h-full p-6 sm:p-7 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none flex flex-col justify-between hover:border-emerald-500/40 transition-all">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white">Custom Coverage</h3>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold border border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                    Plan D
+            <div className="h-full p-6 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none flex flex-col justify-between hover:border-emerald-500/40 transition-all">
+              <div className="flex-1 flex flex-col">
+                <div className="min-h-[52px] space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                      {COVERAGE_PLANS.custom.subtitle}
+                    </span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold border border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                      {COVERAGE_PLANS.custom.code}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white leading-snug">
+                    {COVERAGE_PLANS.custom.name}
+                  </h3>
+                </div>
+
+                <div className="my-3.5 py-3.5 border-y border-[var(--border)] min-h-[78px] flex flex-col justify-center">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">
+                      {COVERAGE_PLANS.custom.formattedPrice}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                    {COVERAGE_PLANS.custom.vatNote}
                   </span>
                 </div>
 
-                <div className="py-3 border-y border-[var(--border)]">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">Custom Quote</span>
-                  </div>
+                <div className="inline-flex items-center w-fit px-3 py-1 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">
+                    {COVERAGE_PLANS.custom.arrivalSlaLabel}
+                  </span>
                 </div>
 
-                <div className="inline-flex items-center px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-2)]">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white">Custom SLA</span>
-                </div>
-
-                <ul className="space-y-2 text-xs text-slate-800 dark:text-slate-200">
-                  {["Negotiated visit allowance", "Tailored enterprise shifts", "Multi-facility scaling"].map((b) => (
-                    <li key={b} className="flex items-center gap-2 font-medium">
-                      <CheckIcon className="text-emerald-500 shrink-0" />
+                <ul className="mt-4 space-y-2 text-xs text-slate-800 dark:text-slate-200 flex-1">
+                  {COVERAGE_PLANS.custom.cardBullets.map((b) => (
+                    <li key={b} className="flex items-start gap-2 font-medium leading-snug">
+                      <CheckIcon className="text-emerald-500 shrink-0 mt-0.5" />
                       <span>{b}</span>
                     </li>
                   ))}
@@ -1560,9 +1630,9 @@ export function LandingPage() {
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => handlePlan("custom")}
-                className="mt-6 w-full py-2.5 rounded-full font-bold text-xs border-2 border-emerald-500 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition-all flex items-center justify-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                className="mt-6 w-full py-2.5 px-4 rounded-full font-bold text-xs border-2 border-emerald-500 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-400"
               >
-                <span>Discuss a Custom Plan</span>
+                <span>{COVERAGE_PLANS.custom.ctaLabel}</span>
                 <ArrowRightIcon size={12} />
               </motion.button>
             </div>
@@ -1583,32 +1653,36 @@ export function LandingPage() {
         </div>
 
         {showMatrix && (
-          <div className="mt-6 rounded-3xl border border-[var(--border)] overflow-hidden shadow-[var(--shadow-md)] glass-panel">
+          <div className="mt-6 rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 overflow-hidden shadow-md dark:shadow-none">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
+              <table className="w-full min-w-[680px] text-left text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--border)] bg-[var(--bg-surface-2)]">
+                  <tr className="border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60">
                     <th className="py-3 px-4 font-semibold text-slate-900 dark:text-white">Coverage Dimension</th>
-                    <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300">Plan A · 8-Hour</th>
-                    <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300">Plan B · 24/7 Standard</th>
-                    <th className="py-3 px-4 font-bold text-[#10b981] dark:text-[#34d399]">Plan C · 24/7 Priority</th>
-                    <th className="py-3 px-4 font-semibold text-slate-700 dark:text-slate-300">Plan D · Custom</th>
+                    <th className="py-3 px-4 font-semibold text-teal-800 dark:text-teal-300">Plan A · Pay-As-You-Go</th>
+                    <th className="py-3 px-4 font-semibold text-slate-800 dark:text-slate-200">Plan B · Office Care</th>
+                    <th className="py-3 px-4 font-bold text-emerald-700 dark:text-[#34d399]">Plan C · 24/7 Priority SLA</th>
+                    <th className="py-3 px-4 font-semibold text-slate-800 dark:text-slate-200">Plan D · Enterprise Custom</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)]">
+                <tbody className="divide-y divide-slate-200 dark:divide-white/10">
                   {[
-                    ["Operational Window", "08:00 – 16:00 Daily", "24/7 Round-the-clock", "24/7 Priority", "Bespoke shift window"],
-                    ["Physical Arrival SLA", "No physical arrival SLA", "40-minute arrival", "20-minute rapid arrival (2×)", "Negotiated terms"],
-                    ["Technical Trades", "All 7 canonical trades", "All 7 canonical trades", "All 7 canonical trades", "All 7 canonical trades"],
-                    ["Dispatcher Assignment", "Human dispatcher", "Human dispatcher", "Priority emergency queue", "Dedicated enterprise desk"],
-                    ["Contract Pricing", "Pricing upon request", "Pricing upon request", "Pricing upon request", "Quoted after facility review"],
+                    ["Monthly Fee", "৳0 / mo (No monthly fee)", "৳3,500 / mo (+ 5% VAT)", "৳8,000 / mo (+ 5% VAT)", "Custom Quote"],
+                    ["Billing Style", "Pay per job (৳350 visit + flat-rate)", "Monthly AMC + discounted tasks", "24/7 Priority SLA contract", "Negotiated enterprise terms"],
+                    ["Inspection / Visit Fee", "৳350 per visit", "Included (up to 4 visits)", "Included (up to 8 visits)", "Tailored per facility"],
+                    ["Preventive Checkups", "On-demand only", "1 / month", "2 / month", "Tailored schedule"],
+                    ["Visits / Cycle", "Pay per job (No visit cap)", "4 standard visits / cycle", "8 visits / cycle", "Tailored multi-site pool"],
+                    ["Arrival SLA", "08:00–17:00 scheduled", "08:00–17:00 AMC window", "30–40 min physical arrival SLA", "Custom SLA"],
+                    ["Flat-Rate Discount", "Standard Flat-Rate Book", "10% off flat-rate tasks", "Priority Flat-Rate Book", "Enterprise volume tariff"],
+                    ["Supported Trades", "All 7 canonical trades", "All 7 canonical trades", "All 7 canonical trades", "All 7 canonical trades"],
+                    ["Fair Billing & Rework", "Flat-Rate + 7-Day Free Rework", "Flat-Rate + 7-Day Free Rework", "Flat-Rate + 7-Day Free Rework", "Custom warranty terms"],
                   ].map(([feat, a, b, c, d]) => (
-                    <tr key={feat as string}>
-                      <td className="py-2.5 px-4 font-medium text-slate-900 dark:text-white">{feat}</td>
-                      <td className="py-2.5 px-4 text-slate-600 dark:text-slate-400">{a}</td>
-                      <td className="py-2.5 px-4 text-slate-600 dark:text-slate-400">{b}</td>
-                      <td className="py-2.5 px-4 font-bold text-[#10b981] dark:text-[#34d399]">{c}</td>
-                      <td className="py-2.5 px-4 text-slate-600 dark:text-slate-400">{d}</td>
+                    <tr key={feat} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
+                      <td className="py-2.5 px-4 font-medium text-slate-900 dark:text-white whitespace-nowrap">{feat}</td>
+                      <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300">{a}</td>
+                      <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300">{b}</td>
+                      <td className="py-2.5 px-4 font-bold text-emerald-700 dark:text-[#34d399]">{c}</td>
+                      <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300">{d}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1616,6 +1690,9 @@ export function LandingPage() {
             </div>
           </div>
         )}
+
+        {/* Fair Billing Policy + Collapsible Sample Flat-Rate Guide */}
+        <FairBillingPolicy variant="landing" className="mt-14" />
       </section>
 
       {/* ── Section: Regional Coverage Hubs (CONCISE CARDS) ────────────── */}

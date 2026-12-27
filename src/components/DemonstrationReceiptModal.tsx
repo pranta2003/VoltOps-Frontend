@@ -96,7 +96,10 @@ export function DemonstrationReceiptModal({
             <div className="font-semibold text-[var(--text-primary)]">{formattedDate}</div>
             <div className="text-[var(--text-secondary)]">Payment ID: {purchase.purchaseId}</div>
             <div className="text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
-              Method: Demo Payment
+              Method:{" "}
+              {purchase.paymentMethod === "DIRECT_ACTIVATION"
+                ? "Direct Activation (৳0/mo)"
+                : purchase.gatewayName || "Demo Payment"}
             </div>
           </div>
         </div>
@@ -124,7 +127,7 @@ export function DemonstrationReceiptModal({
                   {purchase.arrivalSla}
                 </td>
                 <td className="py-3 px-3 text-center font-bold">
-                  {purchase.includedVisits}
+                  {purchase.includedVisits === null ? "Pay Per Job" : purchase.includedVisits}
                 </td>
                 <td className="py-3 px-3.5 text-right font-mono font-bold">
                   {formatBdt(purchase.amount)}
@@ -150,7 +153,7 @@ export function DemonstrationReceiptModal({
               </tr>
               <tr className="border-t border-[var(--border)] font-bold text-sm">
                 <td colSpan={3} className="py-2.5 px-3.5 text-right text-[var(--text-primary)]">
-                  Total Paid (Demo)
+                  {purchase.totalAmount === 0 ? "Total Due Today" : "Total Paid"}
                 </td>
                 <td className="py-2.5 px-3.5 text-right font-mono text-emerald-600 dark:text-emerald-400">
                   {formatBdt(purchase.totalAmount)}

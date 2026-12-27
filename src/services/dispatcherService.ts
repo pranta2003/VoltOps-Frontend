@@ -639,11 +639,10 @@ export const dispatcherService = {
     if (dto.slaDeadline !== undefined) {
       slaDeadline = dto.slaDeadline;
     } else if (plan === "247-priority") {
-      slaDeadline = new Date(Date.now() + 20 * 60 * 1000).toISOString();
-    } else if (plan === "247-standard") {
+      // Plan C (24/7 Priority SLA): 30–40 min physical arrival SLA (40m deterministic ceiling)
       slaDeadline = new Date(Date.now() + 40 * 60 * 1000).toISOString();
     } else {
-      // 8hr Daily window or Custom coverage: no physical arrival SLA
+      // Plan A (Pay-As-You-Go), Plan B (Office Care AMC), or Plan D (Custom): no automatic emergency arrival SLA
       slaDeadline = null;
     }
 

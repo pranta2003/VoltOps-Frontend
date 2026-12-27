@@ -305,7 +305,7 @@ export function TechnicianDashboard() {
               })()}
               subtext={
                 enRouteJob
-                  ? `Target: 20m · ${enRouteJob.assetName}`
+                  ? `Target: 30–40m · ${enRouteJob.assetName}`
                   : "No Active Transit Alarm"
               }
               icon={ClockIcon}

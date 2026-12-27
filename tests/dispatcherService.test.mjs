@@ -481,8 +481,7 @@ class TestDispatcherService {
       if (dto.slaDeadline !== undefined) {
         slaDeadline = dto.slaDeadline;
       } else if (plan === "247-priority") {
-        slaDeadline = new Date(Date.now() + 20 * 60 * 1000).toISOString();
-      } else if (plan === "247-standard") {
+        // Plan C (24/7 Priority SLA): 30–40 min emergency arrival SLA (40-min ceiling)
         slaDeadline = new Date(Date.now() + 40 * 60 * 1000).toISOString();
       }
 
@@ -1016,46 +1015,43 @@ test("Test 17: Disqualifies unverified credentials (tech-10) and wrong trade", a
 // PRIORITY 3: CANONICAL SLA COVERAGE PLANS & PHYSICAL ARRIVAL COMMITMENTS
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("Test 18: SLA Plan A (8-Hour Daily Window) has strictly NO physical arrival SLA", async () => {
+test("Test 18: SLA Plan A (Pay-As-You-Go) has strictly NO emergency physical arrival SLA", async () => {
   const mock = new MockAxios();
   const service = new TestDispatcherService(mock);
 
   const res = await service.convertRequestToWorkOrder({
-    requestId: "SR-1003", // Plan A
+    requestId: "SR-1003", // Plan A (Pay-As-You-Go)
   });
 
   assert.equal(res.data.coveragePlan, "8hr");
-  assert.equal(res.data.slaDeadline, null, "Plan A has NO physical arrival SLA");
+  assert.equal(res.data.slaDeadline, null, "Plan A (Pay-As-You-Go) has NO emergency physical arrival SLA");
 });
 
-test("Test 19: SLA Plan B (24/7 Standard) enforces 40-minute physical arrival SLA", async () => {
+test("Test 19: SLA Plan B (Office Care Monthly AMC) uses 08:00–17:00 window with NO emergency arrival timer", async () => {
   const mock = new MockAxios();
   const service = new TestDispatcherService(mock);
 
   const res = await service.convertRequestToWorkOrder({
-    requestId: "SR-1002", // Plan B
+    requestId: "SR-1002", // Plan B (Office Care AMC)
   });
 
   assert.equal(res.data.coveragePlan, "247-standard");
-  assert.ok(res.data.slaDeadline, "Plan B must have a physical arrival SLA deadline");
-
-  const diffMinutes = Math.round((new Date(res.data.slaDeadline).getTime() - Date.now()) / (60 * 1000));
-  assert.ok(diffMinutes >= 39 && diffMinutes <= 41, `Expected ~40m arrival SLA, got ${diffMinutes}m`);
+  assert.equal(res.data.slaDeadline, null, "Plan B (Office Care) has no 24/7 emergency arrival SLA timer");
 });
 
-test("Test 20: SLA Plan C (24/7 Priority) enforces 20-minute rapid physical arrival SLA", async () => {
+test("Test 20: SLA Plan C (24/7 Priority SLA) enforces 30–40 min emergency arrival SLA (40-min ceiling)", async () => {
   const mock = new MockAxios();
   const service = new TestDispatcherService(mock);
 
   const res = await service.convertRequestToWorkOrder({
-    requestId: "SR-1001", // Plan C
+    requestId: "SR-1001", // Plan C (24/7 Priority SLA)
   });
 
   assert.equal(res.data.coveragePlan, "247-priority");
   assert.ok(res.data.slaDeadline, "Plan C must have a physical arrival SLA deadline");
 
   const diffMinutes = Math.round((new Date(res.data.slaDeadline).getTime() - Date.now()) / (60 * 1000));
-  assert.ok(diffMinutes >= 19 && diffMinutes <= 21, `Expected ~20m rapid arrival SLA, got ${diffMinutes}m`);
+  assert.ok(diffMinutes >= 39 && diffMinutes <= 41, `Expected ~40m ceiling arrival SLA, got ${diffMinutes}m`);
 });
 
 test("Test 21: SLA Plan D (Custom Coverage) enforces negotiated terms with NO invented SLA", async () => {

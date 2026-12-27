@@ -19,10 +19,41 @@ export const PLAN_TIER_RANK: Record<CoveragePlanId, number> = {
 export function normalizePendingPlanValue(raw?: string | null): CoveragePlanId | null {
   if (!raw) return null;
   const cleaned = raw.trim().toLowerCase();
-  if (cleaned === "8hr" || cleaned === "8hr-daily" || cleaned === "plan_a") return "8hr";
-  if (cleaned === "standard" || cleaned === "247-standard" || cleaned === "plan_b") return "247-standard";
-  if (cleaned === "priority" || cleaned === "247-priority" || cleaned === "plan_c") return "247-priority";
-  if (cleaned === "custom" || cleaned === "custom-coverage" || cleaned === "plan_d") return "custom";
+  if (
+    cleaned === "8hr" ||
+    cleaned === "8hr-daily" ||
+    cleaned === "plan_a" ||
+    cleaned === "pay-as-you-go" ||
+    cleaned === "payg"
+  ) {
+    return "8hr";
+  }
+  if (
+    cleaned === "standard" ||
+    cleaned === "247-standard" ||
+    cleaned === "plan_b" ||
+    cleaned === "office-care" ||
+    cleaned === "amc"
+  ) {
+    return "247-standard";
+  }
+  if (
+    cleaned === "priority" ||
+    cleaned === "247-priority" ||
+    cleaned === "plan_c" ||
+    cleaned === "priority-sla"
+  ) {
+    return "247-priority";
+  }
+  if (
+    cleaned === "custom" ||
+    cleaned === "custom-coverage" ||
+    cleaned === "plan_d" ||
+    cleaned === "enterprise" ||
+    cleaned === "enterprise-custom"
+  ) {
+    return "custom";
+  }
   return VALID_PENDING_PLANS.has(cleaned as CoveragePlanId) ? (cleaned as CoveragePlanId) : null;
 }
 

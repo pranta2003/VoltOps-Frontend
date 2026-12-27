@@ -72,18 +72,18 @@ test("buildChatHistory preserves mixed EN and BN turns including latest assistan
   const conversation = [
     { id: "msg-welcome-en", sender: "assistant", text: "Welcome to VoltOps Commercial Support!" },
     { id: "usr-1", sender: "user", text: "What is Plan C arrival SLA?" },
-    { id: "bot-1", sender: "assistant", text: "Plan C guarantees a 20-minute physical arrival SLA." },
+    { id: "bot-1", sender: "assistant", text: "Plan C guarantees a 30–40 minute emergency arrival SLA." },
     // User toggles EN -> BN mid-conversation and asks follow-up
     { id: "bot-err", sender: "assistant", text: "Network error", isError: true },
     { id: "usr-2", sender: "user", text: "এই প্ল্যানের মাসিক ফি কত?" },
-    { id: "bot-2", sender: "assistant", text: "Plan C-এর মাসিক ফি ৳১২,০০০।" },
+    { id: "bot-2", sender: "assistant", text: "Plan C-এর মাসিক ফি ৳৮,০০০ (+৫% ভ্যাট = ৳৮,৪০০)।" },
   ];
 
   const history = buildChatHistory(conversation, CHAT_HISTORY_LIMIT);
   assert.equal(history.length, 5);
   assert.deepEqual(history[0], { role: "assistant", content: "Welcome to VoltOps Commercial Support!" });
-  assert.deepEqual(history[2], { role: "assistant", content: "Plan C guarantees a 20-minute physical arrival SLA." });
-  assert.deepEqual(history[4], { role: "assistant", content: "Plan C-এর মাসিক ফি ৳১২,০০০।" });
+  assert.deepEqual(history[2], { role: "assistant", content: "Plan C guarantees a 30–40 minute emergency arrival SLA." });
+  assert.deepEqual(history[4], { role: "assistant", content: "Plan C-এর মাসিক ফি ৳৮,০০০ (+৫% ভ্যাট = ৳৮,৪০০)।" });
 
   let captured = null;
   await sendSupportChatMessage(
@@ -91,13 +91,13 @@ test("buildChatHistory preserves mixed EN and BN turns including latest assistan
     {
       postFn: async (url, data, config) => {
         captured = { url, data, config };
-        return { data: { reply: "Plan C is ৳12,000/month with a 20-minute arrival SLA." } };
+        return { data: { reply: "Plan C is ৳8,000/month (+5% VAT) with a 30–40 minute emergency arrival SLA." } };
       },
     }
   );
   assert.equal(captured.data.lang, "en");
   assert.equal(captured.data.history.length, 5);
-  assert.equal(captured.data.history[4].content, "Plan C-এর মাসিক ফি ৳১২,০০০।");
+  assert.equal(captured.data.history[4].content, "Plan C-এর মাসিক ফি ৳৮,০০০ (+৫% ভ্যাট = ৳৮,৪০০)।");
 });
 
 test("sendSupportChatMessage passes 25000ms timeout, lang, and last 10 history items", async () => {
@@ -112,7 +112,7 @@ test("sendSupportChatMessage passes 25000ms timeout, lang, and last 10 history i
     {
       postFn: async (url, data, config) => {
         captured = { url, data, config };
-        return { data: { reply: "Because Plan C guarantees 20-minute arrival." } };
+        return { data: { reply: "Because Plan C guarantees 30–40 minute emergency arrival." } };
       },
     }
   );
@@ -123,7 +123,7 @@ test("sendSupportChatMessage passes 25000ms timeout, lang, and last 10 history i
   assert.equal(captured.data.message, "why");
   assert.equal(captured.data.history.length, 10);
   assert.equal(captured.data.history[0].content, "msg-4");
-  assert.equal(res.data.reply, "Because Plan C guarantees 20-minute arrival.");
+  assert.equal(res.data.reply, "Because Plan C guarantees 30–40 minute emergency arrival.");
 });
 
 test("sendSupportChatMessage retries once automatically on 502/503/504 and network errors", async () => {

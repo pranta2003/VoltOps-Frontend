@@ -1,26 +1,27 @@
 // ============================================================================
-// VoltOps Subscription Service-Credit Business Logic Layer
+// VoltOps Subscription Service-Credit Business Logic Layer (Hybrid Model)
 // ============================================================================
 // Strictly enforces commercial subscription entitlements and service credit rules.
-// 
+//
 // ENTITLEMENT ALLOWANCES:
-// - Plan A (8-Hour Daily Coverage): 15 included visits per billing cycle
-// - Plan B (24/7 Standard Coverage): 25 included visits per billing cycle
-// - Plan C (24/7 Priority Coverage): 30 included visits per billing cycle
-// - Plan D (Custom Enterprise Coverage): Negotiated allowance (strictly configured per account; never defaults to 20 or unlimited)
+// - Plan A (Pay-As-You-Go): Unbounded pay-per-job (৳0/mo + ৳350 inspection + flat-rate tasks)
+// - Plan B (Office Care — Monthly AMC): 4 standard visits per cycle + 1 preventive checkup/mo + 10% off flat-rate
+// - Plan C (24/7 Priority SLA): 8 visits per cycle + 2 preventive checkups/mo + 30–40 min arrival SLA
+// - Plan D (Enterprise Custom): Negotiated allowance (strictly configured per account)
 //
 // CREDIT CONSUMPTION RULES:
-// 1. One approved service request / work order consumes one service credit.
-// 2. Assigning multiple technicians to the same work order must NOT consume multiple credits.
-// 3. A request cancelled before dispatch must NOT consume a credit.
-// 4. Follow-up visits for the same unresolved work order must NOT consume another credit.
-// 5. Once the included allowance is exhausted, block standard included request submissions.
-// 6. Plan D uses an explicitly configured negotiated allowance. If missing, it displays
+// 1. One approved service request / work order consumes one service credit (on Plan B / C / configured Plan D).
+// 2. Plan A (Pay-As-You-Go) has no monthly visit cap and is never locked by visit exhaustion.
+// 3. Assigning multiple technicians to the same work order must NOT consume multiple credits.
+// 4. A request cancelled before dispatch must NOT consume a credit.
+// 5. Follow-up visits for the same unresolved work order must NOT consume another credit.
+// 6. Once the included allowance on Plan B/C is exhausted, block standard included request submissions.
+// 7. Plan D uses an explicitly configured negotiated allowance. If missing, it displays
 //    "Allowance to be confirmed" and blocks standard included submissions until configured.
-// 7. Demonstration data only: local preview state, pending future backend authoritative billing.
 // ============================================================================
 
 import { CoveragePlanId, ServiceRequest, WorkOrder } from "../types";
+import { COVERAGE_PLANS } from "../config/coveragePricing";
 import { operationalStore } from "./operationalStore";
 
 export function getCustomerActivePlan(customerId?: string): CoveragePlanId | null {
@@ -32,19 +33,22 @@ export function getCustomerActivePlan(customerId?: string): CoveragePlanId | nul
 }
 
 export const PLAN_INCLUDED_VISITS: Record<CoveragePlanId, number | null> = {
-  "8hr": 15,
-  "247-standard": 25,
-  "247-priority": 30,
-  custom: null, // Strictly negotiated; must not default to 20 or unlimited
+  "8hr": null, // Pay-As-You-Go: unbounded pay-per-job
+  "247-standard": 4, // Office Care (Monthly AMC)
+  "247-priority": 8, // 24/7 Priority SLA
+  custom: null, // Strictly negotiated; must not default to an invented value
 };
 
 export interface SubscriptionEntitlement {
   hasActiveSubscription: boolean;
   planId: CoveragePlanId | null;
   planName: string;
-  includedVisits: number | null; // null for unconfigured Plan D or no plan
+  isPayAsYouGo?: boolean;
+  preventiveCheckupsPerMonth?: number | null;
+  flatRateDiscountPct?: number;
+  includedVisits: number | null; // null for Pay-As-You-Go (unbounded) or unconfigured Plan D
   usedVisits: number;
-  remainingVisits: number | null; // null for unconfigured Plan D or no plan
+  remainingVisits: number | null; // null for Pay-As-You-Go or unconfigured Plan D
   billingCycleResetDate: string;
   isExhausted: boolean;
   isNegotiated: boolean;
@@ -57,51 +61,39 @@ export interface CreditEligibilityResult {
   canSubmit: boolean;
   isExhausted: boolean;
   needsConfiguration: boolean;
-  remainingVisits: number;
+  remainingVisits: number | null;
   reason?: string;
 }
 
 /**
  * Calculates used service visits for a customer based strictly on approved, non-cancelled work orders.
- *
- * Rules:
- * - Each distinct approved work order (not cancelled) consumes 1 credit.
- * - Multiple technicians on the same work order do NOT consume multiple credits.
- * - Work orders cancelled before dispatch (status: CANCELLED) do NOT consume credits.
- * - Requests cancelled before conversion (status: CANCELLED) do NOT consume credits.
- * - Work orders sharing the same root workOrderId or follow-up references do not double-deduct.
  */
 export function calculateUsedCredits(
   customerId: string,
   requests: ServiceRequest[],
   workOrders: WorkOrder[]
 ): { usedCount: number; eligibleWorkOrderIds: string[] } {
-  // Find all requests belonging to this customer (or demo customer)
   const customerRequests = requests.filter(
     (r) => r.customerId === customerId || customerId === "cust-epz-01" || r.customerName.includes("Apex")
   );
 
   const customerRequestIds = new Set(customerRequests.map((r) => r.id));
 
-  // Find all work orders linked to this customer either directly or via customer request
   const customerWorkOrders = workOrders.filter(
     (wo) =>
       customerRequestIds.has(wo.requestId) ||
       wo.customerName.includes("Apex") ||
-      (wo.id === "WO-3006" || wo.id === "WO-2048")
+      wo.id === "WO-3006" ||
+      wo.id === "WO-2048"
   );
 
-  // Filter for valid approved work orders that are NOT cancelled
-  // Note: Only non-cancelled work orders consume credits
   const consumedWorkOrderIds = new Set<string>();
 
   for (const wo of customerWorkOrders) {
     if (wo.status === "CANCELLED") {
-      continue; // Cancelled work orders consume NO credit
+      continue;
     }
-
-    // Normalizing root work order ID to ensure follow-ups do not duplicate deductions
-    const rootId = wo.id.split("-f")[0]; // strips any follow-up suffix like WO-3006-f1
+    const rootId = wo.id.split("-f")[0];
     consumedWorkOrderIds.add(rootId);
   }
 
@@ -128,6 +120,9 @@ export function getSubscriptionEntitlement(
       hasActiveSubscription: false,
       planId: null,
       planName: "No Active Subscription",
+      isPayAsYouGo: false,
+      preventiveCheckupsPerMonth: 0,
+      flatRateDiscountPct: 0,
       includedVisits: null,
       usedVisits: usedCount,
       remainingVisits: null,
@@ -140,14 +135,35 @@ export function getSubscriptionEntitlement(
     };
   }
 
+  const planConfig = COVERAGE_PLANS[planId];
+  const isPayAsYouGo = planId === "8hr";
   const isNegotiated = planId === "custom";
 
-  // Plan D: Must use explicitly configured negotiated allowance; never default to 20 or unlimited
+  if (isPayAsYouGo) {
+    return {
+      hasActiveSubscription: true,
+      planId,
+      planName: planConfig.name,
+      isPayAsYouGo: true,
+      preventiveCheckupsPerMonth: 0,
+      flatRateDiscountPct: 0,
+      includedVisits: null,
+      usedVisits: usedCount,
+      remainingVisits: null,
+      billingCycleResetDate: "Pay Per Job",
+      isExhausted: false,
+      isNegotiated: false,
+      needsConfiguration: false,
+      statusMessage: "Pay-Per-Job (No Visit Cap)",
+      eligibleWorkOrderIds,
+    };
+  }
+
   const includedVisits: number | null = isNegotiated
-    ? (typeof customNegotiatedAllowance === "number" && !isNaN(customNegotiatedAllowance)
-        ? customNegotiatedAllowance
-        : null)
-    : (PLAN_INCLUDED_VISITS[planId] ?? 25);
+    ? typeof customNegotiatedAllowance === "number" && !isNaN(customNegotiatedAllowance)
+      ? customNegotiatedAllowance
+      : null
+    : PLAN_INCLUDED_VISITS[planId] ?? 4;
 
   const needsConfiguration = isNegotiated && includedVisits === null;
 
@@ -156,11 +172,6 @@ export function getSubscriptionEntitlement(
     : Math.max(0, (includedVisits as number) - usedCount);
 
   const isExhausted = !needsConfiguration && remainingVisits === 0;
-
-  let planName = "24/7 Standard Coverage";
-  if (planId === "8hr") planName = "8-Hour Daily Coverage";
-  else if (planId === "247-priority") planName = "24/7 Priority Coverage";
-  else if (planId === "custom") planName = "Custom Enterprise Coverage";
 
   let statusMessage = "Allowance to be confirmed";
   if (!needsConfiguration) {
@@ -172,7 +183,10 @@ export function getSubscriptionEntitlement(
   return {
     hasActiveSubscription: true,
     planId,
-    planName,
+    planName: planConfig?.name || "Office Care",
+    isPayAsYouGo: false,
+    preventiveCheckupsPerMonth: planConfig?.preventiveCheckupsPerMonth ?? null,
+    flatRateDiscountPct: planConfig?.flatRateDiscountPct ?? 0,
     includedVisits,
     usedVisits: usedCount,
     remainingVisits,
@@ -186,7 +200,7 @@ export function getSubscriptionEntitlement(
 }
 
 /**
- * Validates whether the customer can submit an included service request.
+ * Validates whether the customer can submit a service request.
  */
 export function checkCreditEligibility(
   customerId: string,
@@ -203,7 +217,16 @@ export function checkCreditEligibility(
     customNegotiatedAllowance
   );
 
-  // If Plan D and negotiated allowance has not been configured, block standard included requests
+  // Plan A (Pay-As-You-Go) has unbounded visits (billed per job)
+  if (entitlement.isPayAsYouGo) {
+    return {
+      canSubmit: true,
+      isExhausted: false,
+      needsConfiguration: false,
+      remainingVisits: null,
+    };
+  }
+
   if (entitlement.needsConfiguration) {
     return {
       canSubmit: false,

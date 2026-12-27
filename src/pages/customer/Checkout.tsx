@@ -44,12 +44,25 @@ interface PaymentGatewayOption {
 
 const PAYMENT_GATEWAYS: PaymentGatewayOption[] = [
   {
+    id: "sslcommerz",
+    name: "SSLCommerz (Visa / Mastercard / AMEX / bKash / Nagad)",
+    subtitle: "Cards, Mobile Banking, Net Banking & Bangla QR Gateway",
+    badgeText: "SSLCommerz",
+    badgeBg: "bg-[#1F4B5B] text-white",
+    recommended: true,
+    merchantNumber: "01700-000000",
+    instructions: [
+      "Proceed directly to SSLCommerz Sandbox EasyCheckout to pay with Cards, Mobile Banking, or Net Banking.",
+      "Authorize the exact Total Due in BDT (৳) including 5% VAT.",
+      "Your subscription activates automatically upon sandbox confirmation.",
+    ],
+  },
+  {
     id: "bkash",
     name: "bKash Payment",
     subtitle: "Instant MFS checkout via bKash App or *247#",
     badgeText: "bKash",
     badgeBg: "bg-[#E2136E] text-white",
-    recommended: true,
     merchantNumber: "01700-000000",
     instructions: [
       "Open your bKash App and select Make Payment (or dial *247#).",
@@ -81,19 +94,6 @@ const PAYMENT_GATEWAYS: PaymentGatewayOption[] = [
       "Open Rocket App or dial *322# and choose Merchant Pay.",
       "Enter VoltOps Merchant Number 01700-000000 and the exact BDT amount.",
       "Enter the generated Transaction ID below to complete verification.",
-    ],
-  },
-  {
-    id: "sslcommerz",
-    name: "SSLCommerz (Visa / Mastercard / AMEX / Bangla QR)",
-    subtitle: "Cards, Internet Banking & Bangla QR Gateway",
-    badgeText: "SSLCommerz",
-    badgeBg: "bg-[#1F4B5B] text-white",
-    merchantNumber: "01700-000000",
-    instructions: [
-      "Select Card / Bangla QR on SSLCommerz or transfer to Merchant ID 01700-000000.",
-      "Authorize the exact Total Due in BDT (৳) with 3D-Secure / OTP.",
-      "Paste your SSLCommerz Transaction ID (e.g. VOLT2026TXN) below.",
     ],
   },
 ];
@@ -140,9 +140,10 @@ export function Checkout() {
   const [contactPhone, setContactPhone] = useState("+880 1711-234567");
 
   // Payment processing lifecycle state
-  const [selectedGatewayId, setSelectedGatewayId] = useState<PaymentGatewayId>("bkash");
+  const [selectedGatewayId, setSelectedGatewayId] = useState<PaymentGatewayId>("sslcommerz");
   const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
   const [sslcommerzRedirecting, setSslcommerzRedirecting] = useState(false);
+  const [directActivating, setDirectActivating] = useState(false);
   const [gatewaySuccessNotice, setGatewaySuccessNotice] = useState<string | null>(
     isPaymentSuccess
       ? "SSLCommerz payment confirmed! Your coverage plan is now active."
@@ -167,11 +168,13 @@ export function Checkout() {
   const selectedGateway =
     PAYMENT_GATEWAYS.find((g) => g.id === selectedGatewayId) || PAYMENT_GATEWAYS[0];
 
+  const isPayAsYouGo = selectedPlanId === "8hr" || planPricing.monthlyBdtPrice === 0;
+
   // Arithmetic calculations in BDT
-  const baseMonthlyPrice = planPricing.monthlyBdtPrice || 4000;
-  const multiplier = billingPeriod === "Annual" ? 12 * 0.9 : 1; // 10% discount for annual
+  const baseMonthlyPrice = planPricing.monthlyBdtPrice ?? 0;
+  const multiplier = !isPayAsYouGo && billingPeriod === "Annual" ? 12 * 0.9 : 1; // 10% discount for annual on paid AMC/SLA plans
   const baseAmount = Math.round(baseMonthlyPrice * multiplier);
-  const vatAmount = Math.round(baseAmount * 0.05); // 5% illustrative prototype VAT
+  const vatAmount = isPayAsYouGo ? 0 : Math.round(baseAmount * 0.05); // 5% VAT on monthly/annual plans
   const totalAmount = baseAmount + vatAmount;
 
   useEffect(() => {
@@ -195,13 +198,14 @@ export function Checkout() {
       }
       if (isPaymentSuccess && liveSub.planId) {
         const activePricing = getCoveragePlanPricing(liveSub.planId);
-        const activeBase = activePricing.monthlyBdtPrice || baseAmount;
-        const activeVat = Math.round(activeBase * 0.05);
+        const activeIsPayg = liveSub.planId === "8hr" || activePricing.monthlyBdtPrice === 0;
+        const activeBase = activePricing.monthlyBdtPrice ?? baseAmount;
+        const activeVat = activeIsPayg ? 0 : Math.round(activeBase * 0.05);
         setSelectedPlanId(liveSub.planId);
         setCompletedPurchase((prev) =>
           prev || {
             purchaseId: `PUR-${Date.now().toString().slice(-6)}`,
-            receiptId: `REC-SSLCZ-${Date.now().toString().slice(-6)}`,
+            receiptId: `REC-${activeIsPayg ? "PAYG" : "SSLCZ"}-${Date.now().toString().slice(-6)}`,
             date: new Date().toISOString(),
             customerId: user?.id || "cust-epz-01",
             customerName: user?.name || contactName,
@@ -209,17 +213,17 @@ export function Checkout() {
             facilityAddress,
             planId: liveSub.planId!,
             planName: activePricing.name,
-            includedVisits: activePricing.includedVisits || liveSub.includedVisits || 15,
+            includedVisits: activePricing.includedVisits ?? liveSub.includedVisits ?? null,
             arrivalSla: activePricing.arrivalSlaLabel,
-            billingPeriod,
+            billingPeriod: activeIsPayg ? "Monthly" : billingPeriod,
             amount: activeBase,
             vatAmount: activeVat,
             totalAmount: activeBase + activeVat,
             currency: "BDT",
-            paymentMethod: "REAL_GATEWAY",
-            paymentStatus: "DEMO_PAID",
-            gatewayName: "SSLCommerz Sandbox",
-            transactionId: returnedTranId || `SSLCZ-${Date.now().toString().slice(-6)}`,
+            paymentMethod: activeIsPayg ? "DIRECT_ACTIVATION" : "REAL_GATEWAY",
+            paymentStatus: activeIsPayg ? "ACTIVE_FREE" : "DEMO_PAID",
+            gatewayName: activeIsPayg ? "Direct Activation (৳0/mo)" : "SSLCommerz Sandbox",
+            transactionId: returnedTranId || `${activeIsPayg ? "PAYG" : "SSLCZ"}-${Date.now().toString().slice(-6)}`,
           }
         );
       }
@@ -237,24 +241,125 @@ export function Checkout() {
     setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 1800);
   }
 
+  async function handleActivatePayAsYouGo() {
+    if (checkoutStep !== "form" || completedPurchase || directActivating) return;
+    setDirectActivating(true);
+    setTxnError(null);
+    setGatewayNotice(null);
+
+    const suffix = Date.now().toString().slice(-6);
+    let resolvedTranId = `PAYG-${suffix}`;
+
+    try {
+      const res = await api.post<{
+        activated?: boolean;
+        mode?: string;
+        planCode?: string;
+        tranId?: string;
+        gatewayUrl?: string;
+        data?: {
+          activated?: boolean;
+          mode?: string;
+          tranId?: string;
+          gatewayUrl?: string;
+        };
+      }>("/customers/subscription/sslcommerz/init", {
+        plan: toCanonicalPlanKey(planPricing.id),
+        billingCycle: "Monthly",
+        facilityName: facilityName.trim() || user?.company || undefined,
+        facilityAddress: facilityAddress.trim() || undefined,
+        contactPhone: contactPhone.trim() || undefined,
+      });
+
+      const payload = res?.data?.data ?? res?.data;
+      if (payload?.tranId) {
+        resolvedTranId = payload.tranId;
+      }
+
+      // Live backend returns { activated: true, mode: "zero_fee_direct", ... } without external redirect
+      if (payload?.mode === "zero_fee_direct" || payload?.activated) {
+        setGatewaySuccessNotice(
+          "Pay-As-You-Go activated! No monthly fee — submit breakdown requests anytime."
+        );
+      }
+    } catch (err: any) {
+      const isNetworkOrUnmounted =
+        !err?.response || err?.code === "ERR_NETWORK" || err?.response?.status === 404;
+      if (!isNetworkOrUnmounted) {
+        setGatewayNotice(
+          extractApiErrorMessage(err, "Failed to activate Pay-As-You-Go plan. Please try again.")
+        );
+        setDirectActivating(false);
+        return;
+      }
+      // Graceful fallback when running against offline local preview
+      setGatewaySuccessNotice(
+        "Pay-As-You-Go activated! No monthly fee — pay per job with ৳350 inspection + Flat-Rate pricing."
+      );
+    }
+
+    const newPurchase: CustomerPurchase = {
+      purchaseId: `PUR-${suffix}`,
+      receiptId: `REC-PAYG-${suffix}`,
+      date: new Date().toISOString(),
+      customerId: user?.id || "cust-epz-01",
+      customerName: contactName.trim() || user?.name || "Commercial Facility Manager",
+      company: facilityName.trim() || user?.company || "Apex Spinning & Weaving Mills",
+      facilityAddress: facilityAddress.trim() || "Plot 14-18, Sector 3, Savar DEPZ, Dhaka",
+      planId: "8hr",
+      planName: planPricing.name,
+      includedVisits: null,
+      arrivalSla: planPricing.arrivalSlaLabel,
+      billingPeriod: "Monthly",
+      amount: 0,
+      vatAmount: 0,
+      totalAmount: 0,
+      currency: "BDT",
+      paymentMethod: "DIRECT_ACTIVATION",
+      paymentStatus: "ACTIVE_FREE",
+      gatewayName: "Direct Activation (৳0/mo)",
+      transactionId: resolvedTranId,
+    };
+
+    operationalStore.addPurchase(newPurchase);
+    clearPendingPlan();
+    setCompletedPurchase(newPurchase);
+    setCheckoutStep("success");
+    setDirectActivating(false);
+  }
+
   async function handleOpenPaymentModal() {
+    if (isPayAsYouGo) {
+      await handleActivatePayAsYouGo();
+      return;
+    }
     if (checkoutStep !== "form" || completedPurchase || sslcommerzRedirecting) return;
     setTxnError(null);
     setGatewayNotice(null);
     if (selectedGatewayId === "sslcommerz") {
       setSslcommerzRedirecting(true);
       try {
-        const res = await api.post<{ gatewayUrl?: string; data?: { gatewayUrl?: string } }>(
-          "/customers/subscription/sslcommerz/init",
-          {
-            plan: toCanonicalPlanKey(planPricing.id),
-            billingCycle: billingPeriod,
-            facilityName: facilityName.trim() || user?.company || undefined,
-            facilityAddress: facilityAddress.trim() || undefined,
-            contactPhone: contactPhone.trim() || undefined,
-          }
-        );
-        const gatewayUrl = res?.data?.gatewayUrl || res?.data?.data?.gatewayUrl;
+        const res = await api.post<{
+          activated?: boolean;
+          mode?: string;
+          tranId?: string;
+          gatewayUrl?: string;
+          data?: { activated?: boolean; mode?: string; tranId?: string; gatewayUrl?: string };
+        }>("/customers/subscription/sslcommerz/init", {
+          plan: toCanonicalPlanKey(planPricing.id),
+          billingCycle: billingPeriod,
+          facilityName: facilityName.trim() || user?.company || undefined,
+          facilityAddress: facilityAddress.trim() || undefined,
+          contactPhone: contactPhone.trim() || undefined,
+        });
+        const payload = res?.data?.data ?? res?.data;
+        if (payload?.mode === "zero_fee_direct" || payload?.activated) {
+          clearPendingPlan();
+          setGatewaySuccessNotice("Your coverage plan is now active.");
+          setCheckoutStep("success");
+          return;
+        }
+        const gatewayUrl = payload?.gatewayUrl;
         if (gatewayUrl) {
           window.location.assign(gatewayUrl);
           return;
@@ -337,7 +442,7 @@ export function Checkout() {
       facilityAddress: facilityAddress.trim() || "Plot 14-18, Sector 3, Savar DEPZ, Dhaka",
       planId: planPricing.id,
       planName: planPricing.name,
-      includedVisits: planPricing.includedVisits || 30,
+      includedVisits: planPricing.includedVisits,
       arrivalSla: planPricing.arrivalSlaLabel,
       billingPeriod,
       amount: baseAmount,
@@ -424,7 +529,7 @@ export function Checkout() {
               </div>
 
               {/* 3 Standard Plan Selection Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
                 {(["8hr", "247-standard", "247-priority"] as CoveragePlanId[]).map((pid) => {
                   const p = COVERAGE_PLANS[pid];
                   const isSelected = selectedPlanId === pid;
@@ -441,7 +546,12 @@ export function Checkout() {
                     >
                       {p.isPopular && (
                         <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-bold uppercase">
-                          Popular
+                          Fastest
+                        </span>
+                      )}
+                      {pid === "8hr" && (
+                        <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-teal-600 text-white text-[9px] font-bold uppercase">
+                          ৳0 / mo
                         </span>
                       )}
                       <div>
@@ -449,10 +559,14 @@ export function Checkout() {
                           {p.code}
                         </span>
                         <h3 className="font-bold text-xs text-[var(--text-primary)] mt-0.5">
-                          {p.name.split(" Coverage")[0]}
+                          {p.name}
                         </h3>
                         <div className="text-[11px] text-[var(--text-secondary)] mt-1">
-                          {p.includedVisitsLabel}
+                          {pid === "8hr"
+                            ? p.inspectionFeeLabel
+                            : pid === "247-standard"
+                            ? `${p.includedVisitsLabel} · 10% off`
+                            : p.includedVisitsLabel}
                         </div>
                       </div>
 
@@ -462,7 +576,11 @@ export function Checkout() {
                           <span className="text-[10px] text-[var(--text-muted)] font-normal">/mo</span>
                         </div>
                         <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium truncate mt-0.5">
-                          {p.arrivalSlaLabel}
+                          {pid === "8hr"
+                            ? "Pay per job · Flat-Rate"
+                            : pid === "247-standard"
+                            ? p.preventiveCheckupsLabel
+                            : p.arrivalSlaLabel}
                         </div>
                       </div>
                     </button>
@@ -475,10 +593,12 @@ export function Checkout() {
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                     <ZapIcon size={14} className="text-emerald-500" />
-                    <span>Arrival Commitment:</span>
+                    <span>{isPayAsYouGo ? "Billing Model:" : "Arrival Commitment:"}</span>
                   </span>
                   <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                    {planPricing.arrivalSlaLabel}
+                    {isPayAsYouGo
+                      ? "৳0/mo · ৳350 inspection + Flat-Rate tasks"
+                      : planPricing.arrivalSlaLabel}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
@@ -490,49 +610,72 @@ export function Checkout() {
                     {planPricing.coverageWindow}
                   </span>
                 </div>
-              </div>
-            </div>
-
-            {/* 2. Billing Period Selector */}
-            <div
-              className="rounded-xl border border-[var(--border)] p-5 shadow-xs space-y-3"
-              style={{ background: "var(--bg-surface)" }}
-            >
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                2. Billing schedule
-              </h2>
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setBillingPeriod("Monthly")}
-                  className={`p-3.5 rounded-xl border text-left transition-all ${
-                    billingPeriod === "Monthly"
-                      ? "border-emerald-500 bg-emerald-500/10 font-bold"
-                      : "border-[var(--border)] bg-[var(--bg-surface-2)] font-medium"
-                  }`}
-                >
-                  <div className="text-[var(--text-primary)]">Monthly Billing</div>
-                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">Cancel or modify anytime</div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setBillingPeriod("Annual")}
-                  className={`p-3.5 rounded-xl border text-left transition-all ${
-                    billingPeriod === "Annual"
-                      ? "border-emerald-500 bg-emerald-500/10 font-bold"
-                      : "border-[var(--border)] bg-[var(--bg-surface-2)] font-medium"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[var(--text-primary)]">Annual Commitment</span>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-600 font-bold">10% OFF</span>
+                {!isPayAsYouGo && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      Preventive Checkups &amp; Allowance:
+                    </span>
+                    <span className="text-[var(--text-secondary)] font-medium">
+                      {planPricing.preventiveCheckupsLabel} · {planPricing.includedVisitsLabel}
+                    </span>
                   </div>
-                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">12 months continuous coverage</div>
-                </button>
+                )}
               </div>
             </div>
+
+            {/* 2. Billing Period Selector (Only for Paid AMC / Priority SLA Plans) */}
+            {!isPayAsYouGo ? (
+              <div
+                className="rounded-xl border border-[var(--border)] p-5 shadow-xs space-y-3"
+                style={{ background: "var(--bg-surface)" }}
+              >
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  2. Billing schedule
+                </h2>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setBillingPeriod("Monthly")}
+                    className={`p-3.5 rounded-xl border text-left transition-all ${
+                      billingPeriod === "Monthly"
+                        ? "border-emerald-500 bg-emerald-500/10 font-bold"
+                        : "border-[var(--border)] bg-[var(--bg-surface-2)] font-medium"
+                    }`}
+                  >
+                    <div className="text-[var(--text-primary)]">Monthly Billing</div>
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">Cancel or modify anytime</div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setBillingPeriod("Annual")}
+                    className={`p-3.5 rounded-xl border text-left transition-all ${
+                      billingPeriod === "Annual"
+                        ? "border-emerald-500 bg-emerald-500/10 font-bold"
+                        : "border-[var(--border)] bg-[var(--bg-surface-2)] font-medium"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[var(--text-primary)]">Annual Commitment</span>
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-600 font-bold">10% OFF</span>
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">12 months continuous coverage</div>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div
+                className="rounded-xl border border-teal-500/30 bg-teal-500/[0.06] p-4 text-xs space-y-1.5"
+              >
+                <div className="font-bold text-teal-800 dark:text-teal-300">
+                  Zero Monthly Retainer — Pay Per Job
+                </div>
+                <p className="text-[var(--text-secondary)] leading-relaxed">
+                  Pay-As-You-Go activates immediately at <strong>৳0/mo</strong> with no payment gateway step required today. When you book a job, you pay a <strong>৳350 inspection/visit fee</strong> plus standard Flat-Rate task pricing (with our <strong>7-Day Free Rework</strong> guarantee).
+                </p>
+              </div>
+            )}
 
             {/* 3. Facility & Contact Details */}
             <div
@@ -638,19 +781,40 @@ export function Checkout() {
 
               <div className="border-b border-[var(--border)] pb-4 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--text-primary)]">{planPricing.name}</span>
+                  <span className="font-semibold text-[var(--text-primary)]">
+                    {planPricing.name} ({planPricing.code})
+                  </span>
                   <span className="font-mono font-bold text-[var(--text-primary)]">
                     {formatBdt(baseAmount)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                  <span>Schedule: {billingPeriod}</span>
+                  <span>{isPayAsYouGo ? "Billing: Pay Per Job" : `Schedule: ${billingPeriod}`}</span>
                   <span>{planPricing.includedVisitsLabel}</span>
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-emerald-600 dark:text-emerald-400">
-                  <span>Guaranteed SLA:</span>
-                  <span className="font-bold">{planPricing.arrivalSlaLabel}</span>
-                </div>
+                {isPayAsYouGo ? (
+                  <div className="flex items-center justify-between text-[11px] text-teal-700 dark:text-teal-400">
+                    <span>Inspection / Visit Fee:</span>
+                    <span className="font-bold">৳350 / job (+ Flat-Rate)</span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between text-[11px] text-emerald-600 dark:text-emerald-400">
+                      <span>Commitment:</span>
+                      <span className="font-bold">{planPricing.arrivalSlaLabel}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                      <span>Preventive Checkups:</span>
+                      <span className="font-semibold">{planPricing.preventiveCheckupsLabel}</span>
+                    </div>
+                    {planPricing.flatRateDiscountPct > 0 && (
+                      <div className="flex items-center justify-between text-[11px] text-emerald-600 dark:text-emerald-400">
+                        <span>Member Benefit:</span>
+                        <span className="font-bold">{planPricing.flatRateDiscountLabel}</span>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
 
               {/* Price Calculation */}
@@ -664,7 +828,7 @@ export function Checkout() {
                   <span className="font-mono">{formatBdt(vatAmount)}</span>
                 </div>
                 <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between font-bold text-sm text-[var(--text-primary)]">
-                  <span>Total Amount</span>
+                  <span>{isPayAsYouGo ? "Total Due Today" : "Total Amount"}</span>
                   <span className="font-mono text-base text-emerald-600 dark:text-emerald-400">
                     {formatBdt(totalAmount)}
                   </span>
@@ -707,7 +871,7 @@ export function Checkout() {
                       Confirming Transaction {transactionIdInput.trim().toUpperCase()}
                     </p>
                     <p className="text-[11px] text-[var(--text-muted)] max-w-xs mx-auto leading-relaxed">
-                      Activating {planPricing.name} ({planPricing.includedVisits || 30} visits, {planPricing.arrivalSlaLabel})...
+                      Activating {planPricing.name} ({planPricing.includedVisitsLabel}, {planPricing.arrivalSlaLabel})...
                     </p>
                   </div>
                 </div>
@@ -719,43 +883,51 @@ export function Checkout() {
 
                   <div className="space-y-1">
                     <span className="text-[10px] font-mono font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full">
-                      PAID • {completedPurchase?.gatewayName || "SSLCOMMERZ SANDBOX"}
+                      {completedPurchase?.paymentMethod === "DIRECT_ACTIVATION"
+                        ? "ACTIVATED • NO MONTHLY FEE"
+                        : `PAID • ${completedPurchase?.gatewayName || "SSLCOMMERZ SANDBOX"}`}
                     </span>
                     <h3 className="text-xl font-heading font-extrabold text-[var(--text-primary)] pt-1">
-                      Payment Receipt Confirmed
+                      {completedPurchase?.paymentMethod === "DIRECT_ACTIVATION"
+                        ? "Pay-As-You-Go Activated"
+                        : "Payment Receipt Confirmed"}
                     </h3>
                     <p className="text-xs text-[var(--text-muted)]">
-                      Subscription active for {completedPurchase?.company || facilityName}
+                      Coverage active for {completedPurchase?.company || facilityName}
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border)] text-left space-y-2 text-xs">
                     <div className="flex justify-between items-center pb-2 border-b border-[var(--border)]">
-                      <span className="text-[var(--text-muted)]">Total Paid (incl. 5% VAT)</span>
+                      <span className="text-[var(--text-muted)]">
+                        {completedPurchase?.totalAmount === 0
+                          ? "Monthly Subscription Fee"
+                          : "Total Paid (incl. 5% VAT)"}
+                      </span>
                       <span className="font-extrabold text-sm text-[var(--text-primary)]">
                         {formatBdt(completedPurchase?.totalAmount ?? totalAmount)}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-[var(--text-muted)]">Transaction ID</span>
+                      <span className="text-[var(--text-muted)]">Reference ID</span>
                       <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
                         {completedPurchase?.transactionId || returnedTranId || completedPurchase?.receiptId || "CONFIRMED"}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-[var(--text-muted)]">Subscribed Plan</span>
+                      <span className="text-[var(--text-muted)]">Active Plan</span>
                       <span className="font-semibold text-[var(--text-primary)]">
                         {completedPurchase?.planName || planPricing.name}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-[var(--text-muted)]">Payment Method</span>
+                      <span className="text-[var(--text-muted)]">Activation Method</span>
                       <span className="font-semibold text-[var(--text-primary)]">
                         {completedPurchase?.gatewayName || "SSLCommerz Sandbox"}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-[var(--text-muted)]">Guaranteed Arrival</span>
+                      <span className="text-[var(--text-muted)]">Coverage Terms</span>
                       <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                         {completedPurchase?.arrivalSla || planPricing.arrivalSlaLabel}
                       </span>
@@ -776,7 +948,7 @@ export function Checkout() {
                         className="w-full py-3 px-4 rounded-xl text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99]"
                       >
                         <CreditCardIcon size={16} />
-                        <span>View Official Receipt</span>
+                        <span>View Confirmation Receipt</span>
                       </button>
                     )}
                     <button
@@ -788,6 +960,51 @@ export function Checkout() {
                       <ArrowRightIcon size={13} />
                     </button>
                   </div>
+                </div>
+              ) : isPayAsYouGo ? (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl border border-teal-500/30 bg-teal-500/[0.06] space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-teal-800 dark:text-teal-300">
+                        Instant Pay-As-You-Go Activation
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/15 text-teal-800 dark:text-teal-300">
+                        NO MONTHLY FEE
+                      </span>
+                    </div>
+                    <ul className="space-y-1.5 text-[11px] text-[var(--text-secondary)]">
+                      <li className="flex items-center gap-2">
+                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
+                        <span>৳0/mo subscription — no upfront payment gateway required</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
+                        <span>৳350 inspection/visit fee + Standard Flat-Rate task pricing</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
+                        <span>Unbounded pay-per-job requests across all 7 trades (08:00–17:00)</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
+                        <span>Includes 7-Day Free Rework guarantee on every completed repair</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleActivatePayAsYouGo}
+                    disabled={directActivating}
+                    className="w-full py-3.5 px-4 rounded-xl text-xs font-bold text-white bg-[#1F4B5B] hover:bg-[#153742] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99] disabled:opacity-50"
+                  >
+                    <CheckCircleIcon size={15} />
+                    <span>
+                      {directActivating
+                        ? "Activating Pay-As-You-Go..."
+                        : "Activate Pay-As-You-Go (৳0/mo — Pay Per Job)"}
+                    </span>
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-3">

@@ -13,7 +13,7 @@ export function SslcommerzGateway() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const amount = searchParams.get("amount") || "2,625.00";
+  const amount = searchParams.get("amount") || "3,675.00";
   const plan = searchParams.get("plan") || "standard";
   const billingCycle = searchParams.get("billingCycle") || "Monthly";
   const tranId = searchParams.get("tran_id") || `SSLCZ-${Date.now()}`;

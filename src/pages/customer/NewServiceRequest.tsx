@@ -113,8 +113,8 @@ export function NewServiceRequest() {
   const hasActiveRequest = Boolean(activeRequest);
 
   // Subscription Allowance state - automatically inherits customer's active live plan
-  const subscription = customerService.getSubscription(user?.id);
-  const [liveSub, setLiveSub] = useState<{ planId: CoveragePlanId | null; planName: string } | null>(null);
+  const localSubscription = customerService.getSubscription(user?.id);
+  const [liveSub, setLiveSub] = useState<ReturnType<typeof customerService.getSubscription> | null>(null);
   const [subLoaded, setSubLoaded] = useState(false);
 
   useEffect(() => {
@@ -123,7 +123,7 @@ export function NewServiceRequest() {
       .fetchLiveSubscription()
       .then((sub) => {
         if (mounted) {
-          setLiveSub(sub ? { planId: sub.planId, planName: sub.planName } : null);
+          setLiveSub(sub);
           setSubLoaded(true);
         }
       })
@@ -138,7 +138,9 @@ export function NewServiceRequest() {
     };
   }, [user?.id]);
 
-  const activePlan = liveSub?.planId ?? (subLoaded ? null : subscription.planId);
+  const subscription = liveSub ?? localSubscription;
+  const activePlan = liveSub?.planId ?? (subLoaded ? localSubscription.planId : localSubscription.planId);
+  const isPayAsYouGo = Boolean(subscription.isPayAsYouGo || activePlan === "8hr");
   const planInfo = activePlan ? APPROVED_COVERAGE_PLANS[activePlan] : null;
 
   // Form states
@@ -183,14 +185,14 @@ export function NewServiceRequest() {
       return;
     }
 
-    if (subscription.needsConfiguration && !requestAsQuotation) {
+    if (!isPayAsYouGo && subscription.needsConfiguration && !requestAsQuotation) {
       setErrorMessage(
         "Your enterprise account uses a negotiated visit allowance awaiting confirmation. Please select 'Request Additional Service Pack' to submit as a quotation, or contact your account manager."
       );
       return;
     }
 
-    if (subscription.isExhausted && !requestAsQuotation) {
+    if (!isPayAsYouGo && subscription.isExhausted && !requestAsQuotation) {
       setErrorMessage(
         `Monthly service visit allowance exhausted (${subscription.includedVisits} of ${subscription.includedVisits} used). Please select 'Request Additional Service Pack' to submit as a quotation.`
       );
@@ -256,13 +258,13 @@ export function NewServiceRequest() {
 
   const slaSummary =
     activePlan === "8hr"
-      ? "Plan A · 8-Hour Operational Window"
+      ? "Plan A · Pay-As-You-Go (Pay-Per-Job · ৳350 inspection + Flat-Rate)"
       : activePlan === "247-standard"
-      ? "Plan B · 40m Arrival SLA"
+      ? "Plan B · Office Care AMC (08:00–17:00 · 10% off tasks)"
       : activePlan === "247-priority"
-      ? "Plan C · 20m Arrival SLA"
+      ? "Plan C · 24/7 Priority (30–40m Arrival SLA)"
       : activePlan === "custom"
-      ? `${liveSub?.planName || subscription.planName} · Negotiated SLA`
+      ? `${liveSub?.planName || subscription.planName} · Custom SLA`
       : "Standard Coverage";
 
   return (
@@ -311,7 +313,7 @@ export function NewServiceRequest() {
             )}
 
             {/* Subscription Service-Credit Policy Banner */}
-            {subscription.needsConfiguration && (
+            {!isPayAsYouGo && subscription.needsConfiguration && (
               <div className="p-4 rounded-xl border border-slate-300/80 dark:border-zinc-700/60 bg-slate-100 dark:bg-zinc-950/60 text-xs space-y-2">
                 <div className="flex items-start gap-2 text-slate-900 dark:text-zinc-200 font-bold">
                   <AlertTriangleIcon size={16} className="text-[#9d1d66] dark:text-[#b8287a] shrink-0 mt-0.5" />
@@ -338,7 +340,7 @@ export function NewServiceRequest() {
               </div>
             )}
 
-            {subscription.isExhausted && !subscription.needsConfiguration && (
+            {!isPayAsYouGo && subscription.isExhausted && !subscription.needsConfiguration && (
               <div className="p-4 rounded-xl border border-[#b8287a]/30 bg-[#b8287a]/10 dark:border-[#b8287a]/40 dark:bg-[#b8287a]/10 text-xs space-y-2">
                 <div className="flex items-start gap-2 text-[#9d1d66] dark:text-[#f472b6] font-bold">
                   <AlertTriangleIcon size={16} className="text-[#9d1d66] dark:text-[#b8287a] shrink-0 mt-0.5" />
@@ -501,14 +503,19 @@ export function NewServiceRequest() {
                 </Link>
                 <button
                   type="submit"
-                  disabled={isSubmitting || ((subscription.isExhausted || subscription.needsConfiguration) && !requestAsQuotation)}
+                  disabled={
+                    isSubmitting ||
+                    (!isPayAsYouGo && (subscription.isExhausted || subscription.needsConfiguration) && !requestAsQuotation)
+                  }
                   className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 dark:hover:bg-[#34d399] transition-all shadow-sm flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <span>
                     {isSubmitting
                       ? "Dispatching…"
-                      : (subscription.isExhausted || subscription.needsConfiguration) && !requestAsQuotation
-                      ? (subscription.needsConfiguration ? "Allowance Unconfigured" : "Allowance Exhausted")
+                      : !isPayAsYouGo && (subscription.isExhausted || subscription.needsConfiguration) && !requestAsQuotation
+                      ? subscription.needsConfiguration
+                        ? "Allowance Unconfigured"
+                        : "Allowance Exhausted"
                       : requestAsQuotation
                       ? "Submit Quotation Request"
                       : "Submit Service Request"}

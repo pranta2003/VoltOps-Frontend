@@ -43,7 +43,7 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
               </span>
             </div>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border border-emerald-200/80 bg-emerald-50 text-emerald-800">
-              Plan B & C
+              Plan C · Priority SLA
             </span>
           </div>
 
@@ -51,10 +51,10 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="text-5xl font-extrabold tracking-tight tabular-nums text-slate-950">
-                20–40 min
+                30–40 min
               </div>
               <p className="text-sm text-slate-600 mt-2 font-medium">
-                Certified technician on-site, guaranteed.
+                Pay-As-You-Go (৳0/mo), Office Care AMC, or 24/7 Priority dispatch.
               </p>
             </div>
 
@@ -98,7 +98,7 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
               7 Trades
             </div>
             <div className="text-xs font-medium text-slate-600 mt-1">
-              Single Contract
+              Flat-Rate Fair Billing
             </div>
           </div>
 

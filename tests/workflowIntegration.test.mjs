@@ -167,18 +167,20 @@ class WorkflowHarness {
 
   getSubscriptionEntitlement(customerId = "cust-epz-01", planId = "247-standard", customAllowance) {
     const PLAN_ALLOWANCES = {
-      "8hr": 15,
-      "247-standard": 25,
-      "247-priority": 30,
-      custom: null, // Negotiated value; strictly configured per account
+      "8hr": null, // Plan A (Pay-As-You-Go): unbounded pay-per-job
+      "247-standard": 4, // Plan B (Office Care — Monthly AMC)
+      "247-priority": 8, // Plan C (24/7 Priority SLA)
+      custom: null, // Plan D (Enterprise Custom): strictly configured per account
     };
+    const isPayAsYouGo = planId === "8hr";
     const isNegotiated = planId === "custom";
-    const included =
-      isNegotiated && typeof customAllowance === "number"
-        ? customAllowance
-        : isNegotiated
-        ? null
-        : PLAN_ALLOWANCES[planId] || 10;
+    const included = isPayAsYouGo
+      ? null
+      : isNegotiated && typeof customAllowance === "number"
+      ? customAllowance
+      : isNegotiated
+      ? null
+      : PLAN_ALLOWANCES[planId] ?? 4;
 
     const consumedWorkOrderIds = new Set();
     const customerRequests = this.requests.filter(
@@ -197,12 +199,27 @@ class WorkflowHarness {
     }
 
     const used = consumedWorkOrderIds.size;
+    if (isPayAsYouGo) {
+      return {
+        planId,
+        isPayAsYouGo: true,
+        includedVisits: null,
+        usedVisits: used,
+        remainingVisits: null,
+        isExhausted: false,
+        needsConfiguration: false,
+        statusMessage: "Pay-Per-Job (No Visit Cap)",
+        eligibleWorkOrderIds: Array.from(consumedWorkOrderIds),
+      };
+    }
+
     const needsConfiguration = isNegotiated && included === null;
     const remaining = needsConfiguration ? null : Math.max(0, included - used);
     const isExhausted = !needsConfiguration && remaining === 0;
 
     return {
       planId,
+      isPayAsYouGo: false,
       includedVisits: included,
       usedVisits: used,
       remainingVisits: remaining,
@@ -284,11 +301,10 @@ class WorkflowHarness {
     // SLA RULE: Physical arrival SLA is governed strictly by Coverage Plan, NEVER by priority urgency
     let slaRemainingMinutes = null;
     if (plan === "247-priority") {
-      slaRemainingMinutes = 20;
-    } else if (plan === "247-standard") {
+      // Plan C (24/7 Priority SLA): 30–40 min emergency arrival SLA (40-min ceiling)
       slaRemainingMinutes = 40;
     } else {
-      // 8hr Daily window or Custom enterprise: NO physical arrival SLA guarantee
+      // Plan A (Pay-As-You-Go), Plan B (Office Care AMC 08:00–17:00), and Plan D (Custom): NO default emergency timer
       slaRemainingMinutes = null;
     }
 
@@ -332,9 +348,8 @@ class WorkflowHarness {
 
     const plan = dto.coveragePlan || req.coveragePlan || "247-standard";
     let slaDeadline = null;
-    if (plan === "247-priority") slaDeadline = new Date(Date.now() + 20 * 60 * 1000).toISOString();
-    else if (plan === "247-standard") slaDeadline = new Date(Date.now() + 40 * 60 * 1000).toISOString();
-    else slaDeadline = null; // 8hr and custom: null arrival SLA
+    if (plan === "247-priority") slaDeadline = new Date(Date.now() + 40 * 60 * 1000).toISOString();
+    else slaDeadline = null; // Plan A (Pay-As-You-Go), Plan B (Office Care AMC), and Plan D (Custom): null emergency arrival timer
 
     const newWorkOrderId = `WO-${3000 + this.workOrders.length + 1}`;
     const wo = {
@@ -578,44 +593,42 @@ test.beforeEach(() => {
 });
 
 // ── TEST GROUP 1: Canonical Coverage Plans & SLA Business Rules ──────────────
-test("Test 1: Plan A (8-Hour Daily) assigns NULL physical arrival SLA regardless of URGENT priority", () => {
+test("Test 1: Plan A (Pay-As-You-Go) assigns NULL emergency arrival SLA regardless of URGENT priority", () => {
   const req = harness.createCustomerRequest({
     category: "Electrical and power systems",
     assetName: "Transformer T-01",
     problemTitle: "Catastrophic Power Outage",
     problemDescription: "Substation breaker tripped.",
     priority: "URGENT", // High urgency
-    coveragePlan: "8hr", // Plan A
+    coveragePlan: "8hr", // Plan A (Pay-As-You-Go)
   });
 
   assert.equal(req.status, "NEW");
   assert.equal(req.coveragePlan, "8hr");
-  assert.equal(req.slaRemainingMinutes, null, "8-Hour plan must NOT invent guaranteed physical arrival SLA");
+  assert.equal(req.slaRemainingMinutes, null, "Pay-As-You-Go plan must NOT invent guaranteed emergency arrival SLA");
 
   const wo = harness.convertRequestToWorkOrder({ requestId: req.id });
-  assert.equal(wo.slaDeadline, null, "Work order under 8-Hour plan must have null arrival deadline");
+  assert.equal(wo.slaDeadline, null, "Work order under Pay-As-You-Go plan must have null emergency arrival deadline");
 });
 
-test("Test 2: Plan B (24/7 Standard) enforces exactly 40-minute physical arrival SLA", () => {
+test("Test 2: Plan B (Office Care Monthly AMC) operates on 08:00–17:00 window with NULL emergency arrival timer", () => {
   const req = harness.createCustomerRequest({
     category: "AC, HVAC, and cooling",
     assetName: "Chiller CH-01",
     problemTitle: "Cooling Failure",
     problemDescription: "High pressure trip.",
-    priority: "LOW", // Low urgency does not decrease Plan B's SLA guarantee
+    priority: "LOW",
     coveragePlan: "247-standard",
   });
 
   assert.equal(req.coveragePlan, "247-standard");
-  assert.equal(req.slaRemainingMinutes, 40, "24/7 Standard guarantees 40-minute arrival SLA");
+  assert.equal(req.slaRemainingMinutes, null, "Office Care (Monthly AMC) uses 08:00–17:00 window without 24/7 emergency SLA timer");
 
   const wo = harness.convertRequestToWorkOrder({ requestId: req.id });
-  assert(wo.slaDeadline !== null);
-  const deadlineDiff = Math.round((new Date(wo.slaDeadline).getTime() - Date.now()) / 60000);
-  assert(deadlineDiff >= 39 && deadlineDiff <= 41);
+  assert.equal(wo.slaDeadline, null);
 });
 
-test("Test 3: Plan C (24/7 Priority) enforces exactly 20-minute physical arrival SLA", () => {
+test("Test 3: Plan C (24/7 Priority SLA) enforces 30–40 min emergency arrival SLA (40-min ceiling)", () => {
   const req = harness.createCustomerRequest({
     category: "Electrical and power systems",
     assetName: "Main Switchgear MSB-02",
@@ -626,12 +639,12 @@ test("Test 3: Plan C (24/7 Priority) enforces exactly 20-minute physical arrival
   });
 
   assert.equal(req.coveragePlan, "247-priority");
-  assert.equal(req.slaRemainingMinutes, 20, "24/7 Priority guarantees 20-minute arrival SLA");
+  assert.equal(req.slaRemainingMinutes, 40, "24/7 Priority SLA guarantees 30–40 min (40-min ceiling) emergency arrival SLA");
 
   const wo = harness.convertRequestToWorkOrder({ requestId: req.id });
   assert(wo.slaDeadline !== null);
   const deadlineDiff = Math.round((new Date(wo.slaDeadline).getTime() - Date.now()) / 60000);
-  assert(deadlineDiff >= 19 && deadlineDiff <= 21);
+  assert(deadlineDiff >= 39 && deadlineDiff <= 41);
 });
 
 test("Test 4: Plan D (Custom Enterprise) enforces NULL arrival SLA without default fabrication", () => {
@@ -989,35 +1002,38 @@ test("Test 15: Structural validation accepts operational payloads containing cus
   assert.equal(validateOperationalState(invalidAssetPayload), null);
 });
 
-test("Test 16: Subscription visit allowances assign correct included visits across all plans and enforces negotiated Plan D rule", () => {
+test("Test 16: Subscription visit allowances assign Hybrid Pricing entitlements across all plans and enforces negotiated Plan D rule", () => {
   const harness = new WorkflowHarness();
 
-  // Plan A: 8-Hour Daily Coverage has 15 included visits
+  // Plan A: Pay-As-You-Go is unbounded (pay-per-job, no monthly visit cap)
   const subA = harness.getSubscriptionEntitlement("cust-epz-01", "8hr");
-  assert.equal(subA.includedVisits, 15);
-  assert.equal(subA.remainingVisits, 15);
+  assert.equal(subA.isPayAsYouGo, true);
+  assert.equal(subA.includedVisits, null);
+  assert.equal(subA.remainingVisits, null);
+  assert.equal(subA.isExhausted, false);
+  assert.equal(subA.statusMessage, "Pay-Per-Job (No Visit Cap)");
 
-  // Plan B: 24/7 Standard Coverage has 25 included visits
+  // Plan B: Office Care (Monthly AMC) has 4 included visits
   const subB = harness.getSubscriptionEntitlement("cust-epz-01", "247-standard");
-  assert.equal(subB.includedVisits, 25);
-  assert.equal(subB.remainingVisits, 25);
+  assert.equal(subB.includedVisits, 4);
+  assert.equal(subB.remainingVisits, 4);
 
-  // Plan C: 24/7 Priority Coverage has 30 included visits
+  // Plan C: 24/7 Priority SLA has 8 included visits
   const subC = harness.getSubscriptionEntitlement("cust-epz-01", "247-priority");
-  assert.equal(subC.includedVisits, 30);
-  assert.equal(subC.remainingVisits, 30);
+  assert.equal(subC.includedVisits, 8);
+  assert.equal(subC.remainingVisits, 8);
 
-  // Plan D: Custom Enterprise Coverage does NOT default to 20 or unlimited
+  // Plan D: Enterprise Custom does NOT default to an invented allowance
   const subDUnconfigured = harness.getSubscriptionEntitlement("cust-epz-01", "custom");
   assert.equal(subDUnconfigured.includedVisits, null);
   assert.equal(subDUnconfigured.remainingVisits, null);
   assert.equal(subDUnconfigured.needsConfiguration, true);
   assert.equal(subDUnconfigured.statusMessage, "Allowance to be confirmed");
 
-  // Plan D: When explicitly configured with a negotiated value (e.g. 25), usage is calculated accurately
-  const subDCustom = harness.getSubscriptionEntitlement("cust-epz-01", "custom", 25);
-  assert.equal(subDCustom.includedVisits, 25);
-  assert.equal(subDCustom.remainingVisits, 25);
+  // Plan D: When explicitly configured with a negotiated value (e.g. 20), usage is calculated accurately
+  const subDCustom = harness.getSubscriptionEntitlement("cust-epz-01", "custom", 20);
+  assert.equal(subDCustom.includedVisits, 20);
+  assert.equal(subDCustom.remainingVisits, 20);
   assert.equal(subDCustom.needsConfiguration, false);
 
   // Unconfigured Plan D blocks standard included request submission
@@ -1051,10 +1067,10 @@ test("Test 16: Subscription visit allowances assign correct included visits acro
 test("Test 17: Service-credit calculation deducts 1 credit per work order, ignores cancellations, and prevents duplicate deductions", () => {
   const harness = new WorkflowHarness();
 
-  // Initial state: 0 existing work orders for Apex
+  // Initial state: 0 existing work orders for Apex on Plan B (Office Care: 4 visits)
   const initialSub = harness.getSubscriptionEntitlement("cust-epz-01", "247-standard");
   assert.equal(initialSub.usedVisits, 0);
-  assert.equal(initialSub.remainingVisits, 25);
+  assert.equal(initialSub.remainingVisits, 4);
   assert.equal(initialSub.isExhausted, false);
 
   // 1. Create a new request and convert to Work Order
@@ -1072,7 +1088,7 @@ test("Test 17: Service-credit calculation deducts 1 credit per work order, ignor
   // Consumes 1 credit
   const subAfterWO = harness.getSubscriptionEntitlement("cust-epz-01", "247-standard");
   assert.equal(subAfterWO.usedVisits, 1);
-  assert.equal(subAfterWO.remainingVisits, 24);
+  assert.equal(subAfterWO.remainingVisits, 3);
 
   // 2. Assigning technician to work order must NOT double-deduct credit
   harness.assignTechnician({ workOrderId: wo.id, technicianId: "tech-01" });
@@ -1083,7 +1099,7 @@ test("Test 17: Service-credit calculation deducts 1 credit per work order, ignor
   wo.status = "CANCELLED";
   const subAfterCancel = harness.getSubscriptionEntitlement("cust-epz-01", "247-standard");
   assert.equal(subAfterCancel.usedVisits, 0); // Returns back to 0
-  assert.equal(subAfterCancel.remainingVisits, 25);
+  assert.equal(subAfterCancel.remainingVisits, 4);
 
   // 4. Follow-up visit references on the same work order must NOT consume multiple credits
   harness.workOrders.push({
@@ -1102,11 +1118,11 @@ test("Test 17: Service-credit calculation deducts 1 credit per work order, ignor
   assert.equal(subAfterFollowUp.usedVisits, 1); // root WO-3006 and its follow-up count as 1
 });
 
-test("Test 18: Exhausted allowance blocks new standard requests but permits quotation requests", () => {
+test("Test 18: Exhausted Plan B allowance blocks new standard requests while Plan A (Pay-As-You-Go) remains unbounded", () => {
   const harness = new WorkflowHarness();
 
-  // Create 15 work orders to exhaust Plan A (15 visits)
-  for (let i = 1; i <= 15; i++) {
+  // Create 4 work orders to exhaust Plan B (Office Care: 4 included visits)
+  for (let i = 1; i <= 4; i++) {
     harness.workOrders.push({
       id: `WO-TEST-${i}`,
       requestId: `SR-TEST-${i}`,
@@ -1115,13 +1131,13 @@ test("Test 18: Exhausted allowance blocks new standard requests but permits quot
     });
   }
 
-  // Now 15 work orders exist
-  const subA = harness.getSubscriptionEntitlement("cust-epz-01", "8hr");
-  assert.equal(subA.usedVisits, 15);
-  assert.equal(subA.remainingVisits, 0);
-  assert.equal(subA.isExhausted, true);
+  // Now 4 work orders exist -> Plan B exhausted
+  const subB = harness.getSubscriptionEntitlement("cust-epz-01", "247-standard");
+  assert.equal(subB.usedVisits, 4);
+  assert.equal(subB.remainingVisits, 0);
+  assert.equal(subB.isExhausted, true);
 
-  // Standard request submission is BLOCKED
+  // Standard Plan B request submission is BLOCKED
   assert.throws(
     () => {
       harness.createCustomerRequest({
@@ -1130,20 +1146,31 @@ test("Test 18: Exhausted allowance blocks new standard requests but permits quot
         problemTitle: "Routine check",
         problemDescription: "Monthly checkup",
         priority: "LOW",
-        coveragePlan: "8hr",
+        coveragePlan: "247-standard",
       });
     },
     { message: /Service visit allowance exhausted/ }
   );
 
-  // Submission flagged as additional quotation pack is PERMITTED
+  // Plan A (Pay-As-You-Go) is NEVER blocked by visit exhaustion
+  const paygReq = harness.createCustomerRequest({
+    category: "Electrical and power systems",
+    assetName: "Standby Generator G-01",
+    problemTitle: "On-demand breaker replacement",
+    problemDescription: "Pay-as-you-go flat-rate task",
+    priority: "MEDIUM",
+    coveragePlan: "8hr",
+  });
+  assert.ok(paygReq.id, "Plan A Pay-As-You-Go must permit unbounded on-demand requests");
+
+  // Submission flagged as additional quotation pack on Plan B is PERMITTED
   const quotationReq = harness.createCustomerRequest({
     category: "Electrical and power systems",
     assetName: "Standby Generator G-01",
     problemTitle: "Emergency breakdown",
     problemDescription: "Phase loss on generator",
     priority: "URGENT",
-    coveragePlan: "8hr",
+    coveragePlan: "247-standard",
     isAdditionalPaidQuotation: true,
   });
 
@@ -1232,7 +1259,7 @@ test("Test 21: Complete 5-Step Customer-to-Dispatcher-to-Technician-to-Customer 
   assert.equal(createdRequest.category, "ELECTRICAL");
   assert.equal(createdRequest.assetName, "Main Distribution Panel MDP-01");
   assert.equal(createdRequest.coveragePlan, "247-priority");
-  assert.equal(createdRequest.slaRemainingMinutes, 20); // 24/7 Priority enforces 20m rapid arrival SLA
+  assert.equal(createdRequest.slaRemainingMinutes, 40); // 24/7 Priority SLA enforces 30–40m arrival SLA (40m ceiling)
   assert.equal(createdRequest.customerName, "Apex Spinning & Weaving Mills");
   assert.equal(createdRequest.facilityAddress, "Plot 14-18, Sector 3, DEPZ, Savar");
 
@@ -1490,10 +1517,10 @@ test("Test 24: Expired SLA deadline (diffMinutes <= 0) explicitly classifies as 
   assert.equal(isSlaBreached, true);
   assert.equal(arrivalSlaRemainingMinutes, 0);
 
-  // SLA label must be Expired / Breached and never masked as a 20m target
+  // SLA label must be Expired / Breached and never masked as a 40m target
   const slaDisplayLabel = isSlaBreached ? "SLA Expired (0m)" : `${arrivalSlaRemainingMinutes} min left`;
   assert.equal(slaDisplayLabel, "SLA Expired (0m)");
-  assert.notEqual(slaDisplayLabel, "20 min left");
+  assert.notEqual(slaDisplayLabel, "40 min left");
 });
 
 test("Test 25: Full technician workflow (ASSIGNED -> TRAVELLING -> ON_SITE -> Progress notes recorded -> Completion report submitted -> Dispatcher review -> Customer sign-off -> COMPLETED)", () => {
@@ -1612,38 +1639,47 @@ test("Test 27: Preview state consistency and data structure integrity survives r
   assert.equal(validated.purchases.length, harness.purchases.length);
 });
 
-// ── TEST GROUP 6: Centralized BDT Pricing, Checkout & Demonstration Receipts ─
-test("Test 28: Centralized BDT pricing integrity and prototype evaluation disclaimers", () => {
+// ── TEST GROUP 6: Centralized Hybrid Pricing, Fair Billing & Checkout ─────────
+test("Test 28: Centralized Hybrid BDT pricing integrity, VAT rules, and Fair Billing Policy", () => {
   // Read and inspect canonical source config
   const configPath = path.resolve(process.cwd(), "src/config/coveragePricing.ts");
   assert.ok(fs.existsSync(configPath), "coveragePricing.ts must exist as single source of truth");
 
   const configContent = fs.readFileSync(configPath, "utf-8");
 
-  // Plan A: 8hr, ৳1,200/mo, 15 visits, null arrival SLA
-  assert.ok(configContent.includes('monthlyBdtPrice: 1200'), "Plan A must be priced at ৳1,200/mo");
-  assert.ok(configContent.includes('includedVisits: 15'), "Plan A must include 15 visits");
-  assert.ok(configContent.includes('arrivalSlaMinutes: null'), "Plan A must have null arrival SLA");
+  // Plan A: Pay-As-You-Go, ৳0/mo, ৳350 inspection fee, unbounded visits, no payment gateway
+  assert.ok(configContent.includes('backendCode: "PLAN_A"'), "Plan A must map to PLAN_A");
+  assert.ok(configContent.includes('name: "Pay-As-You-Go"'), "Plan A must be named Pay-As-You-Go");
+  assert.ok(configContent.includes("monthlyBdtPrice: 0"), "Plan A must be priced at ৳0/mo");
+  assert.ok(configContent.includes("inspectionFeeBdt: 350"), "Plan A must define ৳350 inspection fee");
+  assert.ok(configContent.includes("includedVisits: null"), "Plan A must have unbounded (null) includedVisits");
+  assert.ok(configContent.includes("requiresPaymentGateway: false"), "Plan A must not require SSLCommerz gateway");
 
-  // Plan B: 247-standard, ৳2,500/mo, 25 visits, 40-min arrival SLA
-  assert.ok(configContent.includes('monthlyBdtPrice: 2500'), "Plan B must be priced at ৳2,500/mo");
-  assert.ok(configContent.includes('includedVisits: 25'), "Plan B must include 25 visits");
-  assert.ok(configContent.includes('arrivalSlaMinutes: 40'), "Plan B must guarantee 40-minute arrival SLA");
+  // Plan B: Office Care (Monthly AMC), ৳3,500/mo (+5% VAT = ৳3,675), 4 visits, 1 checkup, 10% flat-rate discount
+  assert.ok(configContent.includes('backendCode: "PLAN_B"'), "Plan B must map to PLAN_B");
+  assert.ok(configContent.includes('name: "Office Care"'), "Plan B must be named Office Care");
+  assert.ok(configContent.includes("monthlyBdtPrice: 3500"), "Plan B must be priced at ৳3,500/mo");
+  assert.ok(configContent.includes("includedVisits: 4"), "Plan B must include 4 visits");
+  assert.ok(configContent.includes("preventiveCheckupsPerMonth: 1"), "Plan B must include 1 preventive checkup/mo");
+  assert.ok(configContent.includes("flatRateDiscountPct: 10"), "Plan B must give 10% flat-rate discount");
 
-  // Plan C: 247-priority, ৳4,000/mo, 30 visits, 20-min arrival SLA
-  assert.ok(configContent.includes('monthlyBdtPrice: 4000'), "Plan C must be priced at ৳4,000/mo");
-  assert.ok(configContent.includes('includedVisits: 30'), "Plan C must include 30 visits");
-  assert.ok(configContent.includes('arrivalSlaMinutes: 20'), "Plan C must guarantee 20-minute arrival SLA");
+  // Plan C: 24/7 Priority SLA, ৳8,000/mo (+5% VAT = ৳8,400), 8 visits, 2 checkups, 30–40 min arrival SLA (40 ceiling)
+  assert.ok(configContent.includes('backendCode: "PLAN_C"'), "Plan C must map to PLAN_C");
+  assert.ok(configContent.includes('name: "24/7 Priority SLA"'), "Plan C must be named 24/7 Priority SLA");
+  assert.ok(configContent.includes("monthlyBdtPrice: 8000"), "Plan C must be priced at ৳8,000/mo");
+  assert.ok(configContent.includes("includedVisits: 8"), "Plan C must include 8 visits");
+  assert.ok(configContent.includes("preventiveCheckupsPerMonth: 2"), "Plan C must include 2 preventive checkups/mo");
+  assert.ok(configContent.includes("arrivalSlaMinutes: 40"), "Plan C must guarantee 40-min ceiling (30–40 min SLA)");
 
-  // Plan D: custom quotation
+  // Plan D: Enterprise Custom
   assert.ok(configContent.includes('"Plan D"'), "Plan D custom tier must exist");
-  assert.ok(configContent.includes('Custom Quote'), "Plan D must display Custom Quote");
+  assert.ok(configContent.includes('name: "Enterprise Custom"'), "Plan D must be named Enterprise Custom");
+  assert.ok(configContent.includes("Custom Quote"), "Plan D must display Custom Quote");
 
-  // Prototype evaluation notices
-  assert.ok(
-    configContent.includes("prototype demonstration rate"),
-    "Pricing configuration must explicitly identify rates as prototype demonstration rates"
-  );
+  // 3-pillar Fair Billing Policy
+  assert.ok(configContent.includes("Flat-Rate Price Book"), "Must define Flat-Rate Price Book pillar");
+  assert.ok(configContent.includes("Inspection + Upfront Quote"), "Must define Inspection + Upfront Quote pillar");
+  assert.ok(configContent.includes("7-Day Free Rework"), "Must define 7-Day Free Rework pillar");
 });
 
 test("Test 29: Customer checkout & demonstration purchase state transitions and duplicate prevention", () => {
@@ -1658,13 +1694,13 @@ test("Test 29: Customer checkout & demonstration purchase state transitions and 
     company: "Apex Holdings",
     facilityAddress: "Plot 14-18, Sector 3, DEPZ, Savar",
     planId: "247-priority",
-    planName: "Plan C — 24/7 Priority Emergency",
-    includedVisits: 30,
-    arrivalSla: "20-minute physical arrival guarantee",
+    planName: "24/7 Priority SLA",
+    includedVisits: 8,
+    arrivalSla: "30–40 min arrival SLA",
     billingPeriod: "Monthly",
-    amount: 4000,
-    vatAmount: 200,
-    totalAmount: 4200,
+    amount: 8000,
+    vatAmount: 400,
+    totalAmount: 8400,
     currency: "BDT",
     paymentMethod: "DEMO_PAYMENT",
     paymentStatus: "DEMO_PAID",
@@ -1676,7 +1712,7 @@ test("Test 29: Customer checkout & demonstration purchase state transitions and 
   assert.equal(custPurchases.length, 1);
   assert.equal(custPurchases[0].paymentStatus, "DEMO_PAID");
   assert.equal(custPurchases[0].paymentMethod, "DEMO_PAYMENT");
-  assert.equal(custPurchases[0].totalAmount, 4200);
+  assert.equal(custPurchases[0].totalAmount, 8400);
   assert.equal(custPurchases[0].currency, "BDT");
 
   // Duplicate insertion prevention
@@ -1700,13 +1736,13 @@ test("Test 30: Subscription entitlement update and state validation following ch
     company: "Apex Holdings",
     facilityAddress: "Plot 14-18, Sector 3, DEPZ, Savar",
     planId: "247-priority",
-    planName: "Plan C — 24/7 Priority Emergency",
-    includedVisits: 30,
-    arrivalSla: "20-minute physical arrival guarantee",
+    planName: "24/7 Priority SLA",
+    includedVisits: 8,
+    arrivalSla: "30–40 min arrival SLA",
     billingPeriod: "Monthly",
-    amount: 4000,
-    vatAmount: 200,
-    totalAmount: 4200,
+    amount: 8000,
+    vatAmount: 400,
+    totalAmount: 8400,
     currency: "BDT",
     paymentMethod: "DEMO_PAYMENT",
     paymentStatus: "DEMO_PAID",
@@ -1739,18 +1775,19 @@ test("Test 30: Subscription entitlement update and state validation following ch
 
 // ── TEST GROUP 7: Subscription, Service Workflow & Portal Management Refinement ─
 
-test("Test 31: Canonical Subscription Plan Allowances (15, 25, 30, Negotiated) and request plan inheritance", () => {
+test("Test 31: Canonical Hybrid Subscription Plan Allowances (Pay-As-You-Go unbounded, 4, 8, Negotiated) and request plan inheritance", () => {
   const harness = new WorkflowHarness();
 
   // Validate canonical allowances
   const subA = harness.getSubscriptionEntitlement("cust-epz-01", "8hr");
-  assert.equal(subA.includedVisits, 15, "Plan A must include exactly 15 visits");
+  assert.equal(subA.isPayAsYouGo, true, "Plan A must be Pay-As-You-Go");
+  assert.equal(subA.includedVisits, null, "Plan A must be unbounded (null includedVisits)");
 
   const subB = harness.getSubscriptionEntitlement("cust-epz-01", "247-standard");
-  assert.equal(subB.includedVisits, 25, "Plan B must include exactly 25 visits");
+  assert.equal(subB.includedVisits, 4, "Plan B (Office Care) must include exactly 4 visits");
 
   const subC = harness.getSubscriptionEntitlement("cust-epz-01", "247-priority");
-  assert.equal(subC.includedVisits, 30, "Plan C must include exactly 30 visits");
+  assert.equal(subC.includedVisits, 8, "Plan C (24/7 Priority SLA) must include exactly 8 visits");
 
   const subD = harness.getSubscriptionEntitlement("cust-epz-01", "custom");
   assert.equal(subD.includedVisits, null, "Plan D must strictly be negotiated with null included visits");

@@ -1,0 +1,232 @@
+import { useState, useEffect } from "react";
+import {
+  FAIR_BILLING_POLICIES,
+  SAMPLE_FLAT_RATE_GUIDE,
+  FairBillingPolicyItem,
+  PriceBookTask,
+  fetchPricingCatalog,
+  fetchPriceBook,
+  formatBdt,
+} from "../config/coveragePricing";
+import {
+  FileTextIcon,
+  ShieldCheckIcon,
+  CheckCircleIcon,
+} from "./Icons";
+
+interface FairBillingPolicyProps {
+  variant?: "landing" | "portal";
+  defaultGuideOpen?: boolean;
+  className?: string;
+}
+
+const POLICY_ICONS = [FileTextIcon, ShieldCheckIcon, CheckCircleIcon];
+
+export function FairBillingPolicy({
+  variant = "landing",
+  defaultGuideOpen = false,
+  className = "",
+}: FairBillingPolicyProps) {
+  const [policies, setPolicies] = useState<FairBillingPolicyItem[]>(FAIR_BILLING_POLICIES);
+  const [tasks, setTasks] = useState<PriceBookTask[]>(SAMPLE_FLAT_RATE_GUIDE);
+  const [guideOpen, setGuideOpen] = useState(defaultGuideOpen);
+  const [showAllTasks, setShowAllTasks] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    fetchPricingCatalog()
+      .then((catalog) => {
+        if (!active) return;
+        if (catalog.fairBillingPolicy.length >= 3) {
+          setPolicies(catalog.fairBillingPolicy);
+        }
+        if (catalog.priceBookSummary.length > 0) {
+          setTasks((prev) =>
+            prev.length > SAMPLE_FLAT_RATE_GUIDE.length ? prev : catalog.priceBookSummary
+          );
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!guideOpen) return;
+    let active = true;
+    fetchPriceBook()
+      .then((res) => {
+        if (active && res.tasks.length > 0) {
+          setTasks(res.tasks);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [guideOpen]);
+
+  const isLanding = variant === "landing";
+  const displayedTasks = showAllTasks ? tasks : tasks.slice(0, 7);
+
+  return (
+    <div id={isLanding ? "fair-billing" : undefined} className={`space-y-6 ${className}`}>
+      {/* Header */}
+      <div
+        className={
+          isLanding
+            ? "text-center max-w-2xl mx-auto space-y-2"
+            : "flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+        }
+      >
+        <div>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            Fair Billing Policy
+          </span>
+          <h3
+            className={
+              isLanding
+                ? "text-2xl sm:text-3xl font-space font-bold tracking-tight text-slate-900 dark:text-white mt-1"
+                : "text-base sm:text-lg font-heading font-bold tracking-tight text-slate-950 dark:text-white mt-0.5"
+            }
+          >
+            Transparent pricing before any tool touches your facility
+          </h3>
+        </div>
+        {!isLanding && (
+          <button
+            type="button"
+            onClick={() => setGuideOpen((prev) => !prev)}
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 hover:border-emerald-500 transition-colors"
+          >
+            <span>{guideOpen ? "Hide Flat-Rate Guide ▲" : "Sample Flat-Rate Guide ▼"}</span>
+          </button>
+        )}
+      </div>
+
+      {/* 3 Equal-Height Fair Billing Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+        {policies.slice(0, 3).map((policy, idx) => {
+          const Icon = POLICY_ICONS[idx % POLICY_ICONS.length];
+          return (
+            <div
+              key={policy.id}
+              className="h-full rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-emerald-500/40 transition-colors"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                    <Icon size={18} />
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10">
+                    {policy.badge}
+                  </span>
+                </div>
+
+                <h4 className="text-sm sm:text-base font-bold font-heading text-slate-950 dark:text-white">
+                  {policy.title}
+                </h4>
+
+                <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {policy.description}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Sample Flat-Rate Guide Trigger (Landing variant) */}
+      {isLanding && (
+        <div className="text-center pt-1">
+          <button
+            type="button"
+            onClick={() => setGuideOpen((prev) => !prev)}
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-bold border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-xs transition-all"
+          >
+            <span>
+              {guideOpen
+                ? "Hide Sample Flat-Rate Guide ▲"
+                : "View Sample Flat-Rate Guide (BDT) ▼"}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Collapsible Sample Flat-Rate Guide Table */}
+      {guideOpen && (
+        <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none overflow-hidden animate-fade-in">
+          <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white">
+                Sample Flat-Rate Guide (BDT)
+              </h4>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                Fixed standard labor rates across all 7 canonical trades — zero hourly padding.
+              </p>
+            </div>
+            <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+              Office Care Saves 10%
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs sm:text-[13px]">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-white/10 bg-slate-100/70 dark:bg-zinc-950/40 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  <th className="py-2.5 px-4 whitespace-nowrap">Service Trade</th>
+                  <th className="py-2.5 px-4">Standard Commercial Task</th>
+                  <th className="py-2.5 px-4 text-right whitespace-nowrap">Standard Rate</th>
+                  <th className="py-2.5 px-4 text-right whitespace-nowrap text-emerald-700 dark:text-emerald-400">
+                    Office Care (-10%)
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-white/10">
+                {displayedTasks.map((task) => (
+                  <tr
+                    key={task.id}
+                    className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors"
+                  >
+                    <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-zinc-100 whitespace-nowrap">
+                      {task.category}
+                    </td>
+                    <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300">
+                      {task.taskName}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white whitespace-nowrap">
+                      {formatBdt(task.standardRateBdt)}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                      {formatBdt(task.officeCareRateBdt)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+            <span>
+              Replacement parts (if needed) are billed separately only after upfront customer approval. Complex/unknown faults begin with a ৳350 inspection + capped quote.
+            </span>
+            {tasks.length > 7 && (
+              <button
+                type="button"
+                onClick={() => setShowAllTasks((prev) => !prev)}
+                className="shrink-0 font-bold text-emerald-700 dark:text-emerald-400 hover:underline text-left sm:text-right"
+              >
+                {showAllTasks
+                  ? "Show 7 Sample Tasks"
+                  : `Show All ${tasks.length} Price Book Tasks`}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
