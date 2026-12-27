@@ -107,33 +107,27 @@ export function FairBillingPolicy({
         )}
       </div>
 
-      {/* 3 Equal-Height Fair Billing Cards */}
+      {/* 3 Minimal Equal-Height Fair Billing Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
         {policies.slice(0, 3).map((policy, idx) => {
           const Icon = POLICY_ICONS[idx % POLICY_ICONS.length];
           return (
             <div
               key={policy.id}
-              className="h-full rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-emerald-500/40 transition-colors"
+              className="h-full rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-xs dark:shadow-none p-5 sm:p-6 flex flex-col gap-3 hover:border-emerald-500/40 transition-colors"
             >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                    <Icon size={18} />
-                  </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10">
-                    {policy.badge}
-                  </span>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                  <Icon size={17} />
                 </div>
-
-                <h4 className="text-sm sm:text-base font-bold font-heading text-slate-950 dark:text-white">
+                <h4 className="text-sm sm:text-[15px] font-bold font-heading text-slate-950 dark:text-white tracking-tight">
                   {policy.title}
                 </h4>
-
-                <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {policy.description}
-                </p>
               </div>
+
+              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                {policy.description}
+              </p>
             </div>
           );
         })}
@@ -209,9 +203,9 @@ export function FairBillingPolicy({
             </table>
           </div>
 
-          <div className="px-4 sm:px-5 py-3 border-t border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+          <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
             <span>
-              Replacement parts (if needed) are billed separately only after upfront customer approval. Complex/unknown faults begin with a ৳350 inspection + capped quote.
+              Parts billed separately upon approval · Unknown faults start with ৳350 inspection + capped quote.
             </span>
             {tasks.length > 7 && (
               <button

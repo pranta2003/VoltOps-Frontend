@@ -1515,6 +1515,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
 
       {showFairBillingModal && (
         <div
+          data-lenis-prevent
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
@@ -1537,7 +1538,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
       )}
 
       {showQuotationModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div data-lenis-prevent className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[#1c1d22] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-zinc-200 dark:border-white/[0.08]">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-zinc-900 dark:text-white">Purchase On-Demand Visits</h3>
@@ -1613,7 +1614,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
       )}
 
       {dispatcherCallModal && (
-        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div data-lenis-prevent className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-3">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-2.5">
               <div>

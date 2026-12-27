@@ -180,6 +180,7 @@ export function SupportChatWidget() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            data-lenis-prevent
             initial={shouldReduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 12 }}
@@ -256,7 +257,7 @@ export function SupportChatWidget() {
             </div>
 
             {/* Messages Scroll Area */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+            <div data-lenis-prevent className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
               {messages.map((m) => (
                 <div
                   key={m.id}

@@ -25,6 +25,7 @@ export interface CoveragePlanPricing {
   code: "Plan A" | "Plan B" | "Plan C" | "Plan D";
   backendCode: BackendPlanCode;
   name: string;
+  cardTitle: string;
   shortName: string;
   subtitle?: string;
   topBadge?: string;
@@ -35,6 +36,8 @@ export interface CoveragePlanPricing {
   vatApplicable: boolean;
   vatRate: number;
   vatNote: string;
+  cardPriceNote: string;
+  highlightPill: string;
   inspectionFeeBdt: number | null;
   inspectionFeeLabel: string;
   preventiveCheckupsPerMonth: number | null;
@@ -48,6 +51,7 @@ export interface CoveragePlanPricing {
   arrivalSlaLabel: string;
   monthlyBdtPrice: number | null; // 0 for PLAN_A, 3500 for PLAN_B, 8000 for PLAN_C, null for PLAN_D
   formattedPrice: string;
+  cardPrice: string;
   billingUnit: string;
   ctaLabel: string;
   prototypeNotice: string;
@@ -66,8 +70,8 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     code: "Plan A",
     backendCode: "PLAN_A",
     name: "Pay-As-You-Go",
+    cardTitle: "Pay-As-You-Go",
     shortName: "Plan A · Pay-As-You-Go",
-    topBadge: "NO MONTHLY FEE",
     tagline: "Zero monthly commitment — pay only when you book a verified job",
     billingStyle: "PAY_AS_YOU_GO",
     billingStyleLabel: "Pay per job",
@@ -75,6 +79,8 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     vatApplicable: false,
     vatRate: 0,
     vatNote: "Pay per job",
+    cardPriceNote: "Pay per job",
+    highlightPill: "৳350 visit fee",
     inspectionFeeBdt: 350,
     inspectionFeeLabel: "৳350 inspection/visit fee",
     preventiveCheckupsPerMonth: 0,
@@ -88,14 +94,14 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     arrivalSlaLabel: "08:00–17:00 scheduled",
     monthlyBdtPrice: 0,
     formattedPrice: "৳0",
+    cardPrice: "৳0",
     billingUnit: "/ mo",
     ctaLabel: "Start Pay-As-You-Go",
     prototypeNotice: "No Monthly Retainer • ৳350 Inspection + Flat-Rate Tasks",
     cardBullets: [
-      "৳350 inspection/visit fee",
-      "Standard Flat-Rate task pricing",
-      "08:00–17:00 scheduling",
-      "All 7 trades covered",
+      "Flat-rate task pricing",
+      "08:00–17:00 window",
+      "All 7 trades",
     ],
     features: [
       "৳0 monthly subscription fee — activate immediately",
@@ -110,8 +116,8 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     code: "Plan B",
     backendCode: "PLAN_B",
     name: "Office Care",
+    cardTitle: "Office Care",
     shortName: "Plan B · Office Care",
-    subtitle: "Monthly AMC",
     tagline: "Preventive monthly maintenance and discounted flat-rate repairs",
     billingStyle: "MONTHLY_AMC",
     billingStyleLabel: "Monthly AMC",
@@ -119,6 +125,8 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     vatApplicable: true,
     vatRate: VOLTOPS_VAT_RATE,
     vatNote: "+ 5% VAT",
+    cardPriceNote: "+ 5% VAT",
+    highlightPill: "10% off flat rates",
     inspectionFeeBdt: 0,
     inspectionFeeLabel: "Included (up to 4 visits)",
     preventiveCheckupsPerMonth: 1,
@@ -132,14 +140,14 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     arrivalSlaLabel: "08:00–17:00 AMC window",
     monthlyBdtPrice: 3500,
     formattedPrice: "৳3,500",
+    cardPrice: "৳3,500",
     billingUnit: "/ mo",
     ctaLabel: "Select Office Care",
     prototypeNotice: "Monthly AMC • ৳3,500/mo + 5% VAT (৳3,675 total)",
     cardBullets: [
-      "1 Preventive Checkup / mo",
-      "4 standard visits / cycle",
-      "10% off flat-rate tasks",
-      "08:00–17:00 window · All 7 trades",
+      "4 visits / cycle",
+      "1 preventive checkup / mo",
+      "08:00–17:00 · All 7 trades",
     ],
     features: [
       "1 scheduled Preventive Checkup per month",
@@ -154,6 +162,7 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     code: "Plan C",
     backendCode: "PLAN_C",
     name: "24/7 Priority SLA",
+    cardTitle: "24/7 Priority",
     shortName: "Plan C · 24/7 Priority SLA",
     topBadge: "FASTEST RESPONSE",
     tagline: "Round-the-clock rapid emergency response for critical operations",
@@ -163,6 +172,8 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     vatApplicable: true,
     vatRate: VOLTOPS_VAT_RATE,
     vatNote: "+ 5% VAT",
+    cardPriceNote: "+ 5% VAT",
+    highlightPill: "30–40 min SLA",
     inspectionFeeBdt: 0,
     inspectionFeeLabel: "Included (up to 8 visits)",
     preventiveCheckupsPerMonth: 2,
@@ -176,14 +187,14 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     arrivalSlaLabel: "30–40 min arrival SLA",
     monthlyBdtPrice: 8000,
     formattedPrice: "৳8,000",
+    cardPrice: "৳8,000",
     billingUnit: "/ mo",
-    ctaLabel: "Select Priority SLA",
+    ctaLabel: "Select Priority",
     prototypeNotice: "24/7 Priority SLA • ৳8,000/mo + 5% VAT (৳8,400 total)",
     cardBullets: [
-      "30–40 min arrival SLA",
-      "2 Preventive Checkups / mo",
-      "8 visits / cycle · All 7 trades",
-      "Top 24/7 emergency priority",
+      "8 visits / cycle",
+      "2 preventive checkups / mo",
+      "24/7 emergency · All 7 trades",
     ],
     features: [
       "30–40 minute guaranteed physical technician arrival SLA",
@@ -199,8 +210,8 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     code: "Plan D",
     backendCode: "PLAN_D",
     name: "Enterprise Custom",
+    cardTitle: "Enterprise",
     shortName: "Plan D · Enterprise Custom",
-    subtitle: "Multi-Facility",
     tagline: "Multi-facility complexes & tailored operational SLA contracts",
     billingStyle: "CUSTOM_ENTERPRISE",
     billingStyleLabel: "Custom Contract",
@@ -208,6 +219,8 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     vatApplicable: false,
     vatRate: VOLTOPS_VAT_RATE,
     vatNote: "Negotiated terms",
+    cardPriceNote: "Tailored billing",
+    highlightPill: "Custom SLA",
     inspectionFeeBdt: null,
     inspectionFeeLabel: "Contractual terms",
     preventiveCheckupsPerMonth: null,
@@ -221,14 +234,14 @@ export const COVERAGE_PLANS: Record<CoveragePlanId, CoveragePlanPricing> = {
     arrivalSlaLabel: "Custom SLA",
     monthlyBdtPrice: null,
     formattedPrice: "Custom Quote",
+    cardPrice: "Custom",
     billingUnit: "",
-    ctaLabel: "Discuss Custom Plan",
+    ctaLabel: "Contact Sales",
     prototypeNotice: "Enterprise Negotiated • Quotation Basis",
     cardBullets: [
-      "Custom arrival SLA & shifts",
-      "Tailored preventive & visit plan",
-      "Multi-facility scaling",
-      "Dedicated account coordination",
+      "Custom visit allowance",
+      "Multi-facility coverage",
+      "Dedicated account lead",
     ],
     features: [
       "Tailored preventive maintenance & multi-site visit pool",
@@ -251,23 +264,23 @@ export const FAIR_BILLING_POLICIES: FairBillingPolicyItem[] = [
   {
     id: "flat-rate-book",
     title: "Flat-Rate Price Book",
-    badge: "Fixed Task Tariff",
+    badge: "Fixed Tariff",
     description:
-      "Same fixed rate whether a standard repair takes 10 minutes or 2 hours—zero hourly padding.",
+      "Fixed rate per standard repair, whether it takes 10 minutes or 2 hours.",
   },
   {
     id: "inspection-upfront-quote",
     title: "Inspection + Upfront Quote",
-    badge: "Zero Surprise Bills",
+    badge: "Upfront Quote",
     description:
-      "৳350 inspection for complex or unknown faults, followed by an approved capped quote before work begins.",
+      "৳350 inspection for unknown faults with an approved capped quote before work starts.",
   },
   {
     id: "seven-day-rework",
     title: "7-Day Free Rework",
-    badge: "7-Day Labor Guarantee",
+    badge: "7-Day Warranty",
     description:
-      "If the same issue returns within 7 days of completion, we fix it at zero extra labor cost.",
+      "If the same issue returns within 7 days, we fix it at zero extra labor cost.",
   },
 ];
 

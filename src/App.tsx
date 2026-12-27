@@ -9,6 +9,7 @@ import { NotFound } from "./pages/NotFound";
 import { Unauthorized } from "./pages/Unauthorized";
 import { LandingPage } from "./pages/LandingPage";
 import { SupportChatWidget } from "./components/SupportChatWidget";
+import { SmoothScroll } from "./components/SmoothScroll";
 import { shouldShowSupportChatWidget } from "./utils/chatbotVisibility";
 
 // Route-Level Code Splitting for Dashboards & Complex Portal Views
@@ -90,6 +91,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
+        <SmoothScroll />
         <AuthProvider>
           <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
