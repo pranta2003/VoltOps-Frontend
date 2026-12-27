@@ -113,3 +113,28 @@ test("Landing footer renders Puku-style DottedSkylineCanvas, theme toggle, payme
   assert.ok(landing.includes("Team Pranta"), "Footer must preserve Team Pranta credit");
   assert.ok(landing.includes("lg:pr-20"), "Team Pranta credit must clear floating chat bubble on desktop");
 });
+
+test("FairBillingPolicy component renders all 3 Fair Billing pillars, Sample Flat-Rate Guide, and unbounded PLAN_A dashboard display", () => {
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  const fairBilling = fs.readFileSync(path.join(root, "src/components/FairBillingPolicy.tsx"), "utf8");
+  const pricing = fs.readFileSync(path.join(root, "src/config/coveragePricing.ts"), "utf8");
+  const dashboard = fs.readFileSync(path.join(root, "src/pages/CustomerDashboard.tsx"), "utf8");
+
+  assert.ok(landing.includes("<FairBillingPolicy"), "LandingPage must render FairBillingPolicy");
+  assert.ok(fairBilling.includes("fetchPricingCatalog"), "FairBillingPolicy must hydrate from /pricing/catalog");
+  assert.ok(fairBilling.includes("fetchPriceBook"), "FairBillingPolicy must hydrate full table from /pricing/price-book");
+  assert.ok(fairBilling.includes("Sample Flat-Rate Guide"), "FairBillingPolicy must render Sample Flat-Rate Guide");
+  assert.ok(fairBilling.includes("৳350 inspection + capped quote"), "FairBillingPolicy must explain ৳350 inspection + capped quote");
+  assert.ok(fairBilling.includes("Office Care Saves 10%"), "FairBillingPolicy must highlight Office Care 10% savings");
+
+  // 3 Fair Billing pillars in config
+  assert.ok(pricing.includes("Flat-Rate Price Book"), "Must define Flat-Rate Price Book");
+  assert.ok(pricing.includes("10 minutes or 2 hours"), "Must clarify 10 minutes vs 2 hours fixed rate");
+  assert.ok(pricing.includes("Inspection + Upfront Quote"), "Must define Inspection + Upfront Quote");
+  assert.ok(pricing.includes("7-Day Free Rework"), "Must define 7-Day Free Rework guarantee");
+
+  // Unbounded PLAN_A display on CustomerDashboard
+  assert.ok(dashboard.includes("Pay-Per-Job (No Visit Cap)"), "CustomerDashboard must render unbounded Pay-Per-Job label for PLAN_A");
+  assert.ok(dashboard.includes("৳0") && dashboard.includes("/ mo"), "CustomerDashboard must show ৳0 / mo badge for Pay-As-You-Go");
+  assert.ok(dashboard.includes("FairBillingPolicy"), "CustomerDashboard must expose FairBillingPolicy modal");
+});

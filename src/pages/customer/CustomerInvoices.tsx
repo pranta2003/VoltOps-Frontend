@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Layout } from "../../components/Layout";
+import { FairBillingPolicy } from "../../components/FairBillingPolicy";
 import { useAuth } from "../../context/AuthContext";
 import { Invoice } from "../../types";
 import { customerService } from "../../services/customerService";
@@ -439,6 +440,11 @@ export function CustomerInvoices() {
             )}
           </div>
         )}
+
+        {/* Fair Billing Policy & Sample Flat-Rate Guide */}
+        <div className="pt-4 border-t border-slate-200 dark:border-white/10">
+          <FairBillingPolicy variant="portal" />
+        </div>
       </div>
 
       {payModalOpen && selectedInvoice && (

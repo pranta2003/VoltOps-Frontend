@@ -133,7 +133,7 @@ export function Register() {
             <span className="text-[11px] text-[var(--text-muted)]">Commercial Access</span>
           </div>
 
-          {/* Preserved Plan Banner with BDT Prototype Pricing */}
+          {/* Preserved Plan Banner with Hybrid BDT Pricing */}
           {planPricing && (
             <div
               className="text-xs rounded-xl p-3.5 border bg-emerald-500/10 border-emerald-500/30 space-y-1.5"
@@ -144,16 +144,25 @@ export function Register() {
                 </span>
                 <span className="font-mono font-bold text-sm text-emerald-600 dark:text-emerald-400">
                   {planPricing.formattedPrice}
-                  <span className="text-[10px] font-normal text-[var(--text-muted)]">{planPricing.billingUnit}</span>
+                  <span className="text-[10px] font-normal text-[var(--text-muted)]">
+                    {planPricing.billingUnit} {planPricing.vatNote ? `(${planPricing.vatNote})` : ""}
+                  </span>
                 </span>
               </div>
               <div className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1.5">
                 <span className="font-bold text-emerald-600">✓</span>
-                <span>Arrival SLA: <strong>{planPricing.arrivalSlaLabel}</strong></span>
+                <span>
+                  {planPricing.id === "8hr" ? "Inspection / Visit:" : "Arrival / Window:"}{" "}
+                  <strong>
+                    {planPricing.id === "8hr"
+                      ? planPricing.inspectionFeeLabel
+                      : planPricing.arrivalSlaLabel}
+                  </strong>
+                </span>
               </div>
               <div className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1.5">
                 <span className="font-bold text-emerald-600">✓</span>
-                <span>Included allowance: <strong>{planPricing.includedVisitsLabel}</strong></span>
+                <span>Allowance: <strong>{planPricing.includedVisitsLabel}</strong></span>
               </div>
               <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium pt-1 border-t border-emerald-500/20">
                 {planPricing.prototypeNotice}

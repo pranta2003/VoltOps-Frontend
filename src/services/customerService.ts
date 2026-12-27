@@ -49,10 +49,18 @@ export interface CustomerApiResponse<T> {
  */
 export function normalizeCoveragePlanId(raw?: string | null): CoveragePlanId {
   const key = (raw || "").trim().toLowerCase();
-  if (key === "8hr" || key === "8hr-daily" || key === "plan_a") return "8hr";
-  if (key === "standard" || key === "247-standard" || key === "plan_b") return "247-standard";
-  if (key === "priority" || key === "247-priority" || key === "plan_c") return "247-priority";
-  if (key === "custom" || key === "custom-coverage" || key === "plan_d") return "custom";
+  if (key === "8hr" || key === "8hr-daily" || key === "plan_a" || key === "pay-as-you-go" || key === "payg") {
+    return "8hr";
+  }
+  if (key === "standard" || key === "247-standard" || key === "plan_b" || key === "office-care" || key === "amc") {
+    return "247-standard";
+  }
+  if (key === "priority" || key === "247-priority" || key === "plan_c" || key === "priority-sla") {
+    return "247-priority";
+  }
+  if (key === "custom" || key === "custom-coverage" || key === "plan_d" || key === "enterprise" || key === "enterprise-custom") {
+    return "custom";
+  }
   return "247-priority";
 }
 
@@ -458,13 +466,35 @@ export const customerService = {
       const sub = res.data?.subscription;
       if (!sub || !sub.plan) return null;
 
-      const planCode = String(sub.plan.code || "PLAN_A");
+      const planCode = String(sub.plan.code || "PLAN_A").toUpperCase();
       const allowance = sub.visitAllowance;
-      const includedVisits =
-        allowance?.includedVisits ?? sub.customIncludedVisits ?? sub.plan.includedVisits ?? 15;
+      const isPayAsYouGo = planCode === "PLAN_A";
+      const isCustom = planCode === "PLAN_D";
+      const defaultVisitsByCode: Record<string, number | null> = {
+        PLAN_A: null,
+        PLAN_B: 4,
+        PLAN_C: 8,
+        PLAN_D: null,
+      };
+      const rawIncluded =
+        allowance?.includedVisits !== undefined
+          ? allowance.includedVisits
+          : sub.customIncludedVisits !== undefined
+          ? sub.customIncludedVisits
+          : sub.plan.includedVisits !== undefined
+          ? sub.plan.includedVisits
+          : defaultVisitsByCode[planCode] ?? null;
+
+      const includedVisits: number | null = isPayAsYouGo
+        ? null
+        : typeof rawIncluded === "number" && !Number.isNaN(rawIncluded)
+        ? rawIncluded
+        : null;
       const consumedVisits = allowance?.consumedVisits ?? 0;
-      const remainingVisits =
-        allowance?.remainingVisits ?? Math.max(0, includedVisits - consumedVisits);
+      const remainingVisits: number | null =
+        isPayAsYouGo || includedVisits === null
+          ? null
+          : allowance?.remainingVisits ?? Math.max(0, includedVisits - consumedVisits);
 
       const planMap: Record<string, CoveragePlanId> = {
         PLAN_A: "8hr",
@@ -473,22 +503,43 @@ export const customerService = {
         PLAN_D: "custom",
       };
       const mappedPlanId: CoveragePlanId = planMap[planCode] ?? "8hr";
+      const defaultNameMap: Record<string, string> = {
+        PLAN_A: "Pay-As-You-Go",
+        PLAN_B: "Office Care",
+        PLAN_C: "24/7 Priority SLA",
+        PLAN_D: "Enterprise Custom",
+      };
+
+      const isExhausted =
+        !isPayAsYouGo && includedVisits !== null && (remainingVisits ?? 0) <= 0;
 
       return {
         hasActiveSubscription: sub.status === "ACTIVE",
         planId: mappedPlanId,
-        planName: sub.plan.name || "Standard Coverage",
+        planName: sub.plan.name || defaultNameMap[planCode] || "Pay-As-You-Go",
+        isPayAsYouGo,
+        preventiveCheckupsPerMonth:
+          sub.plan.preventiveCheckupsPerMonth ??
+          (planCode === "PLAN_B" ? 1 : planCode === "PLAN_C" ? 2 : 0),
+        flatRateDiscountPct:
+          sub.plan.flatRateDiscountPct ?? (planCode === "PLAN_B" ? 10 : 0),
         includedVisits,
         usedVisits: consumedVisits,
         remainingVisits,
-        billingCycleResetDate: sub.renewalDate || sub.currentPeriodEnd || new Date().toISOString(),
-        isExhausted: remainingVisits <= 0,
-        isNegotiated: planCode === "PLAN_D",
-        needsConfiguration: false,
-        statusMessage:
-          remainingVisits > 0
-            ? `${remainingVisits} of ${includedVisits} visits remaining`
-            : "Visit allowance exhausted for current period",
+        billingCycleResetDate:
+          isPayAsYouGo
+            ? "Pay Per Job"
+            : sub.renewalDate || sub.currentPeriodEnd || new Date().toISOString(),
+        isExhausted,
+        isNegotiated: isCustom,
+        needsConfiguration: isCustom && includedVisits === null,
+        statusMessage: isPayAsYouGo
+          ? "Pay-Per-Job (No Visit Cap)"
+          : includedVisits === null
+          ? "Allowance to be confirmed"
+          : (remainingVisits ?? 0) > 0
+          ? `${remainingVisits} of ${includedVisits} visits remaining`
+          : "Visit allowance exhausted for current period",
         eligibleWorkOrderIds: [],
       };
     } catch {

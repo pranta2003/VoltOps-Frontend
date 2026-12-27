@@ -107,3 +107,36 @@ test("8. NotificationCenter & notificationService map backend types and normaliz
   assert.ok(notifCenter.includes("EXTRA_PARTS_SUBMITTED"));
   assert.ok(notifCenter.includes("CREDENTIAL_EXPIRING"));
 });
+
+test("9. Hybrid Pricing Checkout handles PLAN_A zero_fee_direct activation without SSLCommerz redirect vs PLAN_B/C SSLCommerz + 5% VAT", () => {
+  const checkout = readSrc("src/pages/customer/Checkout.tsx");
+  const pricing = readSrc("src/config/coveragePricing.ts");
+  const subService = readSrc("src/services/subscriptionService.ts");
+
+  // PLAN_A zero_fee_direct flow (no SSLCommerz redirect, 0 VAT, DIRECT_ACTIVATION)
+  assert.ok(checkout.includes("handleActivatePayAsYouGo"), "Checkout must define direct Pay-As-You-Go activation handler");
+  assert.ok(checkout.includes('payload?.mode === "zero_fee_direct"'), "Checkout must recognize backend mode: zero_fee_direct");
+  assert.ok(checkout.includes('paymentMethod: "DIRECT_ACTIVATION"'), "PLAN_A must record DIRECT_ACTIVATION instead of gateway payment");
+  assert.ok(checkout.includes('paymentStatus: "ACTIVE_FREE"'), "PLAN_A must record ACTIVE_FREE status");
+  assert.ok(checkout.includes("const vatAmount = isPayAsYouGo ? 0 : Math.round(baseAmount * 0.05)"), "PLAN_A must charge ৳0 VAT while PLAN_B/C add 5% VAT");
+
+  // Verify exact arithmetic for PLAN_B (3500 + 5% = 3675) and PLAN_C (8000 + 5% = 8400)
+  const planBBase = 3500;
+  const planBVat = Math.round(planBBase * 0.05);
+  assert.equal(planBBase + planBVat, 3675);
+
+  const planCBase = 8000;
+  const planCVat = Math.round(planCBase * 0.05);
+  assert.equal(planCBase + planCVat, 8400);
+
+  // Paid tiers still route through SSLCommerz
+  assert.ok(checkout.includes('"/customers/subscription/sslcommerz/init"'));
+  assert.ok(pricing.includes("monthlyBdtPrice: 3500") && pricing.includes("৳3,675 total"));
+  assert.ok(pricing.includes("monthlyBdtPrice: 8000") && pricing.includes("৳8,400 total"));
+
+  // Subscription service enforces unbounded PLAN_A vs 4/8 visits for PLAN_B/C
+  assert.ok(subService.includes('"8hr": null'));
+  assert.ok(subService.includes('"247-standard": 4'));
+  assert.ok(subService.includes('"247-priority": 8'));
+  assert.ok(subService.includes('statusMessage: "Pay-Per-Job (No Visit Cap)"'));
+});

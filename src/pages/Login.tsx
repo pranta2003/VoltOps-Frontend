@@ -177,7 +177,9 @@ export function Login() {
                 </div>
               </div>
               <div className="text-[11px] text-[var(--text-muted)]">
-                Log in as Customer to continue directly to subscription checkout.
+                {planPricing.id === "8hr"
+                  ? "Log in as Customer to activate Pay-As-You-Go (৳0/mo) immediately."
+                  : "Log in as Customer to continue directly to subscription checkout."}
               </div>
             </div>
           )}

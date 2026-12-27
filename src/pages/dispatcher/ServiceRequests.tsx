@@ -77,13 +77,11 @@ export const ServiceRequests: FC = () => {
     setTriageRequest(req);
     setTargetPriority(req.priority);
 
-    // Enforce canonical SLA rules based on contract coverage plan
-    if (req.coveragePlan === "8hr" || req.coveragePlan === "custom") {
-      setSlaTargetMinutes(null); // No physical arrival SLA
-    } else if (req.coveragePlan === "247-priority") {
-      setSlaTargetMinutes(20);
+    // Enforce canonical Hybrid SLA rules based on contract coverage plan
+    if (req.coveragePlan === "247-priority") {
+      setSlaTargetMinutes(40); // 30–40 min physical arrival SLA ceiling
     } else {
-      setSlaTargetMinutes(40);
+      setSlaTargetMinutes(null); // Plan A (Pay-As-You-Go), Plan B (Office Care AMC), Plan D (Custom)
     }
 
     setTriageNotes("");
@@ -180,13 +178,13 @@ export const ServiceRequests: FC = () => {
   const getPlanLabel = (plan?: string) => {
     switch (plan) {
       case "8hr":
-        return "Plan A (8-Hr Window)";
+        return "Plan A (Pay-As-You-Go)";
       case "247-standard":
-        return "Plan B (24/7 Standard)";
+        return "Plan B (Office Care)";
       case "247-priority":
-        return "Plan C (24/7 Priority)";
+        return "Plan C (24/7 Priority SLA)";
       case "custom":
-        return "Plan D (Custom)";
+        return "Plan D (Enterprise Custom)";
       default:
         return "Commercial Plan";
     }
@@ -604,11 +602,11 @@ export const ServiceRequests: FC = () => {
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
                   {getPlanLabel(triageRequest.coveragePlan)} ·{" "}
                   {triageRequest.coveragePlan === "247-priority"
-                    ? "20m Arrival SLA"
+                    ? "30–40m Arrival SLA"
                     : triageRequest.coveragePlan === "247-standard"
-                    ? "40m Arrival SLA"
+                    ? "Office Care (08:00–17:00)"
                     : triageRequest.coveragePlan === "8hr"
-                    ? "Window: 08:00–17:00"
+                    ? "Pay-As-You-Go (08:00–17:00)"
                     : "Custom Terms (Negotiated)"}
                 </span>
               </div>

@@ -128,7 +128,7 @@ export interface WorkOrder {
   assignedTechnicianStatus?: string;
   dispatcher?: DispatcherContactSummary;
   coveragePlan?: "8hr" | "247-standard" | "247-priority" | "custom";
-  slaDeadline?: string | null; // ISO 8601 or null for 8-Hour/Custom coverage without physical arrival SLA
+  slaDeadline?: string | null; // ISO 8601 or null for plans without a guaranteed physical arrival SLA
   createdAt: string;
   startedAt?: string;
   completedAt?: string;
@@ -238,15 +238,15 @@ export interface CustomerPurchase {
   facilityAddress: string;
   planId: CoveragePlanId;
   planName: string;
-  includedVisits: number;
+  includedVisits: number | null;
   arrivalSla: string;
   billingPeriod: "Monthly" | "Annual";
   amount: number; // Base in BDT
-  vatAmount: number; // 5% VAT in BDT
+  vatAmount: number; // 5% VAT in BDT (0 for Pay-As-You-Go)
   totalAmount: number; // Total in BDT
   currency: "BDT";
-  paymentMethod: "DEMO_PAYMENT" | "REAL_GATEWAY";
-  paymentStatus: "DEMO_PAID" | "PENDING_INTEGRATION";
+  paymentMethod: "DEMO_PAYMENT" | "REAL_GATEWAY" | "DIRECT_ACTIVATION";
+  paymentStatus: "DEMO_PAID" | "PENDING_INTEGRATION" | "ACTIVE_FREE" | "ACTIVATED";
   gatewayName?: string;
   transactionId?: string;
 }

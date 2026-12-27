@@ -551,12 +551,14 @@ export const DispatcherDashboard: FC = () => {
                       <span className="font-mono tabular-nums font-bold text-[#8a1858] dark:text-[#e879b9]">{formatServiceRequestCode(req)}</span>
                       <span className="text-[10px] font-bold text-[#8a1858] dark:text-[#e879b9] bg-rose-100 dark:bg-[#b8287a]/20 border border-rose-300 dark:border-[#b8287a]/30 px-1.5 py-0.5 rounded">
                         {req.coveragePlan === "8hr"
-                          ? "Plan A (Window)"
+                          ? "Plan A (Pay-As-You-Go)"
+                          : req.coveragePlan === "247-standard"
+                          ? "Plan B (Office Care)"
                           : req.coveragePlan === "custom"
                           ? "Plan D (Custom)"
                           : req.slaRemainingMinutes != null
                           ? `~${req.slaRemainingMinutes}m SLA`
-                          : "Urgent"}
+                          : "30–40m SLA"}
                       </span>
                     </div>
                     <div className="text-xs font-bold text-slate-950 dark:text-zinc-50 truncate">{req.customerName || req.facilityAddress || "Customer Facility"}</div>

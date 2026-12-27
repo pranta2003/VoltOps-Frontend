@@ -22,6 +22,7 @@ import { formatBdt } from "../config/coveragePricing";
 import { clearPendingPlan, doesSubscriptionSupersedePending, getPendingPlan } from "../utils/pendingPlan";
 import { DemonstrationReceiptModal } from "../components/DemonstrationReceiptModal";
 import { CustomerFeedbackModal } from "../components/CustomerFeedbackModal";
+import { FairBillingPolicy } from "../components/FairBillingPolicy";
 import { notificationService } from "../services/notificationService";
 import { getMessagesRouteForRole } from "../services/messageService";
 import { extractCompletedWorkCardDetails } from "../utils/completionReport";
@@ -148,6 +149,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
   // Extra service pack quote modal state
   const [showQuotationModal, setShowQuotationModal] = useState(false);
   const [quotationRequested, setQuotationRequested] = useState(false);
+  const [showFairBillingModal, setShowFairBillingModal] = useState(false);
 
   // Dedicated Modals State
   const [activeFeedbackOrder, setActiveFeedbackOrder] = useState<CustomerViewRequest | null>(null);
@@ -220,6 +222,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
       if (e.key === "Escape") {
         setActiveFeedbackOrder(null);
         setShowQuotationModal(false);
+        setShowFairBillingModal(false);
         setActiveReceipt(null);
         setDispatcherCallModal(null);
       }
@@ -327,11 +330,11 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                 break;
               case "TRAVELLING":
                 if (r.coveragePlan === "247-priority") {
-                  arrivalSlaWindow = "En route · 20m SLA";
+                  arrivalSlaWindow = "En route · 30–40m SLA";
                 } else if (r.coveragePlan === "247-standard") {
-                  arrivalSlaWindow = "En route · 40m SLA";
+                  arrivalSlaWindow = "En route · Office Care";
                 } else if (r.coveragePlan === "8hr") {
-                  arrivalSlaWindow = "En route · Business hours";
+                  arrivalSlaWindow = "En route · Pay-As-You-Go";
                 } else {
                   arrivalSlaWindow = "En route";
                 }
@@ -363,9 +366,11 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             } else {
               displayStatus = "NEW";
               if (r.coveragePlan === "247-priority") {
-                arrivalSlaWindow = "20m SLA (Pending)";
+                arrivalSlaWindow = "30–40m SLA (Pending)";
               } else if (r.coveragePlan === "247-standard") {
-                arrivalSlaWindow = "40m SLA (Pending)";
+                arrivalSlaWindow = "Office Care (08:00–17:00)";
+              } else if (r.coveragePlan === "8hr") {
+                arrivalSlaWindow = "Pay-As-You-Go (08:00–17:00)";
               } else {
                 arrivalSlaWindow = "Pending review";
               }
@@ -663,6 +668,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
   ];
 
   // ── Single Active Request Rule & Telemetry Metrics ──
+  const isPayAsYouGo = Boolean(subscription.isPayAsYouGo || subscription.planId === "8hr");
   const remainingVisits = subscription.remainingVisits ?? 0;
   const includedVisits = subscription.includedVisits ?? 0;
   const allowancePct =
@@ -673,13 +679,13 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
   const slaLabel = useMemo(() => {
     switch (subscription.planId) {
       case "247-priority":
-        return "20m Physical Arrival SLA";
+        return "30–40 min Arrival SLA · 2 Checkups/mo";
       case "247-standard":
-        return "40m Physical Arrival SLA";
+        return "Office Care AMC · 1 Checkup/mo · 10% off";
       case "8hr":
-        return "8-Hour Operational Window";
+        return "৳0/mo · ৳350 inspection + Flat-Rate pricing";
       default:
-        return "Negotiated SLA";
+        return "Custom Enterprise SLA";
     }
   }, [subscription.planId]);
 
@@ -736,54 +742,76 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
 
         {/* ── 1. Sleek 2-Card Visual Strip (Truthful VoltOps Telemetry) ── */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Card 1: Visit Allowance Gauge */}
+          {/* Card 1: Visit Allowance Gauge / Pay-As-You-Go Card */}
           <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md flex items-center gap-5 border-l-4 border-l-emerald-500">
-            {/* Animated SVG Ring Gauge */}
-            <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
-              <svg className="w-full h-full -rotate-90" viewBox="0 0 84 84">
-                <circle
-                  cx="42"
-                  cy="42"
-                  r="34"
-                  fill="none"
-                  stroke="currentColor"
-                  className="text-slate-200 dark:text-white/10"
-                  strokeWidth="7"
-                />
-                <circle
-                  cx="42"
-                  cy="42"
-                  r="34"
-                  fill="none"
-                  stroke="#10b981"
-                  strokeWidth="7"
-                  strokeLinecap="round"
-                  strokeDasharray={213.63}
-                  strokeDashoffset={213.63 - (allowancePct / 100) * 213.63}
-                  className="transition-all duration-700 ease-out"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-base font-extrabold text-slate-950 dark:text-white leading-none tracking-tight">
-                  {remainingVisits}
+            {subscription.hasActiveSubscription && isPayAsYouGo ? (
+              <div className="w-20 h-20 shrink-0 rounded-2xl bg-teal-50 dark:bg-teal-500/15 border border-teal-200 dark:border-teal-500/30 flex flex-col items-center justify-center text-center">
+                <span className="text-lg font-extrabold font-mono text-teal-800 dark:text-teal-300 leading-none">
+                  ৳0
                 </span>
-                <span className="text-[9px] font-semibold text-slate-600 dark:text-zinc-500 mt-0.5">
-                  /{includedVisits} left
+                <span className="text-[9px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 mt-1">
+                  / mo
                 </span>
               </div>
-            </div>
+            ) : (
+              /* Animated SVG Ring Gauge */
+              <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 84 84">
+                  <circle
+                    cx="42"
+                    cy="42"
+                    r="34"
+                    fill="none"
+                    stroke="currentColor"
+                    className="text-slate-200 dark:text-white/10"
+                    strokeWidth="7"
+                  />
+                  <circle
+                    cx="42"
+                    cy="42"
+                    r="34"
+                    fill="none"
+                    stroke="#10b981"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    strokeDasharray={213.63}
+                    strokeDashoffset={213.63 - (allowancePct / 100) * 213.63}
+                    className="transition-all duration-700 ease-out"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-base font-extrabold text-slate-950 dark:text-white leading-none tracking-tight">
+                    {remainingVisits}
+                  </span>
+                  <span className="text-[9px] font-semibold text-slate-600 dark:text-zinc-500 mt-0.5">
+                    /{includedVisits} left
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Plan Info & SLA Window */}
             <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#10b981]/15 dark:text-[#10b981] dark:border-[#10b981]/30">
+              <div className="flex items-center justify-between gap-2">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#10b981]/15 dark:text-[#10b981] dark:border-[#10b981]/30 truncate">
                   {subscription.planName || "No Active Plan"}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setShowFairBillingModal(true)}
+                  className="text-[11px] font-semibold text-emerald-700 dark:text-[#10b981] hover:underline shrink-0"
+                >
+                  Fair Billing &rarr;
+                </button>
               </div>
               {subscription.hasActiveSubscription ? (
                 <>
                   <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
-                    {remainingVisits} of {includedVisits} Visits Remaining
+                    {isPayAsYouGo
+                      ? "Pay-Per-Job (No Visit Cap)"
+                      : subscription.includedVisits === null
+                      ? "Negotiated Visit Allowance"
+                      : `${remainingVisits} of ${includedVisits} Visits Remaining`}
                   </div>
                   <div className="text-xs text-slate-700 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
                     <ClockIcon size={12} className="text-[#10b981] shrink-0" />
@@ -1041,9 +1069,10 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                     </div>
 
                     <div className="text-right">
-                      <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium">Target Arrival SLA</div>
+                      <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium">Target Arrival / Window</div>
                       <div className="font-extrabold text-emerald-700 dark:text-[#10b981] text-sm">
-                        {activeRequestObj.arrivalSlaWindow || (subscription.planId === "247-priority" ? "20m Target" : "40m Target")}
+                        {activeRequestObj.arrivalSlaWindow ||
+                          (subscription.planId === "247-priority" ? "30–40m Target" : "08:00–17:00 Window")}
                       </div>
                     </div>
                   </div>
@@ -1309,9 +1338,13 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                     </div>
 
                     <div className="flex items-center justify-between pt-1">
-                      <div className="font-bold text-slate-950 dark:text-white">Visit Credit</div>
+                      <div className="font-bold text-slate-950 dark:text-white">Billing / Visit Credit</div>
                       <div className="font-extrabold text-emerald-700 dark:text-[#10b981] text-sm">
-                        1 Visit Deducted <span className="text-slate-600 dark:text-zinc-400 font-normal">({remainingVisits} left)</span>
+                        {isPayAsYouGo ? (
+                          <span>Pay-Per-Job <span className="text-slate-600 dark:text-zinc-400 font-normal">(৳350 inspection + Flat-Rate)</span></span>
+                        ) : (
+                          <span>1 Visit Deducted <span className="text-slate-600 dark:text-zinc-400 font-normal">({remainingVisits} left)</span></span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1442,7 +1475,14 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             <span className="font-medium">VoltOps Commercial Operations Platform</span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowFairBillingModal(true)}
+              className="text-slate-700 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white transition-colors font-medium"
+            >
+              Fair Billing Policy
+            </button>
             <Link
               to="/customer/invoices"
               className="text-slate-700 hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white transition-colors font-medium"
@@ -1471,6 +1511,29 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
           purchase={activeReceipt}
           onClose={() => setActiveReceipt(null)}
         />
+      )}
+
+      {showFairBillingModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Fair Billing Policy and Sample Flat-Rate Guide"
+        >
+          <div className="bg-slate-50 dark:bg-zinc-950 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-300 dark:border-white/10 space-y-4">
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setShowFairBillingModal(false)}
+                aria-label="Close Fair Billing Policy"
+                className="p-1.5 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-200 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors"
+              >
+                <XIcon size={16} />
+              </button>
+            </div>
+            <FairBillingPolicy variant="portal" defaultGuideOpen />
+          </div>
+        </div>
       )}
 
       {showQuotationModal && (
