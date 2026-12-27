@@ -27,7 +27,7 @@ export function DemonstrationReceiptModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+    <div data-lenis-prevent className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
       <div
         className="w-full max-w-xl rounded-3xl border border-[var(--border)] shadow-2xl p-6 sm:p-8 space-y-6 relative print:shadow-none print:border-none print:p-0"
         style={{ background: "var(--bg-surface)", color: "var(--text-primary)" }}

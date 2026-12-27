@@ -138,3 +138,52 @@ test("FairBillingPolicy component renders all 3 Fair Billing pillars, Sample Fla
   assert.ok(dashboard.includes("৳0") && dashboard.includes("/ mo"), "CustomerDashboard must show ৳0 / mo badge for Pay-As-You-Go");
   assert.ok(dashboard.includes("FairBillingPolicy"), "CustomerDashboard must expose FairBillingPolicy modal");
 });
+
+test("Pricing cards are minimal (no eyebrows, 1 highlight pill, 3 short bullets per plan)", () => {
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  const pricing = fs.readFileSync(path.join(root, "src/config/coveragePricing.ts"), "utf8");
+
+  assert.ok(!pricing.includes("NO MONTHLY FEE"), "Plan A must not keep NO MONTHLY FEE eyebrow");
+  assert.ok(!landing.includes("Emergency Priority"), "Plan C must not render Emergency Priority eyebrow");
+  assert.ok(pricing.includes('topBadge: "FASTEST RESPONSE"'), "Plan C must keep floating FASTEST RESPONSE badge");
+
+  for (const pill of ["৳350 visit fee", "10% off flat rates", "30–40 min SLA", "Custom SLA"]) {
+    assert.ok(pricing.includes(pill), `Missing highlight pill: ${pill}`);
+  }
+  for (const bullet of [
+    "Flat-rate task pricing",
+    "08:00–17:00 window",
+    "All 7 trades",
+    "4 visits / cycle",
+    "1 preventive checkup / mo",
+    "08:00–17:00 · All 7 trades",
+    "8 visits / cycle",
+    "2 preventive checkups / mo",
+    "24/7 emergency · All 7 trades",
+    "Custom visit allowance",
+    "Multi-facility coverage",
+    "Dedicated account lead",
+  ]) {
+    assert.ok(pricing.includes(bullet), `Missing minimal bullet: ${bullet}`);
+  }
+  for (const cta of ["Start Pay-As-You-Go", "Select Office Care", "Select Priority", "Contact Sales"]) {
+    assert.ok(pricing.includes(cta), `Missing CTA label: ${cta}`);
+  }
+});
+
+test("SmoothScroll (Lenis) is mounted safely with reduced-motion and prevent-scroll guards", () => {
+  const app = fs.readFileSync(path.join(root, "src/App.tsx"), "utf8");
+  const smooth = fs.readFileSync(path.join(root, "src/components/SmoothScroll.tsx"), "utf8");
+  const chat = fs.readFileSync(path.join(root, "src/components/SupportChatWidget.tsx"), "utf8");
+  const receipt = fs.readFileSync(path.join(root, "src/components/DemonstrationReceiptModal.tsx"), "utf8");
+
+  assert.ok(app.includes("<SmoothScroll />"), "App.tsx must mount <SmoothScroll />");
+  assert.ok(smooth.includes("lerp: 0.09"), "SmoothScroll must configure lerp: 0.09");
+  assert.ok(smooth.includes("smoothWheel: true"), "SmoothScroll must enable smoothWheel");
+  assert.ok(smooth.includes("prefers-reduced-motion: reduce"), "SmoothScroll must disable under reduced motion");
+  assert.ok(smooth.includes("data-lenis-prevent"), "SmoothScroll must respect data-lenis-prevent");
+  assert.ok(smooth.includes("scrollTo(0, { immediate: true })"), "SmoothScroll must reset scroll on route changes");
+  assert.ok(smooth.includes("destroy()"), "SmoothScroll must destroy Lenis on unmount");
+  assert.ok(chat.includes("data-lenis-prevent"), "SupportChatWidget must guard inner scroll with data-lenis-prevent");
+  assert.ok(receipt.includes("data-lenis-prevent"), "DemonstrationReceiptModal must guard modal scroll with data-lenis-prevent");
+});
