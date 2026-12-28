@@ -949,7 +949,7 @@ export function LandingPage() {
               {/* Supporting Text */}
               <motion.p
                 variants={heroItemVariants}
-                className="text-base sm:text-lg font-normal text-slate-600 max-w-lg leading-relaxed"
+                className="text-[15px] sm:text-[17px] font-normal text-slate-600 max-w-md leading-[1.6]"
               >
                 Verified electrical, HVAC, and security technicians across Mirpur &amp; Dhaka.
               </motion.p>
