@@ -129,7 +129,7 @@ export function FairBillingPolicy({
       </div>
 
       {/* 3 Native SpotlightCard Fair Billing Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5 items-stretch">
         {policies.slice(0, 3).map((policy, idx) => {
           const Icon = POLICY_ICONS[idx % POLICY_ICONS.length];
           return (
