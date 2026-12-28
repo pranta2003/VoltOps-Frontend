@@ -25,18 +25,21 @@ const POLICY_ICONS = [FileTextIcon, ShieldCheckIcon, CheckCircleIcon];
 const CONCISE_FAIR_BILLING_CARDS: readonly FairBillingPolicyItem[] = [
   {
     id: "flat-rate",
+    badge: "Fixed BDT",
     title: "Flat-Rate Price Book",
     description:
       "Fixed BDT labor pricing whether a standard job takes 10 minutes or 2 hours — parts billed at cost.",
   },
   {
     id: "inspection-quote",
+    badge: "৳350 Cap",
     title: "Inspection + Capped Quote",
     description:
       "Complex faults start with a ৳350 inspection and a written capped quote approved before work begins.",
   },
   {
     id: "free-rework",
+    badge: "7-Day Warranty",
     title: "7-Day Free Rework",
     description:
       "Zero extra labor cost if the same fault returns within 7 days of completion.",
