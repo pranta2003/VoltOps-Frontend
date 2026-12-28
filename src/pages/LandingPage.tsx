@@ -1048,10 +1048,10 @@ export function LandingPage() {
               >
                 <a
                   href="#packages"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-medium text-sm bg-white text-[#050807] hover:bg-white/90 transition-colors group focus:outline-none focus:ring-2 focus:ring-white/60 focus:ring-offset-2 focus:ring-offset-[#050807]"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-medium text-sm bg-white text-[#050807] hover:bg-white/95 hover:-translate-y-0.5 transition-all duration-200 group focus:outline-none focus:ring-2 focus:ring-white/60 focus:ring-offset-2 focus:ring-offset-[#050807]"
                 >
                   <span>Choose a plan</span>
-                  <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRightIcon size={15} className="group-hover:translate-x-1 transition-transform duration-200" />
                 </a>
                 <a
                   href="#how"
