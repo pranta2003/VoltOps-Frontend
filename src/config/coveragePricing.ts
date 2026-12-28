@@ -506,3 +506,38 @@ export function getCoveragePlanPricing(planId?: string | null): CoveragePlanPric
 export function formatBdt(amount: number): string {
   return `৳${amount.toLocaleString("en-BD", { maximumFractionDigits: 0 })}`;
 }
+
+export type RateCardTradeFilter =
+  | "All"
+  | "Electrical"
+  | "HVAC"
+  | "CCTV"
+  | "Network"
+  | "IT"
+  | "Plumbing"
+  | "Facility";
+
+export const RATE_CARD_TRADE_TABS: readonly RateCardTradeFilter[] = [
+  "All",
+  "Electrical",
+  "HVAC",
+  "CCTV",
+  "Network",
+  "IT",
+  "Plumbing",
+  "Facility",
+];
+
+/**
+ * Map verbose canonical trade names to crisp 1-word rate card display badges.
+ */
+export function getTradeShortLabel(category: string): Exclude<RateCardTradeFilter, "All"> {
+  const lower = String(category || "").toLowerCase();
+  if (lower.includes("electrical") || lower.includes("power")) return "Electrical";
+  if (lower.includes("hvac") || lower.includes("cooling") || lower.includes("ac,") || lower === "ac") return "HVAC";
+  if (lower.includes("cctv") || lower.includes("security")) return "CCTV";
+  if (lower.includes("network") || lower.includes("internet") || lower.includes("hardware")) return "Network";
+  if (lower.includes("software") || lower.startsWith("it ") || lower === "it") return "IT";
+  if (lower.includes("plumb") || lower.includes("water")) return "Plumbing";
+  return "Facility";
+}
