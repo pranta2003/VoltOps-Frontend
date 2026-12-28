@@ -17,7 +17,6 @@ import {
   ShieldCheckIcon,
   ServerIcon,
   WrenchIcon,
-  ClockIcon,
   CalendarIcon,
   CheckCircleIcon,
   MapPinIcon,
