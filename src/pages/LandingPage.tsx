@@ -1269,7 +1269,7 @@ export function LandingPage() {
             Simple, transparent coverage
           </h2>
           <p className="text-sm text-slate-700 dark:text-slate-300">
-            Start with ৳0/mo Pay-As-You-Go, save with Office Care Monthly AMC, or lock in 24/7 Priority SLA — all 7 trades included.
+            Pay per job or lock in monthly care across all 7 trades.
           </p>
         </motion.div>
 
