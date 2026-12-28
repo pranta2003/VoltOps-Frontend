@@ -256,35 +256,42 @@ export function FairBillingPolicy({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-[13px]">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-white/10 bg-slate-100/70 dark:bg-zinc-950/40 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                  <th className="py-2.5 px-4 whitespace-nowrap">Service Trade</th>
-                  <th className="py-2.5 px-4">Standard Commercial Task</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap">Standard Rate</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap text-emerald-700 dark:text-emerald-400">
-                    Office Care (-10%)
+                <tr className="border-b border-slate-200/90 dark:border-white/10 bg-slate-50/50 dark:bg-zinc-950/30 text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th className="py-2.5 pl-4 sm:pl-6 pr-3">Task</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Standard</th>
+                  <th className="py-2.5 pl-3 pr-4 sm:pr-6 text-right whitespace-nowrap text-emerald-700 dark:text-emerald-400">
+                    Office Care
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-white/10">
-                {displayedTasks.map((task) => (
-                  <tr
-                    key={task.id}
-                    className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors"
-                  >
-                    <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-zinc-100 whitespace-nowrap">
-                      {task.category}
-                    </td>
-                    <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300">
-                      {task.taskName}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white whitespace-nowrap">
-                      {formatBdt(task.standardRateBdt)}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                      {formatBdt(task.officeCareRateBdt)}
-                    </td>
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-slate-200/75 dark:divide-white/[0.07]">
+                {displayedTasks.map((task) => {
+                  const tradeLabel = getTradeShortLabel(task.category);
+                  const displayTitle = formatRateCardTaskTitle(task.taskName);
+                  return (
+                    <tr
+                      key={task.id}
+                      className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors"
+                    >
+                      <td className="py-3 pl-4 sm:pl-6 pr-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="shrink-0 inline-flex items-center justify-center min-w-[66px] px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
+                            {tradeLabel}
+                          </span>
+                          <span className="font-medium text-slate-900 dark:text-zinc-100 truncate">
+                            {displayTitle}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                        {formatBdt(task.standardRateBdt)}
+                      </td>
+                      <td className="py-3 pl-3 pr-4 sm:pr-6 text-right font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                        {formatBdt(task.officeCareRateBdt)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
