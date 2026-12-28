@@ -541,3 +541,37 @@ export function getTradeShortLabel(category: string): Exclude<RateCardTradeFilte
   if (lower.includes("plumb") || lower.includes("water")) return "Plumbing";
   return "Facility";
 }
+
+const RATE_CARD_TITLE_RULES: readonly [RegExp, string][] = [
+  [/63a|mcb.*breaker|distribution breaker/i, "Breaker replacement (up to 63A)"],
+  [/thermal.*lug|db.*thermal|busbar|lug.*check/i, "DB thermal & lug check"],
+  [/generator.*diagnos|genset.*service|generator.*service/i, "Generator diagnostic service"],
+  [/ats.*contactor|ats.*relay|changeover/i, "ATS contactor & relay check"],
+  [/jet[-\s]?wash|split.*cassette.*ac|split ac.*servic/i, "Split AC jet-wash service"],
+  [/ac.*capacitor|compressor.*capacitor|capacitor.*replace/i, "AC capacitor replacement"],
+  [/gas.*top|refrigerant|ac.*pressure/i, "AC gas top-up & pressure test"],
+  [/ip camera|nvr.*fault|cctv.*fault|re-termination/i, "CCTV fault & cable termination"],
+  [/access control|biometric|mag[-\s]?lock/i, "Access control & mag-lock service"],
+  [/switch.*port|patch.*cable|link.*test/i, "Switch port & patch cable termination"],
+  [/router|wifi|access point|ap.*config/i, "Commercial Wi-Fi / router recovery"],
+  [/workstation|pos.*os|driver.*recovery/i, "Workstation / POS OS recovery"],
+  [/printer|scanner|peripheral/i, "Office printer & peripheral setup"],
+  [/booster.*pump|check.*valve|mechanical.*seal/i, "Booster pump seal & valve service"],
+  [/leak.*repair|pipe.*joint|drain.*unblock/i, "Commercial pipe leak & drain repair"],
+  [/auto[-\s]?door|shutter.*track|door.*sensor/i, "Auto-door & shutter calibration"],
+];
+
+/**
+ * Format verbose API price-book task names into crisp, scannable rate card titles,
+ * safely falling back to the raw API title for any unrecognized task.
+ */
+export function formatRateCardTaskTitle(taskName: string): string {
+  const cleaned = String(taskName || "").trim();
+  if (!cleaned) return "";
+  for (const [pattern, shortTitle] of RATE_CARD_TITLE_RULES) {
+    if (pattern.test(cleaned)) {
+      return shortTitle;
+    }
+  }
+  return cleaned;
+}
