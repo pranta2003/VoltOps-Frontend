@@ -205,10 +205,15 @@ test("Light Mode hero uses international editorial split, Instrument Sans typogr
   assert.ok(heroBlock.includes("/images/hero-facility-light.jpg"), "Light Mode hero must render /images/hero-facility-light.jpg");
   assert.ok(heroBlock.includes("aspect-[16/11]") && heroBlock.includes("ring-1 ring-black/5"), "Light Mode photo frame must use aspect-[16/11] and ring-1 ring-black/5");
 
-  // Single-row editorial proof strip
-  assert.ok(heroBlock.includes("Mirpur 1 &amp; 2"), "Light hero proof strip must show Mirpur 1 & 2");
+  // Single-row editorial proof strip (city-wide, no Mirpur 1 & 2 in hero)
+  assert.ok(!heroBlock.includes("Mirpur 1 &amp; 2"), "Light hero proof strip must not include Mirpur 1 & 2");
+  assert.ok(heroBlock.includes("24/7 Priority SLA"), "Light hero proof strip must show 24/7 Priority SLA");
   assert.ok(heroBlock.includes("7 Trades"), "Light hero proof strip must show 7 Trades");
   assert.ok(heroBlock.includes("Flat-Rate Billing"), "Light hero proof strip must show Flat-Rate Billing");
+  assert.ok(
+    heroBlock.includes("Verified electrical, HVAC, and security technicians across Dhaka."),
+    "Light hero subtitle must use city-wide Dhaka phrasing"
+  );
 });
 
 test("Dark Mode hero restores full-bleed looping video with bottom-left editorial anchor", () => {
@@ -222,8 +227,11 @@ test("Dark Mode hero restores full-bleed looping video with bottom-left editoria
   assert.ok(heroBlock.includes("/videos/hero-background.mp4"), "Dark Mode hero must restore original /videos/hero-background.mp4");
   assert.ok(heroBlock.includes('poster="/images/hero-video-poster.jpg"'), "Dark Mode video must include original poster");
   assert.ok(heroBlock.includes("hidden dark:flex items-end"), "Dark Mode hero must use bottom-left editorial anchor");
+  assert.ok(heroBlock.includes("border-l border-white/15"), "Dark Mode hero must render architectural vertical left rail");
+  assert.ok(heroBlock.includes("w-[2px] h-10 bg-emerald-400/90"), "Dark Mode left rail must include emerald accent bar");
+  assert.ok(heroBlock.includes("DHAKA DISPATCH"), "Dark Mode hero must show understated DHAKA DISPATCH eyebrow");
   assert.ok(heroBlock.includes("Facility ops, handled."), "Dark Mode hero must show sharp 3-word headline");
-  assert.ok(heroBlock.includes("Verified commercial technicians across Dhaka, on demand."), "Dark Mode hero must show concise 7-word subtitle");
+  assert.ok(heroBlock.includes("Verified technicians across Dhaka, on demand."), "Dark Mode hero must show balanced single-line subtitle");
   assert.ok(heroBlock.includes("Scroll to explore"), "Dark Mode hero must show understated bottom-right scroll indicator");
 });
 
@@ -271,4 +279,44 @@ test("Hero V3 enforces Instrument Sans editorial typography, eager image loading
   assert.ok(heroBlock.includes('fetchPriority="high"'), "Light Mode hero photograph must set fetchPriority='high'");
   assert.ok(!heroBlock.includes("rgba(16,185,129"), "Hero CTAs must have zero neon emerald glow shadows");
   assert.ok(!heroBlock.includes("rgba(5,150,105"), "Hero CTAs must have zero neon green glow shadows");
+});
+
+test("Pricing cards use compact max-w-6xl grid, proportional sizing, and native hover lift", () => {
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  const pkgStart = landing.indexOf('id="packages"');
+  const pkgEnd = landing.indexOf('id="hubs"');
+  assert.ok(pkgStart !== -1 && pkgEnd > pkgStart, "LandingPage must contain #packages section");
+  const pkgBlock = landing.slice(pkgStart, pkgEnd);
+
+  assert.ok(pkgBlock.includes("max-w-6xl mx-auto"), "Plans section must use max-w-6xl editorial width");
+  assert.ok(pkgBlock.includes("gap-4 lg:gap-5"), "Plans grid must use compact gap-4 lg:gap-5");
+  assert.equal(
+    (pkgBlock.match(/h-full p-5 rounded-2xl/g) || []).length,
+    4,
+    "All 4 pricing cards must use compact p-5 padding"
+  );
+  assert.equal(
+    (pkgBlock.match(/text-2xl lg:text-\[28px\]/g) || []).length,
+    4,
+    "All 4 pricing cards must use proportional text-2xl lg:text-[28px] price scale"
+  );
+  assert.ok(
+    (pkgBlock.match(/hover:-translate-y-1/g) || []).length >= 4,
+    "All 4 pricing cards must share smooth hover:-translate-y-1 lift"
+  );
+});
+
+test("FairBillingPolicy cards match native SpotlightCard system, concise copy, and hover animations", () => {
+  const fairBilling = fs.readFileSync(
+    path.join(root, "src/components/FairBillingPolicy.tsx"),
+    "utf8"
+  );
+
+  assert.ok(fairBilling.includes("<SpotlightCard"), "FairBillingPolicy must use native SpotlightCard wrapper");
+  assert.ok(fairBilling.includes("max-w-6xl mx-auto"), "FairBillingPolicy landing container must match max-w-6xl");
+  assert.ok(fairBilling.includes("hover:-translate-y-1"), "FairBillingPolicy cards must use native hover:-translate-y-1 lift");
+  assert.ok(fairBilling.includes("group-hover:bg-emerald-500"), "FairBillingPolicy icon box must animate on hover");
+  assert.ok(fairBilling.includes("Flat-Rate Price Book"), "Must render Flat-Rate Price Book card title");
+  assert.ok(fairBilling.includes("Inspection + Capped Quote"), "Must render Inspection + Capped Quote card title");
+  assert.ok(fairBilling.includes("7-Day Free Rework"), "Must render 7-Day Free Rework card title");
 });

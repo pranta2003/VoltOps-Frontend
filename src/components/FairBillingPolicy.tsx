@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import {
-  FAIR_BILLING_POLICIES,
   SAMPLE_FLAT_RATE_GUIDE,
   FairBillingPolicyItem,
   PriceBookTask,
@@ -13,6 +12,7 @@ import {
   ShieldCheckIcon,
   CheckCircleIcon,
 } from "./Icons";
+import { SpotlightCard } from "./landing/SpotlightCard";
 
 interface FairBillingPolicyProps {
   variant?: "landing" | "portal";
@@ -22,12 +22,36 @@ interface FairBillingPolicyProps {
 
 const POLICY_ICONS = [FileTextIcon, ShieldCheckIcon, CheckCircleIcon];
 
+const CONCISE_FAIR_BILLING_CARDS: readonly FairBillingPolicyItem[] = [
+  {
+    id: "flat-rate",
+    badge: "Fixed BDT",
+    title: "Flat-Rate Price Book",
+    description:
+      "Fixed BDT labor pricing whether a standard job takes 10 minutes or 2 hours — parts billed at cost.",
+  },
+  {
+    id: "inspection-quote",
+    badge: "৳350 Cap",
+    title: "Inspection + Capped Quote",
+    description:
+      "Complex faults start with a ৳350 inspection and a written capped quote approved before work begins.",
+  },
+  {
+    id: "free-rework",
+    badge: "7-Day Warranty",
+    title: "7-Day Free Rework",
+    description:
+      "Zero extra labor cost if the same fault returns within 7 days of completion.",
+  },
+];
+
 export function FairBillingPolicy({
   variant = "landing",
   defaultGuideOpen = false,
   className = "",
 }: FairBillingPolicyProps) {
-  const [policies, setPolicies] = useState<FairBillingPolicyItem[]>(FAIR_BILLING_POLICIES);
+  const [policies] = useState<FairBillingPolicyItem[]>([...CONCISE_FAIR_BILLING_CARDS]);
   const [tasks, setTasks] = useState<PriceBookTask[]>(SAMPLE_FLAT_RATE_GUIDE);
   const [guideOpen, setGuideOpen] = useState(defaultGuideOpen);
   const [showAllTasks, setShowAllTasks] = useState(false);
@@ -38,9 +62,6 @@ export function FairBillingPolicy({
     fetchPricingCatalog()
       .then((catalog) => {
         if (!active) return;
-        if (catalog.fairBillingPolicy.length >= 3) {
-          setPolicies(catalog.fairBillingPolicy);
-        }
         if (catalog.priceBookSummary.length > 0) {
           setTasks((prev) =>
             prev.length > SAMPLE_FLAT_RATE_GUIDE.length ? prev : catalog.priceBookSummary
@@ -73,12 +94,15 @@ export function FairBillingPolicy({
   const displayedTasks = showAllTasks ? tasks : tasks.slice(0, 7);
 
   return (
-    <div id={isLanding ? "fair-billing" : undefined} className={`space-y-6 ${className}`}>
+    <div
+      id={isLanding ? "fair-billing" : undefined}
+      className={`space-y-5 ${isLanding ? "max-w-6xl mx-auto" : ""} ${className}`}
+    >
       {/* Header */}
       <div
         className={
           isLanding
-            ? "text-center max-w-2xl mx-auto space-y-2"
+            ? "text-center max-w-2xl mx-auto space-y-1.5"
             : "flex flex-col sm:flex-row sm:items-center justify-between gap-2"
         }
       >
@@ -89,7 +113,7 @@ export function FairBillingPolicy({
           <h3
             className={
               isLanding
-                ? "text-2xl sm:text-3xl font-space font-bold tracking-tight text-slate-900 dark:text-white mt-1"
+                ? "text-xl sm:text-2xl font-space font-bold tracking-tight text-slate-900 dark:text-white mt-0.5"
                 : "text-base sm:text-lg font-heading font-bold tracking-tight text-slate-950 dark:text-white mt-0.5"
             }
           >
@@ -107,39 +131,41 @@ export function FairBillingPolicy({
         )}
       </div>
 
-      {/* 3 Minimal Equal-Height Fair Billing Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+      {/* 3 Native SpotlightCard Fair Billing Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5 items-stretch">
         {policies.slice(0, 3).map((policy, idx) => {
           const Icon = POLICY_ICONS[idx % POLICY_ICONS.length];
           return (
-            <div
+            <SpotlightCard
               key={policy.id}
-              className="h-full rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-xs dark:shadow-none p-5 sm:p-6 flex flex-col gap-3 hover:border-emerald-500/40 transition-colors"
+              delay={idx * 0.08}
+              spotlightColor="rgba(16, 185, 129, 0.15)"
+              className="h-full rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 hover:-translate-y-1 p-5 sm:p-6 flex flex-col gap-3 group transition-all duration-200"
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                  <Icon size={17} />
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 group-hover:bg-emerald-500 group-hover:text-zinc-950 group-hover:scale-105 transition-all duration-200 shrink-0">
+                  <Icon size={18} />
                 </div>
-                <h4 className="text-sm sm:text-[15px] font-bold font-heading text-slate-950 dark:text-white tracking-tight">
+                <h4 className="text-sm sm:text-[15px] font-bold font-heading text-slate-950 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors tracking-tight">
                   {policy.title}
                 </h4>
               </div>
 
-              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 {policy.description}
               </p>
-            </div>
+            </SpotlightCard>
           );
         })}
       </div>
 
       {/* Sample Flat-Rate Guide Trigger (Landing variant) */}
       {isLanding && (
-        <div className="text-center pt-1">
+        <div className="text-center">
           <button
             type="button"
             onClick={() => setGuideOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-bold border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-xs transition-all"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-xs transition-all"
           >
             <span>
               {guideOpen
@@ -152,8 +178,8 @@ export function FairBillingPolicy({
 
       {/* Collapsible Sample Flat-Rate Guide Table */}
       {guideOpen && (
-        <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none overflow-hidden animate-fade-in">
-          <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none overflow-hidden animate-fade-in">
+          <div className="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white">
                 Sample Flat-Rate Guide (BDT)

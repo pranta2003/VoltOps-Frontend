@@ -513,11 +513,11 @@ export function LandingPage() {
   };
 
   const heroItemVariants = {
-    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 24 },
+    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 10 },
     visible: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.65, ease: [0.16, 1, 0.3, 1] as const },
+      transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] as const },
     },
   };
 
@@ -921,9 +921,9 @@ export function LandingPage() {
             />
           </video>
 
-          {/* Directional bottom-left vignette only — upper & center-right 75% stays vivid */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#050807]/85 via-[#050807]/25 to-[#050807]/30" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_58%_52%_at_16%_88%,rgba(5,8,7,0.72)_0%,transparent_72%)]" />
+          {/* Directional bottom-left feather only — center & right 70%+ of video stays vivid */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050807]/80 via-[#050807]/15 to-[#050807]/25" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_46%_44%_at_18%_84%,rgba(5,8,7,0.82)_0%,rgba(5,8,7,0.38)_48%,transparent_76%)]" />
         </div>
 
         {/* ── LIGHT MODE: INTERNATIONAL EDITORIAL IMAGE SPLIT HERO ── */}
@@ -951,7 +951,7 @@ export function LandingPage() {
                 variants={heroItemVariants}
                 className="text-[15px] sm:text-[17px] font-normal text-slate-600 max-w-md leading-[1.6]"
               >
-                Verified electrical, HVAC, and security technicians across Mirpur &amp; Dhaka.
+                Verified electrical, HVAC, and security technicians across Dhaka.
               </motion.p>
 
               {/* CTA Buttons */}
@@ -979,7 +979,7 @@ export function LandingPage() {
                 variants={heroItemVariants}
                 className="pt-5 border-t border-slate-200/80 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-slate-500"
               >
-                <span className="text-slate-800 font-semibold">Mirpur 1 &amp; 2</span>
+                <span className="text-slate-800 font-semibold">24/7 Priority SLA</span>
                 <span aria-hidden="true" className="text-slate-300">·</span>
                 <span>7 Trades</span>
                 <span aria-hidden="true" className="text-slate-300">·</span>
@@ -1011,7 +1011,20 @@ export function LandingPage() {
           className="relative z-10 hidden dark:flex items-end min-h-[82vh] sm:min-h-[92vh] max-h-[940px] w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 pb-12 sm:pb-14 lg:pb-20"
         >
           <div className="w-full flex flex-col sm:flex-row sm:items-end justify-between gap-8">
-            <div className="max-w-xl text-left">
+            <div className="relative max-w-xl text-left border-l border-white/15 pl-5 sm:pl-6">
+              <span
+                aria-hidden="true"
+                className="absolute -left-px top-0 w-[2px] h-10 bg-emerald-400/90 rounded-full"
+              />
+              {/* Understated 2-Word Live Eyebrow */}
+              <motion.div
+                variants={heroItemVariants}
+                className="inline-flex items-center gap-2 mb-3 text-[11px] font-medium uppercase tracking-[0.22em] text-emerald-300/90"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
+                <span>DHAKA DISPATCH</span>
+              </motion.div>
+
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
@@ -1023,9 +1036,9 @@ export function LandingPage() {
               {/* Supporting Text */}
               <motion.p
                 variants={heroItemVariants}
-                className="text-base md:text-lg font-normal text-white/75 max-w-md leading-relaxed mt-3.5"
+                className="text-base md:text-lg font-normal text-white/75 max-w-lg leading-relaxed mt-3"
               >
-                Verified commercial technicians across Dhaka, on demand.
+                Verified technicians across Dhaka, on demand.
               </motion.p>
 
               {/* CTA Buttons */}
@@ -1035,17 +1048,17 @@ export function LandingPage() {
               >
                 <a
                   href="#packages"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-medium text-sm bg-white text-[#050807] hover:bg-white/90 transition-colors group focus:outline-none focus:ring-2 focus:ring-white/60 focus:ring-offset-2 focus:ring-offset-[#050807]"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-medium text-sm bg-white text-[#050807] hover:bg-white/95 hover:-translate-y-0.5 transition-all duration-200 group focus:outline-none focus:ring-2 focus:ring-white/60 focus:ring-offset-2 focus:ring-offset-[#050807]"
                 >
                   <span>Choose a plan</span>
-                  <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRightIcon size={15} className="group-hover:translate-x-1 transition-transform duration-200" />
                 </a>
                 <a
                   href="#how"
-                  className="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-white/85 hover:text-white transition-colors group focus:outline-none focus:ring-2 focus:ring-white/40 rounded"
+                  className="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-white/85 hover:text-white underline underline-offset-4 decoration-transparent hover:decoration-white/70 transition-all duration-200 group focus:outline-none focus:ring-2 focus:ring-white/40 rounded"
                 >
                   <span>How it works</span>
-                  <ArrowRightIcon size={14} className="text-white/60 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                  <ArrowRightIcon size={14} className="text-white/60 group-hover:text-white group-hover:translate-x-1 transition-all duration-200" />
                 </a>
               </motion.div>
             </div>
@@ -1109,7 +1122,7 @@ export function LandingPage() {
                 key={trade.id}
                 delay={index * 0.06}
                 spotlightColor="rgba(16, 185, 129, 0.16)"
-                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 p-6 flex flex-col justify-between text-center group transition-colors duration-200"
+                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 hover:-translate-y-1 p-6 flex flex-col justify-between text-center group transition-all duration-200"
               >
                 <div className="flex flex-col items-center text-center w-full space-y-3">
                   {/* Trade Icon */}
@@ -1250,13 +1263,13 @@ export function LandingPage() {
       </section>
 
       {/* ── Section: Hybrid Pricing & Coverage Plans ──────────────────── */}
-      <section id="packages" data-section-tone="auto" className="py-20 max-w-7xl mx-auto px-5">
+      <section id="packages" data-section-tone="auto" className="py-16 max-w-6xl mx-auto px-5">
         <motion.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-40px" }}
           variants={sectionContainerVariants}
-          className="text-center max-w-2xl mx-auto space-y-2.5 mb-8"
+          className="text-center max-w-2xl mx-auto space-y-2 mb-6"
         >
           <span className="text-xs font-bold uppercase tracking-wider text-[#10b981] dark:text-[#34d399]">
             Hybrid Pricing &amp; Fair Billing
@@ -1274,63 +1287,63 @@ export function LandingPage() {
 
         {/* Hybrid Billing & SLA Clarification Banner */}
         <div
-          className="max-w-3xl mx-auto mb-10 p-3.5 rounded-xl border border-slate-300 border-l-4 border-l-emerald-500 dark:border-white/10 dark:border-l-emerald-500 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none text-xs sm:text-sm flex items-center gap-3"
+          className="max-w-3xl mx-auto mb-7 px-3.5 py-2.5 rounded-xl border border-slate-300 border-l-4 border-l-emerald-500 dark:border-white/10 dark:border-l-emerald-500 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none text-xs flex items-center gap-2.5"
         >
-          <ClockIcon size={18} className="shrink-0 text-[#10b981]" />
+          <ClockIcon size={16} className="shrink-0 text-[#10b981]" />
           <div className="text-slate-800 dark:text-slate-200">
             <strong className="text-slate-900 dark:text-white">Fair Billing &amp; Physical Arrival SLA:</strong>{" "}
             Transparent flat-rate tasks across every tier, with a guaranteed 30–40 min physical technician arrival SLA on Plan C.
           </div>
         </div>
 
-        {/* 4 Hybrid Plan Cards — Minimal Equal-Height Grid with Baseline-Aligned CTAs */}
+        {/* 4 Hybrid Plan Cards — Compact Equal-Height Grid with Baseline-Aligned CTAs */}
         <motion.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-40px" }}
           variants={sectionContainerVariants}
-          className="pt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch"
+          className="pt-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5 items-stretch"
         >
           {/* PLAN_A: Pay-As-You-Go */}
           <SpotlightCard
             delay={0}
             spotlightColor="rgba(20, 184, 166, 0.14)"
-            className="flex flex-col h-full transition-shadow duration-300 rounded-2xl"
+            className="flex flex-col h-full transition-all duration-200 hover:-translate-y-1 rounded-2xl"
           >
-            <div className="h-full p-7 rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none flex flex-col justify-between hover:border-teal-500/50 transition-all">
+            <div className="h-full p-5 rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none flex flex-col justify-between hover:border-teal-500/50 hover:shadow-lg dark:hover:border-teal-500/40 transition-all duration-200">
               <div className="flex-1 flex flex-col">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="text-base font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
                     {COVERAGE_PLANS["8hr"].cardTitle}
                   </h3>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 whitespace-nowrap">
                     {COVERAGE_PLANS["8hr"].code}
                   </span>
                 </div>
 
-                <div className="my-5 py-4 border-y border-[var(--border)] flex flex-col justify-center">
+                <div className="my-3.5 py-3 border-y border-[var(--border)] flex flex-col justify-center">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
+                    <span className="text-2xl lg:text-[28px] font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
                       {COVERAGE_PLANS["8hr"].cardPrice}
                     </span>
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {COVERAGE_PLANS["8hr"].billingUnit}
                     </span>
                   </div>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                     {COVERAGE_PLANS["8hr"].cardPriceNote}
                   </span>
                 </div>
 
-                <div className="inline-flex items-center w-fit px-3 py-1 rounded-full border border-teal-200 dark:border-teal-500/30 bg-teal-50/70 dark:bg-teal-500/10">
-                  <span className="text-xs font-semibold text-teal-800 dark:text-teal-300">
+                <div className="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full border border-teal-200 dark:border-teal-500/30 bg-teal-50/70 dark:bg-teal-500/10">
+                  <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300">
                     {COVERAGE_PLANS["8hr"].highlightPill}
                   </span>
                 </div>
 
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-700 dark:text-slate-300 flex-1">
+                <ul className="mt-3.5 space-y-2 text-xs text-slate-700 dark:text-slate-300 flex-1">
                   {COVERAGE_PLANS["8hr"].cardBullets.map((b) => (
-                    <li key={b} className="flex items-center gap-2.5 font-medium leading-snug">
+                    <li key={b} className="flex items-center gap-2 font-medium leading-snug">
                       <CheckIcon className="text-teal-600 dark:text-teal-400 shrink-0" />
                       <span>{b}</span>
                     </li>
@@ -1339,14 +1352,14 @@ export function LandingPage() {
               </div>
 
               <motion.button
-                whileHover={{ scale: 1.02 }}
+                whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => handlePlan("8hr")}
-                className="mt-7 w-full py-2.5 px-4 rounded-full font-semibold text-xs border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-teal-500 hover:bg-teal-500/10 hover:text-teal-700 dark:hover:text-teal-300 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                className="mt-5 w-full py-2.5 px-4 rounded-full font-semibold text-sm border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-teal-500 hover:bg-teal-500/10 hover:text-teal-700 dark:hover:text-teal-300 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-teal-500/40"
               >
                 <span>{COVERAGE_PLANS["8hr"].ctaLabel}</span>
-                <ArrowRightIcon size={12} />
+                <ArrowRightIcon size={13} />
               </motion.button>
             </div>
           </SpotlightCard>
@@ -1355,42 +1368,42 @@ export function LandingPage() {
           <SpotlightCard
             delay={0.08}
             spotlightColor="rgba(6, 182, 212, 0.14)"
-            className="flex flex-col h-full transition-shadow duration-300 rounded-2xl"
+            className="flex flex-col h-full transition-all duration-200 hover:-translate-y-1 rounded-2xl"
           >
-            <div className="h-full p-7 rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none flex flex-col justify-between hover:border-emerald-500/40 transition-all">
+            <div className="h-full p-5 rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none flex flex-col justify-between hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 transition-all duration-200">
               <div className="flex-1 flex flex-col">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="text-base font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
                     {COVERAGE_PLANS["247-standard"].cardTitle}
                   </h3>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/20 whitespace-nowrap">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/20 whitespace-nowrap">
                     {COVERAGE_PLANS["247-standard"].code}
                   </span>
                 </div>
 
-                <div className="my-5 py-4 border-y border-[var(--border)] flex flex-col justify-center">
+                <div className="my-3.5 py-3 border-y border-[var(--border)] flex flex-col justify-center">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
+                    <span className="text-2xl lg:text-[28px] font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
                       {COVERAGE_PLANS["247-standard"].cardPrice}
                     </span>
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {COVERAGE_PLANS["247-standard"].billingUnit}
                     </span>
                   </div>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                     {COVERAGE_PLANS["247-standard"].cardPriceNote}
                   </span>
                 </div>
 
-                <div className="inline-flex items-center w-fit px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10">
-                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                <div className="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10">
+                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                     {COVERAGE_PLANS["247-standard"].highlightPill}
                   </span>
                 </div>
 
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-700 dark:text-slate-300 flex-1">
+                <ul className="mt-3.5 space-y-2 text-xs text-slate-700 dark:text-slate-300 flex-1">
                   {COVERAGE_PLANS["247-standard"].cardBullets.map((b) => (
-                    <li key={b} className="flex items-center gap-2.5 font-medium leading-snug">
+                    <li key={b} className="flex items-center gap-2 font-medium leading-snug">
                       <CheckIcon className="text-emerald-500 shrink-0" />
                       <span>{b}</span>
                     </li>
@@ -1399,14 +1412,14 @@ export function LandingPage() {
               </div>
 
               <motion.button
-                whileHover={{ scale: 1.02 }}
+                whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => handlePlan("247-standard")}
-                className="mt-7 w-full py-2.5 px-4 rounded-full font-semibold text-xs border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                className="mt-5 w-full py-2.5 px-4 rounded-full font-semibold text-sm border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               >
                 <span>{COVERAGE_PLANS["247-standard"].ctaLabel}</span>
-                <ArrowRightIcon size={12} />
+                <ArrowRightIcon size={13} />
               </motion.button>
             </div>
           </SpotlightCard>
@@ -1414,48 +1427,48 @@ export function LandingPage() {
           {/* PLAN_C: 24/7 Priority (Exclusive Highlighted Card) */}
           <SpotlightCard
             delay={0.16}
-            spotlightColor="rgba(16, 185, 129, 0.3)"
-            className="flex flex-col h-full transition-shadow duration-300 rounded-2xl relative shadow-md shadow-emerald-500/10 dark:shadow-[0_0_40px_-10px_rgba(16,185,129,0.35)]"
+            spotlightColor="rgba(16, 185, 129, 0.25)"
+            className="flex flex-col h-full transition-all duration-200 hover:-translate-y-1 rounded-2xl relative shadow-md shadow-emerald-500/10 dark:shadow-[0_0_28px_-10px_rgba(16,185,129,0.28)]"
           >
-            <div className="h-full p-7 rounded-2xl border-2 border-emerald-500 bg-white dark:bg-zinc-900 flex flex-col justify-between relative">
-              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-0.5 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-extrabold uppercase tracking-wider shadow-md flex items-center gap-1 z-20 whitespace-nowrap">
-                <ZapIcon size={11} />
+            <div className="h-full p-5 rounded-2xl border-2 border-emerald-500 bg-white dark:bg-zinc-900 flex flex-col justify-between relative hover:shadow-lg transition-all duration-200">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-1 z-20 whitespace-nowrap">
+                <ZapIcon size={10} />
                 <span>{COVERAGE_PLANS["247-priority"].topBadge}</span>
               </div>
 
               <div className="flex-1 flex flex-col">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="text-base font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
                     {COVERAGE_PLANS["247-priority"].cardTitle}
                   </h3>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-[#10b981]/20 text-emerald-700 dark:text-[#34d399] border border-[#10b981]/40 whitespace-nowrap">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#10b981]/20 text-emerald-700 dark:text-[#34d399] border border-[#10b981]/40 whitespace-nowrap">
                     {COVERAGE_PLANS["247-priority"].code}
                   </span>
                 </div>
 
-                <div className="my-5 py-4 border-y border-[var(--border)] flex flex-col justify-center">
+                <div className="my-3.5 py-3 border-y border-[var(--border)] flex flex-col justify-center">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
+                    <span className="text-2xl lg:text-[28px] font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
                       {COVERAGE_PLANS["247-priority"].cardPrice}
                     </span>
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {COVERAGE_PLANS["247-priority"].billingUnit}
                     </span>
                   </div>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                     {COVERAGE_PLANS["247-priority"].cardPriceNote}
                   </span>
                 </div>
 
-                <div className="inline-flex items-center w-fit px-3 py-1 rounded-full border border-[#10b981]/40 bg-[#10b981]/10">
-                  <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <div className="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full border border-[#10b981]/40 bg-[#10b981]/10">
+                  <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
                     {COVERAGE_PLANS["247-priority"].highlightPill}
                   </span>
                 </div>
 
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-800 dark:text-slate-200 flex-1">
+                <ul className="mt-3.5 space-y-2 text-xs text-slate-800 dark:text-slate-200 flex-1">
                   {COVERAGE_PLANS["247-priority"].cardBullets.map((b) => (
-                    <li key={b} className="flex items-center gap-2.5 font-medium leading-snug">
+                    <li key={b} className="flex items-center gap-2 font-medium leading-snug">
                       <CheckIcon className="text-[#10b981] shrink-0" />
                       <span>{b}</span>
                     </li>
@@ -1464,18 +1477,14 @@ export function LandingPage() {
               </div>
 
               <motion.button
-                whileHover={{ scale: 1.02 }}
+                whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => handlePlan("247-priority")}
-                className="relative overflow-hidden mt-7 w-full py-2.5 px-4 rounded-full font-bold text-xs bg-emerald-500 text-zinc-950 shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:bg-emerald-400 hover:shadow-[0_0_26px_rgba(16,185,129,0.5)] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 group"
+                className="mt-5 w-full py-2.5 px-4 rounded-full font-bold text-sm bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 group"
               >
-                <span
-                  className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"
-                  aria-hidden="true"
-                />
-                <span className="relative z-10">{COVERAGE_PLANS["247-priority"].ctaLabel}</span>
-                <ArrowRightIcon size={12} className="relative z-10 group-hover:translate-x-0.5 transition-transform" />
+                <span>{COVERAGE_PLANS["247-priority"].ctaLabel}</span>
+                <ArrowRightIcon size={13} className="group-hover:translate-x-0.5 transition-transform" />
               </motion.button>
             </div>
           </SpotlightCard>
@@ -1484,39 +1493,39 @@ export function LandingPage() {
           <SpotlightCard
             delay={0.24}
             spotlightColor="rgba(6, 182, 212, 0.14)"
-            className="flex flex-col h-full transition-shadow duration-300 rounded-2xl"
+            className="flex flex-col h-full transition-all duration-200 hover:-translate-y-1 rounded-2xl"
           >
-            <div className="h-full p-7 rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none flex flex-col justify-between hover:border-emerald-500/40 transition-all">
+            <div className="h-full p-5 rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none flex flex-col justify-between hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 transition-all duration-200">
               <div className="flex-1 flex flex-col">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="text-base font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
                     {COVERAGE_PLANS.custom.cardTitle}
                   </h3>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 whitespace-nowrap">
                     {COVERAGE_PLANS.custom.code}
                   </span>
                 </div>
 
-                <div className="my-5 py-4 border-y border-[var(--border)] flex flex-col justify-center">
+                <div className="my-3.5 py-3 border-y border-[var(--border)] flex flex-col justify-center">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold font-mono tracking-tight text-slate-900 dark:text-white">
+                    <span className="text-2xl lg:text-[28px] font-bold font-mono tracking-tight text-slate-900 dark:text-white">
                       {COVERAGE_PLANS.custom.cardPrice}
                     </span>
                   </div>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                     {COVERAGE_PLANS.custom.cardPriceNote}
                   </span>
                 </div>
 
-                <div className="inline-flex items-center w-fit px-3 py-1 rounded-full border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-zinc-800/80">
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <div className="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-zinc-800/80">
+                  <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
                     {COVERAGE_PLANS.custom.highlightPill}
                   </span>
                 </div>
 
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-700 dark:text-slate-300 flex-1">
+                <ul className="mt-3.5 space-y-2 text-xs text-slate-700 dark:text-slate-300 flex-1">
                   {COVERAGE_PLANS.custom.cardBullets.map((b) => (
-                    <li key={b} className="flex items-center gap-2.5 font-medium leading-snug">
+                    <li key={b} className="flex items-center gap-2 font-medium leading-snug">
                       <CheckIcon className="text-emerald-500 shrink-0" />
                       <span>{b}</span>
                     </li>
@@ -1525,27 +1534,27 @@ export function LandingPage() {
               </div>
 
               <motion.button
-                whileHover={{ scale: 1.02 }}
+                whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => handlePlan("custom")}
-                className="mt-7 w-full py-2.5 px-4 rounded-full font-bold text-xs border-2 border-emerald-500 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                className="mt-5 w-full py-2.5 px-4 rounded-full font-bold text-sm border-2 border-emerald-500 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-400"
               >
                 <span>{COVERAGE_PLANS.custom.ctaLabel}</span>
-                <ArrowRightIcon size={12} />
+                <ArrowRightIcon size={13} />
               </motion.button>
             </div>
           </SpotlightCard>
         </motion.div>
 
         {/* Expandable Comparison Matrix */}
-        <div className="mt-10 text-center">
+        <div className="mt-7 text-center">
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             type="button"
             onClick={() => setShowMatrix(!showMatrix)}
-            className="inline-flex items-center gap-2 px-6 py-2 rounded-full text-xs font-bold border border-[var(--border)] text-slate-800 dark:text-slate-200 hover:text-[var(--text-primary)] bg-[var(--bg-surface)] backdrop-blur-xl transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 bg-white dark:bg-zinc-900 shadow-xs transition-all"
           >
             {showMatrix ? "Hide Plan Comparison ▲" : "Compare All Plans ▼"}
           </motion.button>
@@ -1591,7 +1600,7 @@ export function LandingPage() {
         )}
 
         {/* Fair Billing Policy + Collapsible Sample Flat-Rate Guide */}
-        <FairBillingPolicy variant="landing" className="mt-14" />
+        <FairBillingPolicy variant="landing" className="mt-12" />
       </section>
 
       {/* ── Section: Regional Coverage Hubs (CONCISE CARDS) ────────────── */}
@@ -1624,7 +1633,7 @@ export function LandingPage() {
                 key={hub.name}
                 delay={idx * 0.08}
                 spotlightColor="rgba(16, 185, 129, 0.15)"
-                className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg transition-all p-6 flex flex-col justify-between"
+                className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 p-6 flex flex-col justify-between"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
