@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import {
-  FAIR_BILLING_POLICIES,
   SAMPLE_FLAT_RATE_GUIDE,
   FairBillingPolicyItem,
   PriceBookTask,
@@ -49,7 +48,7 @@ export function FairBillingPolicy({
   defaultGuideOpen = false,
   className = "",
 }: FairBillingPolicyProps) {
-  const [policies, setPolicies] = useState<FairBillingPolicyItem[]>([...CONCISE_FAIR_BILLING_CARDS]);
+  const [policies] = useState<FairBillingPolicyItem[]>([...CONCISE_FAIR_BILLING_CARDS]);
   const [tasks, setTasks] = useState<PriceBookTask[]>(SAMPLE_FLAT_RATE_GUIDE);
   const [guideOpen, setGuideOpen] = useState(defaultGuideOpen);
   const [showAllTasks, setShowAllTasks] = useState(false);
@@ -60,9 +59,6 @@ export function FairBillingPolicy({
     fetchPricingCatalog()
       .then((catalog) => {
         if (!active) return;
-        if (catalog.fairBillingPolicy.length >= 3) {
-          setPolicies(catalog.fairBillingPolicy);
-        }
         if (catalog.priceBookSummary.length > 0) {
           setTasks((prev) =>
             prev.length > SAMPLE_FLAT_RATE_GUIDE.length ? prev : catalog.priceBookSummary
@@ -132,28 +128,30 @@ export function FairBillingPolicy({
         )}
       </div>
 
-      {/* 3 Minimal Equal-Height Fair Billing Cards */}
+      {/* 3 Native SpotlightCard Fair Billing Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
         {policies.slice(0, 3).map((policy, idx) => {
           const Icon = POLICY_ICONS[idx % POLICY_ICONS.length];
           return (
-            <div
+            <SpotlightCard
               key={policy.id}
-              className="h-full rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-xs dark:shadow-none p-5 sm:p-6 flex flex-col gap-3 hover:border-emerald-500/40 transition-colors"
+              delay={idx * 0.08}
+              spotlightColor="rgba(16, 185, 129, 0.15)"
+              className="h-full rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 hover:-translate-y-1 p-5 sm:p-6 flex flex-col gap-3 group transition-all duration-200"
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                  <Icon size={17} />
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 group-hover:bg-emerald-500 group-hover:text-zinc-950 group-hover:scale-105 transition-all duration-200 shrink-0">
+                  <Icon size={18} />
                 </div>
                 <h4 className="text-sm sm:text-[15px] font-bold font-heading text-slate-950 dark:text-white tracking-tight">
                   {policy.title}
                 </h4>
               </div>
 
-              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 {policy.description}
               </p>
-            </div>
+            </SpotlightCard>
           );
         })}
       </div>
