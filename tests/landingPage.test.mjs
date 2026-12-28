@@ -188,7 +188,7 @@ test("SmoothScroll (Lenis) is mounted safely with reduced-motion and prevent-scr
   assert.ok(receipt.includes("data-lenis-prevent"), "DemonstrationReceiptModal must guard modal scroll with data-lenis-prevent");
 });
 
-test("Light Mode hero uses AgriChain-inspired editorial split, real photograph, and 3 flat proof cards", () => {
+test("Light Mode hero uses international editorial split, Instrument Sans typography, and single-row proof strip", () => {
   const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
   const headerStart = landing.indexOf("<header");
   const headerEnd = landing.indexOf("</header>");
@@ -197,75 +197,78 @@ test("Light Mode hero uses AgriChain-inspired editorial split, real photograph, 
 
   assert.ok(heroBlock.includes("bg-white"), "Light Mode hero must use crisp white backdrop");
   assert.ok(heroBlock.includes("Commercial maintenance,"), "Hero headline must include 'Commercial maintenance,'");
-  assert.ok(heroBlock.includes("handled right."), "Hero headline must include balanced second line 'handled right.'");
-  assert.ok(
-    heroBlock.includes("Verified electrical, HVAC, and security technicians across Mirpur &amp; Dhaka."),
-    "Hero must show concise single-sentence subtitle"
-  );
-  assert.ok(heroBlock.includes("rounded-lg") && heroBlock.includes("Choose a plan"), "Primary CTA must be a calm rounded-lg button");
-  assert.ok(heroBlock.includes("How it works") && heroBlock.includes("underline"), "Secondary CTA must be a clean underlined link");
+  assert.ok(heroBlock.includes("simplified."), "Hero headline must include balanced second line 'simplified.'");
+  assert.ok(heroBlock.includes("font-editorial font-semibold"), "Hero headline must use refined font-editorial font-semibold");
+  assert.ok(heroBlock.includes("tracking-[-0.035em]"), "Hero headline must use tight editorial tracking");
+  assert.ok(heroBlock.includes("rounded-lg") && heroBlock.includes("Choose a plan"), "Primary CTA must be a crisp rounded-lg button");
+  assert.ok(heroBlock.includes("How it works"), "Secondary CTA must include 'How it works'");
   assert.ok(heroBlock.includes("/images/hero-facility-light.jpg"), "Light Mode hero must render /images/hero-facility-light.jpg");
+  assert.ok(heroBlock.includes("aspect-[16/11]") && heroBlock.includes("ring-1 ring-black/5"), "Light Mode photo frame must use aspect-[16/11] and ring-1 ring-black/5");
 
-  // 3 minimal flat bottom proof cards
-  assert.ok(heroBlock.includes("7 Commercial Trades"), "Light hero must show 7 Commercial Trades proof card");
-  assert.ok(heroBlock.includes("30–40 Min Priority SLA"), "Light hero must show 30–40 Min Priority SLA proof card");
-  assert.ok(heroBlock.includes("Flat-Rate Fair Billing"), "Light hero must show Flat-Rate Fair Billing proof card");
+  // Single-row editorial proof strip
+  assert.ok(heroBlock.includes("Mirpur 1 &amp; 2"), "Light hero proof strip must show Mirpur 1 & 2");
+  assert.ok(heroBlock.includes("7 Trades"), "Light hero proof strip must show 7 Trades");
+  assert.ok(heroBlock.includes("Flat-Rate Billing"), "Light hero proof strip must show Flat-Rate Billing");
 });
 
-test("Dark Mode hero uses Farmora-inspired 50/50 editorial split and removes background video", () => {
+test("Dark Mode hero restores full-bleed looping video with bottom-left editorial anchor", () => {
   const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
   const headerStart = landing.indexOf("<header");
   const headerEnd = landing.indexOf("</header>");
   assert.ok(headerStart !== -1 && headerEnd > headerStart, "LandingPage must contain <header>...</header>");
   const heroBlock = landing.slice(headerStart, headerEnd);
 
-  assert.ok(!heroBlock.includes("/videos/hero-background.mp4"), "Dark Mode hero must remove sci-fi background video");
-  assert.ok(!heroBlock.includes("<video"), "Hero header must not mount any <video> element");
-  assert.ok(heroBlock.includes("bg-[#111917]"), "Dark Mode hero must use matte #111917 deep-forest charcoal left panel");
-  assert.ok(heroBlock.includes("dark:grid lg:grid-cols-2"), "Dark Mode hero must use 50/50 split grid");
-  assert.ok(heroBlock.includes("/images/hero-facility-dark.jpg"), "Dark Mode hero must render /images/hero-facility-dark.jpg full-bleed on right half");
+  assert.ok(heroBlock.includes("<video"), "Dark Mode hero must mount the looping <video> element");
+  assert.ok(heroBlock.includes("/videos/hero-background.mp4"), "Dark Mode hero must restore original /videos/hero-background.mp4");
+  assert.ok(heroBlock.includes('poster="/images/hero-video-poster.jpg"'), "Dark Mode video must include original poster");
+  assert.ok(heroBlock.includes("hidden dark:flex items-end"), "Dark Mode hero must use bottom-left editorial anchor");
+  assert.ok(heroBlock.includes("Facility ops, handled."), "Dark Mode hero must show sharp 3-word headline");
+  assert.ok(heroBlock.includes("Verified commercial technicians across Dhaka, on demand."), "Dark Mode hero must show concise 7-word subtitle");
+  assert.ok(heroBlock.includes("Scroll to explore"), "Dark Mode hero must show understated bottom-right scroll indicator");
 });
 
-test("Hero V2 photography assets are valid JPEGs and obsolete LightHeroVisual is removed", () => {
+test("Hero V3 assets are valid (Light JPEG + Dark MP4) and unused files are removed", () => {
   assert.equal(
     fs.existsSync(path.join(root, "src/components/landing/LightHeroVisual.tsx")),
     false,
-    "Coded browser mockup LightHeroVisual.tsx must be deleted"
+    "Coded browser mockup LightHeroVisual.tsx must stay deleted"
+  );
+  assert.equal(
+    fs.existsSync(path.join(root, "public/images/hero-facility-dark.jpg")),
+    false,
+    "Unused hero-facility-dark.jpg must be removed after restoring Dark Mode video"
+  );
+  assert.ok(
+    fs.existsSync(path.join(root, "public/videos/hero-background.mp4")),
+    "Restored Dark Mode hero-background.mp4 must exist"
   );
 
   const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
   assert.ok(!landing.includes("LightHeroVisual"), "LandingPage must not reference LightHeroVisual");
 
-  for (const rel of [
-    "public/images/hero-facility-light.jpg",
-    "public/images/hero-facility-dark.jpg",
-  ]) {
-    const full = path.join(root, rel);
-    assert.ok(fs.existsSync(full), `Missing hero image: ${rel}`);
-    const buf = fs.readFileSync(full);
-    assert.ok(buf.length > 50_000, `${rel} must be a real high-res image (>50KB)`);
-    assert.equal(buf[0], 0xff, `${rel} must start with JPEG SOI marker`);
-    assert.equal(buf[1], 0xd8, `${rel} must have JPEG SOI marker`);
-    assert.equal(buf[2], 0xff, `${rel} must have JPEG marker prefix`);
-  }
+  const lightFull = path.join(root, "public/images/hero-facility-light.jpg");
+  assert.ok(fs.existsSync(lightFull), "Missing Light Mode hero photograph");
+  const buf = fs.readFileSync(lightFull);
+  assert.ok(buf.length > 50_000, "hero-facility-light.jpg must be a real high-res image (>50KB)");
+  assert.equal(buf[0], 0xff, "hero-facility-light.jpg must start with JPEG SOI marker");
+  assert.equal(buf[1], 0xd8, "hero-facility-light.jpg must have JPEG SOI marker");
+  assert.equal(buf[2], 0xff, "hero-facility-light.jpg must have JPEG marker prefix");
 });
 
-test("Hero V2 images enforce eager high-priority loading and hero CTAs have zero neon glow", () => {
+test("Hero V3 enforces Instrument Sans editorial typography, eager image loading, and zero neon glow", () => {
+  const indexHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const tailwindCfg = fs.readFileSync(path.join(root, "tailwind.config.js"), "utf8");
   const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
   const headerStart = landing.indexOf("<header");
   const headerEnd = landing.indexOf("</header>");
   const heroBlock = landing.slice(headerStart, headerEnd);
 
-  assert.equal(
-    (heroBlock.match(/loading="eager"/g) || []).length,
-    2,
-    "Both Light and Dark hero photographs must set loading='eager'"
-  );
-  assert.equal(
-    (heroBlock.match(/fetchPriority="high"/g) || []).length,
-    2,
-    "Both Light and Dark hero photographs must set fetchPriority='high'"
-  );
+  assert.ok(indexHtml.includes("Instrument+Sans:wght@400;500;600"), "index.html must load Instrument Sans 400/500/600 weights");
+  assert.ok(tailwindCfg.includes("editorial:"), "tailwind.config.js must register editorial font family token");
+  assert.ok(!heroBlock.includes("font-extrabold"), "Hero V3 must not use chunky font-extrabold");
+  assert.ok(!heroBlock.includes("font-black"), "Hero V3 must not use chunky font-black");
+  assert.ok(heroBlock.includes('loading="eager"'), "Light Mode hero photograph must set loading='eager'");
+  assert.ok(heroBlock.includes('fetchPriority="high"'), "Light Mode hero photograph must set fetchPriority='high'");
   assert.ok(!heroBlock.includes("rgba(16,185,129"), "Hero CTAs must have zero neon emerald glow shadows");
   assert.ok(!heroBlock.includes("rgba(5,150,105"), "Hero CTAs must have zero neon green glow shadows");
 });
