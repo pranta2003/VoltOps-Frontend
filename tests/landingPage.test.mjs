@@ -187,3 +187,50 @@ test("SmoothScroll (Lenis) is mounted safely with reduced-motion and prevent-scr
   assert.ok(chat.includes("data-lenis-prevent"), "SupportChatWidget must guard inner scroll with data-lenis-prevent");
   assert.ok(receipt.includes("data-lenis-prevent"), "DemonstrationReceiptModal must guard modal scroll with data-lenis-prevent");
 });
+
+test("Light Mode hero uses concise CourtSide-style copy and sleek LightHeroVisual dispatch window", () => {
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  const lightHero = fs.readFileSync(
+    path.join(root, "src/components/landing/LightHeroVisual.tsx"),
+    "utf8"
+  );
+
+  // Light Mode left column hierarchy
+  assert.ok(landing.includes("LIVE COMMERCIAL DISPATCH"), "Light hero must show subtle eyebrow");
+  assert.ok(landing.includes("Facility repairs,"), "Hero headline must include 'Facility repairs,'");
+  assert.ok(landing.includes("dispatched fast."), "Hero headline must include emerald 'dispatched fast.'");
+  assert.ok(
+    landing.includes("Find verified technicians across Mirpur &amp; Dhaka in seconds."),
+    "Light hero must show concise 1-line subtitle"
+  );
+  assert.ok(landing.includes("Choose a plan"), "Hero must include 'Choose a plan' primary CTA");
+  assert.ok(landing.includes("How it works"), "Hero must include 'How it works' secondary link");
+
+  // LightHeroVisual dispatch app mockup window
+  assert.ok(lightHero.includes("voltops.app/dispatch"), "Mockup must include voltops.app/dispatch URL pill");
+  assert.ok(lightHero.includes("Live Dispatch") && lightHero.includes("Technicians") && lightHero.includes("Invoices"), "Mockup must include compact sidebar items");
+  assert.ok(lightHero.includes("Find a technician"), "Mockup must include 'Find a technician' header");
+  assert.ok(lightHero.includes("Mirpur 1") && lightHero.includes("CCTV &amp; Security"), "Mockup must show Mirpur 1 and CCTV & Security chips");
+  assert.ok(lightHero.includes("Available now"), "Mockup must show Available now technician pill");
+  assert.ok(lightHero.includes("WO-204") && lightHero.includes("Busy ·"), "Mockup must show compact Busy WO-204 row");
+  assert.ok(lightHero.includes('"Now"') && lightHero.includes('"Today"') && lightHero.includes('"24/7 SLA"'), "Mockup must include selectable window chips");
+  assert.ok(lightHero.includes("৳350") && lightHero.includes("visit fee") && lightHero.includes("Dispatch"), "Mockup must show ৳350 visit fee and Dispatch CTA");
+  assert.ok(lightHero.includes("Technician assigned ·"), "Mockup must show floating Technician assigned confirmation badge");
+});
+
+test("Dark Mode hero preserves background video and removes the 4-item bottom info pill bar", () => {
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  const headerStart = landing.indexOf("<header");
+  const headerEnd = landing.indexOf("</header>");
+  assert.ok(headerStart !== -1 && headerEnd > headerStart, "LandingPage must contain <header>...</header>");
+  const heroBlock = landing.slice(headerStart, headerEnd);
+
+  assert.ok(heroBlock.includes("/videos/hero-background.mp4"), "Dark Mode hero must preserve background video");
+  assert.ok(!heroBlock.includes("Fair Flat-Rate Billing"), "Dark Mode hero must remove 4-item bottom info pill bar");
+  assert.ok(!heroBlock.includes("Pay-As-You-Go:"), "Dark Mode hero must remove Pay-As-You-Go bottom pill");
+  assert.ok(!heroBlock.includes("Explore Platform"), "Dark Mode hero scroll cue must be minimal without text clutter");
+  assert.ok(
+    heroBlock.includes("Verified technicians across Mirpur &amp; Dhaka in seconds."),
+    "Dark Mode hero must use concise single-line subtitle"
+  );
+});

@@ -900,18 +900,12 @@ export function LandingPage() {
       {/* ══════════════════════════════════════════════════════════════════ */}
       <header
         data-section-tone={isDark ? "dark" : "light"}
-        className="relative overflow-hidden bg-gradient-to-b from-white via-[#f4f7fb] to-[#e8edf3] dark:bg-zinc-950 dark:bg-none text-slate-900 dark:text-white border-b border-slate-300/80 dark:border-white/10 dark:pt-28 dark:sm:pt-32 dark:lg:pt-36 dark:pb-24 dark:lg:pb-28 dark:text-center transition-colors"
+        className="relative overflow-hidden bg-gradient-to-b from-[#fafdf9] via-[#f4fbf7] to-[#eef8f2] dark:bg-zinc-950 dark:bg-none text-slate-900 dark:text-white border-b border-emerald-950/[0.06] dark:border-white/10 dark:min-h-[80vh] dark:flex dark:flex-col dark:justify-center dark:pt-32 dark:sm:pt-36 dark:pb-10 dark:text-center transition-colors"
       >
-        {/* Light Mode Architectural Backdrop: Engineering Grid & Ambient Soft Radial Glows */}
+        {/* Light Mode Editorial Backdrop: Calm Off-White & Soft Mint Wash */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 block dark:hidden">
-          {/* Subtle engineering grid overlay */}
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(15,23,42,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.05)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_40%,#000_60%,transparent_100%)]" />
-
-          {/* Soft ambient radial emerald glow behind headline */}
-          <div className="absolute -top-12 left-1/2 -translate-x-[65%] w-[38rem] h-[24rem] bg-emerald-400/15 rounded-full blur-[100px] pointer-events-none" />
-
-          {/* Soft ambient radial cyan glow behind headline */}
-          <div className="absolute top-10 left-1/2 -translate-x-[35%] w-[36rem] h-[22rem] bg-cyan-400/15 rounded-full blur-[100px] pointer-events-none" />
+          <div className="absolute -top-24 right-1/4 w-[36rem] h-[24rem] bg-emerald-200/30 rounded-full blur-[120px] pointer-events-none" />
+          <div className="absolute bottom-0 left-1/4 w-[28rem] h-[18rem] bg-teal-100/35 rounded-full blur-[110px] pointer-events-none" />
         </div>
 
         {/* Hero Background Layer: Dark Mode ONLY Looping Cinematic Video with Dark CSS Overlay */}
@@ -935,9 +929,9 @@ export function LandingPage() {
             />
           </video>
 
-          {/* Refined cinematic dark gradient & radial vignette scrim: lets the video breathe while ensuring effortless contrast */}
-          <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/80 via-zinc-950/50 to-zinc-950" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(9,9,11,0.6)_65%,rgba(9,9,11,0.98)_100%)]" />
+          {/* Balanced dark scrim behind text only — lets the background video shine */}
+          <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/60 via-zinc-950/30 to-zinc-950/90" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_50%_at_50%_46%,rgba(9,9,11,0.52)_0%,rgba(9,9,11,0.18)_62%,rgba(9,9,11,0.68)_100%)]" />
         </div>
 
         {/* ── LIGHT MODE: 2-COLUMN SPLIT SAAS HERO ── */}
@@ -945,64 +939,67 @@ export function LandingPage() {
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
-          className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 sm:pt-32 lg:pt-36 pb-16 lg:pb-20 block dark:hidden"
+          className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 sm:pt-32 lg:pt-36 pb-20 lg:pb-24 block dark:hidden"
         >
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center text-left">
-            {/* Left Column (lg:col-span-6, left-aligned) */}
-            <div className="lg:col-span-6 space-y-6">
+            {/* Left Column (lg:col-span-5, left-aligned) */}
+            <div className="lg:col-span-5 space-y-5">
+              {/* Minimal Subtle Eyebrow */}
+              <motion.div
+                variants={heroItemVariants}
+                className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] uppercase text-emerald-800"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                <span>LIVE COMMERCIAL DISPATCH</span>
+              </motion.div>
+
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
-                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[54px] xl:text-[58px] tracking-tight leading-[1.08] text-slate-950"
+                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[56px] xl:text-[62px] tracking-tight leading-[1.06] text-slate-950"
               >
-                One partner for every{" "}
-                <span className="bg-gradient-to-r from-emerald-600 to-cyan-600 bg-clip-text text-transparent">
-                  commercial facility repair.
+                Facility repairs,{" "}
+                <span className="text-emerald-600 block sm:inline">
+                  dispatched fast.
                 </span>
               </motion.h1>
 
               {/* Supporting Text */}
               <motion.p
                 variants={heroItemVariants}
-                className="text-base sm:text-lg font-heading font-normal text-slate-600 max-w-xl leading-relaxed tracking-tight"
+                className="text-base sm:text-lg font-normal text-slate-600 max-w-md leading-relaxed"
               >
-                Commercial maintenance across seven essential trades.
+                Find verified technicians across Mirpur &amp; Dhaka in seconds.
               </motion.p>
 
               {/* CTA Buttons */}
               <motion.div
                 variants={heroItemVariants}
-                className="flex flex-wrap items-center gap-4 pt-2"
+                className="flex flex-wrap items-center gap-5 pt-2"
               >
                 <motion.a
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   href="#packages"
-                  className="relative overflow-hidden inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-bold text-sm bg-emerald-500 text-zinc-950 shadow-[0_0_24px_rgba(16,185,129,0.35)] hover:bg-emerald-400 hover:shadow-[0_0_32px_rgba(16,185,129,0.5)] transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-sm bg-emerald-600 text-white shadow-[0_10px_28px_-8px_rgba(5,150,105,0.45)] hover:bg-emerald-700 transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
                 >
-                  <span
-                    className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <span className="relative z-10">Explore Coverage Plans</span>
-                  <ArrowRightIcon size={15} className="relative z-10 group-hover:translate-x-1 transition-transform" />
+                  <span>Choose a plan</span>
+                  <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
                 </motion.a>
-                <motion.a
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                <a
                   href="#how"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-semibold text-sm bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 shadow-sm backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
+                  className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-slate-700 hover:text-emerald-700 transition-colors group focus:outline-none focus:ring-2 focus:ring-emerald-500/40 rounded-lg"
                 >
-                  <CompassIcon size={15} className="text-emerald-600" />
-                  <span>See How It Works</span>
-                </motion.a>
+                  <span>How it works</span>
+                  <ArrowRightIcon size={14} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                </a>
               </motion.div>
             </div>
 
-            {/* Right Column (lg:col-span-6) — Animated VoltOps Live Dispatch Preview */}
+            {/* Right Column (lg:col-span-7) — VoltOps Live Dispatch App Preview */}
             <motion.div
               variants={heroItemVariants}
-              className="lg:col-span-6 flex justify-center lg:justify-end pt-4 lg:pt-0"
+              className="lg:col-span-7 flex justify-center lg:justify-end pt-4 lg:pt-0"
             >
               <LightHeroVisual shouldReduceMotion={shouldReduceMotion ?? false} />
             </motion.div>
@@ -1019,86 +1016,46 @@ export function LandingPage() {
           {/* Editorial Headline */}
           <motion.h1
             variants={heroItemVariants}
-            className="font-heading font-extrabold text-4xl sm:text-6xl lg:text-[64px] tracking-tight leading-[1.08] text-white max-w-4xl mx-auto drop-shadow-md"
+            className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[58px] tracking-tight leading-[1.06] text-white max-w-3xl mx-auto drop-shadow-[0_2px_18px_rgba(0,0,0,0.45)]"
           >
-            One partner for every commercial facility repair.
+            Facility repairs,{" "}
+            <span className="text-emerald-400">dispatched fast.</span>
           </motion.h1>
 
           {/* Supporting Text */}
           <motion.p
             variants={heroItemVariants}
-            className="text-base sm:text-lg lg:text-xl font-heading font-normal text-slate-200 max-w-2xl mx-auto leading-relaxed mt-4 tracking-tight drop-shadow-sm"
+            className="text-base sm:text-lg font-normal text-slate-200/95 max-w-xl mx-auto leading-relaxed mt-4 drop-shadow-sm"
           >
-            Commercial maintenance across seven essential trades.
+            Verified technicians across Mirpur &amp; Dhaka in seconds.
           </motion.p>
 
           {/* CTA Buttons */}
           <motion.div
             variants={heroItemVariants}
-            className="flex flex-wrap items-center justify-center gap-4 pt-6"
+            className="flex flex-wrap items-center justify-center gap-4 pt-7"
           >
             <motion.a
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               href="#packages"
-              className="relative overflow-hidden inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-bold text-sm bg-emerald-500 text-zinc-950 shadow-[0_0_24px_rgba(16,185,129,0.35)] hover:bg-emerald-400 hover:shadow-[0_0_32px_rgba(16,185,129,0.5)] transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-zinc-950"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-sm bg-emerald-500 text-zinc-950 shadow-[0_8px_28px_-6px_rgba(16,185,129,0.5)] hover:bg-emerald-400 transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-zinc-950"
             >
-              <span
-                className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"
-                aria-hidden="true"
-              />
-              <span className="relative z-10">Explore Coverage Plans</span>
-              <ArrowRightIcon size={15} className="relative z-10 group-hover:translate-x-1 transition-transform" />
+              <span>Choose a plan</span>
+              <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
             </motion.a>
-            <motion.a
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+            <a
               href="#how"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-semibold text-sm border border-white/20 text-white bg-white/10 hover:bg-white/20 backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-white/40 focus:ring-offset-2 focus:ring-offset-zinc-950"
+              className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full font-semibold text-sm border border-white/20 text-white/95 bg-zinc-950/35 hover:bg-white/15 backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-white/40 focus:ring-offset-2 focus:ring-offset-zinc-950"
             >
-              <CompassIcon size={15} className="text-emerald-400" />
-              <span>See How It Works</span>
-            </motion.a>
+              <span>How it works</span>
+            </a>
           </motion.div>
 
-          {/* Minimal Single-Row Glassmorphic Hybrid Billing & SLA Strip */}
+          {/* Minimal Subtle Scroll Cue at Bottom */}
           <motion.div
             variants={heroItemVariants}
-            className="mt-12 inline-flex flex-wrap items-center justify-center gap-3 sm:gap-5 px-6 py-2.5 rounded-full border border-white/15 bg-zinc-950/85 backdrop-blur-xl shadow-2xl"
-          >
-            <div className="flex items-center gap-2">
-              <CalendarIcon size={13} className="text-teal-400 shrink-0" />
-              <span className="text-xs font-semibold text-slate-200">
-                Pay-As-You-Go: <strong className="text-teal-300 font-bold">৳0/mo</strong>
-              </span>
-            </div>
-            <span className="hidden sm:inline text-white/20">·</span>
-            <div className="flex items-center gap-2">
-              <ClockIcon size={13} className="text-cyan-400 shrink-0" />
-              <span className="text-xs font-semibold text-slate-200">
-                Office Care: <strong className="text-cyan-400 font-bold">Monthly AMC</strong>
-              </span>
-            </div>
-            <span className="hidden sm:inline text-white/20">·</span>
-            <div className="flex items-center gap-2">
-              <ZapIcon size={13} className="text-emerald-400 shrink-0" />
-              <span className="text-xs font-semibold text-slate-200">
-                Priority SLA: <strong className="text-emerald-400 font-bold">30–40m Arrival</strong>
-              </span>
-            </div>
-            <span className="hidden sm:inline text-white/20">·</span>
-            <div className="flex items-center gap-2">
-              <ShieldCheckIcon size={14} className="text-emerald-400" />
-              <span className="text-xs font-semibold text-emerald-300">
-                Fair Flat-Rate Billing
-              </span>
-            </div>
-          </motion.div>
-
-          {/* Subtle Animated Scroll-Down Cue */}
-          <motion.div
-            variants={heroItemVariants}
-            className="mt-8 flex justify-center"
+            className="mt-20 sm:mt-24 flex justify-center"
           >
             <motion.a
               href="#services"
@@ -1107,30 +1064,27 @@ export function LandingPage() {
                 shouldReduceMotion
                   ? undefined
                   : {
-                      y: [0, 6, 0],
-                      opacity: [0.55, 0.95, 0.55],
+                      y: [0, 5, 0],
+                      opacity: [0.45, 0.85, 0.45],
                     }
               }
               transition={{
-                duration: 2.2,
+                duration: 2.4,
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              className="group inline-flex flex-col items-center gap-1.5 text-zinc-400 hover:text-emerald-400 transition-colors focus:outline-none"
+              className="inline-flex items-center justify-center p-2 rounded-full text-white/70 hover:text-emerald-400 transition-colors focus:outline-none"
             >
-              <span className="text-[10px] uppercase font-bold tracking-widest opacity-80 group-hover:opacity-100">
-                Explore Platform
-              </span>
               <svg
-                width="16"
-                height="16"
+                width="18"
+                height="18"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.5"
+                strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="w-4 h-4 text-emerald-400/80 group-hover:text-emerald-400 transition-colors"
+                className="w-4.5 h-4.5"
               >
                 <path d="m6 9 6 6 6-6" />
               </svg>

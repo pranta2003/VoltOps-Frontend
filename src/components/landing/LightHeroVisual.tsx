@@ -1,160 +1,224 @@
-import { FC } from "react";
+import { FC, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  ZapIcon,
-  SnowflakeIcon,
-  ShieldCheckIcon,
-  ServerIcon,
-  LaptopIcon,
+  RadioIcon,
   WrenchIcon,
-  BuildingIcon,
-  ClockIcon,
-  BadgeCheckIcon,
+  FileTextIcon,
+  MapPinIcon,
+  ShieldCheckIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
 } from "../Icons";
 
 interface LightHeroVisualProps {
   shouldReduceMotion?: boolean;
 }
 
+const DISPATCH_WINDOWS = ["Now", "Today", "24/7 SLA"] as const;
+type DispatchWindow = (typeof DISPATCH_WINDOWS)[number];
+
+const PREVIEW_ZONES = {
+  "Mirpur 1": {
+    availableName: "Mahmudul Hasan",
+    availableInitials: "MH",
+    availableMeta: "Licensed · 14 min away",
+    busyName: "Tanvir Ahmed",
+    busyInitials: "TA",
+    busyCode: "WO-204",
+  },
+  "Mirpur 2": {
+    availableName: "Saiful Islam",
+    availableInitials: "SI",
+    availableMeta: "Licensed · 16 min away",
+    busyName: "Moshiur Rahman",
+    busyInitials: "MR",
+    busyCode: "WO-209",
+  },
+} as const;
+type PreviewZone = keyof typeof PREVIEW_ZONES;
+
 export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion = false }) => {
+  const [selectedWindow, setSelectedWindow] = useState<DispatchWindow>("Now");
+  const [selectedZone, setSelectedZone] = useState<PreviewZone>("Mirpur 1");
+  const zonePreview = PREVIEW_ZONES[selectedZone];
   return (
-    <div className="relative w-full max-w-lg mx-auto">
-      {/* Soft emerald/cyan radial halo */}
+    <div className="relative w-full max-w-[560px] mx-auto lg:ml-auto pb-1 sm:pb-5">
+      {/* Subtle mint backdrop glow */}
       <div
-        className="absolute -inset-4 bg-gradient-to-tr from-emerald-400/25 via-cyan-400/20 to-emerald-400/15 rounded-3xl blur-2xl pointer-events-none"
+        className="absolute -inset-4 bg-gradient-to-tr from-emerald-200/40 via-teal-100/30 to-white/0 rounded-[28px] blur-2xl pointer-events-none"
         aria-hidden="true"
       />
 
-      {/* Bento Grid: 2 columns */}
-      <div className="relative z-10 grid grid-cols-2 gap-4">
-        {/* 1. Top Wide Tile (col-span-2) */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          whileHover={shouldReduceMotion ? undefined : { y: -4 }}
-          className="col-span-2 bg-white/95 backdrop-blur-md border border-slate-300/90 rounded-2xl p-7 shadow-xl transition-shadow duration-300 hover:shadow-2xl text-left"
-        >
-          {/* Top-left micro-label */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold tracking-widest text-emerald-700 uppercase">
-                PHYSICAL ARRIVAL SLA
-              </span>
-            </div>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border border-emerald-200/80 bg-emerald-50 text-emerald-800">
-              Plan C · Priority SLA
-            </span>
+      {/* VoltOps Dispatch App Mockup Window */}
+      <motion.div
+        initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-10 rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-20px_rgba(15,23,42,0.14)] overflow-hidden text-left"
+      >
+        {/* Minimal Browser Top Bar */}
+        <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-300/90" />
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-300/90" />
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-300/90" />
           </div>
 
-          {/* Centerpiece editorial typography + radar pulse */}
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <div className="text-5xl font-extrabold tracking-tight tabular-nums text-slate-950">
-                30–40 min
-              </div>
-              <p className="text-sm text-slate-600 mt-2 font-medium">
-                Pay-As-You-Go (৳0/mo), Office Care AMC, or 24/7 Priority dispatch.
-              </p>
-            </div>
+          <div className="px-3 py-0.5 rounded-full bg-white border border-slate-200/90 text-[11px] font-medium text-slate-500 tracking-tight">
+            voltops.app/dispatch
+          </div>
 
-            {/* Concentric radar/pulse ring */}
-            <div className="relative flex items-center justify-center w-16 h-16 shrink-0">
-              <motion.div
-                animate={
-                  shouldReduceMotion
-                    ? { scale: 1, opacity: 0.3 }
-                    : { scale: [1, 1.35, 1.7], opacity: [0.6, 0.3, 0] }
-                }
-                transition={{ duration: 2.4, repeat: Infinity, ease: "easeOut" }}
-                className="absolute inset-0 rounded-full border-2 border-emerald-500/50"
-              />
-              <motion.div
-                animate={
-                  shouldReduceMotion
-                    ? { scale: 1, opacity: 0.4 }
-                    : { scale: [1, 1.25, 1.5], opacity: [0.7, 0.35, 0] }
-                }
-                transition={{ duration: 2.4, repeat: Infinity, ease: "easeOut", delay: 0.8 }}
-                className="absolute inset-2 rounded-full border-2 border-cyan-500/40"
-              />
-              <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center shadow-md shadow-emerald-500/20 text-white">
-                <ClockIcon size={20} className="text-white" />
+          <div className="w-10" aria-hidden="true" />
+        </div>
+
+        {/* Window Body: Compact Sidebar + Main Preview */}
+        <div className="grid grid-cols-1 sm:grid-cols-12 min-h-[296px]">
+          {/* Compact Mini Sidebar */}
+          <aside className="hidden sm:flex sm:col-span-4 flex-col justify-between p-3.5 bg-slate-50/75 border-r border-slate-200/80 min-w-0">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200/80 text-[11px] font-semibold">
+                <RadioIcon size={13} className="text-emerald-600 shrink-0" />
+                <span className="truncate">Live Dispatch</span>
+              </div>
+              <div className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-slate-600 text-[11px] font-medium">
+                <WrenchIcon size={13} className="text-slate-400 shrink-0" />
+                <span className="truncate">Technicians</span>
+              </div>
+              <div className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-slate-600 text-[11px] font-medium">
+                <FileTextIcon size={13} className="text-slate-400 shrink-0" />
+                <span className="truncate">Invoices</span>
               </div>
             </div>
-          </div>
-        </motion.div>
 
-        {/* 2. Bottom-Left Tile (col-span-1) */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-          whileHover={shouldReduceMotion ? undefined : { y: -4 }}
-          className="col-span-1 bg-white/95 border border-slate-300/90 rounded-2xl p-6 shadow-lg transition-shadow duration-300 hover:shadow-xl text-left flex flex-col justify-between"
-        >
-          <div>
-            <div className="text-3xl font-extrabold tracking-tight text-slate-950">
-              7 Trades
+            <div className="pt-3 border-t border-slate-200/70 flex items-center gap-1.5 px-2 text-[10px] font-medium text-slate-500">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="truncate">Dhaka Ops · Online</span>
             </div>
-            <div className="text-xs font-medium text-slate-600 mt-1">
-              Flat-Rate Fair Billing
-            </div>
-          </div>
+          </aside>
 
-          {/* Strip of 7 minimal trade icons with gliding emerald highlight */}
-          <div className="relative overflow-hidden rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 mt-4">
-            {!shouldReduceMotion && (
-              <motion.div
-                animate={{
-                  x: ["-100%", "350%"],
-                }}
-                transition={{
-                  duration: 3,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  repeatDelay: 1,
-                }}
-                className="absolute inset-y-0 w-12 bg-gradient-to-r from-transparent via-emerald-400/30 to-transparent pointer-events-none"
-              />
-            )}
-            <div className="flex items-center justify-between text-slate-600">
-              <span title="Electrical"><ZapIcon size={14} className="hover:text-emerald-600 transition-colors" /></span>
-              <span title="HVAC"><SnowflakeIcon size={14} className="hover:text-cyan-600 transition-colors" /></span>
-              <span title="Security"><ShieldCheckIcon size={14} className="hover:text-emerald-600 transition-colors" /></span>
-              <span title="Networking"><ServerIcon size={14} className="hover:text-cyan-600 transition-colors" /></span>
-              <span title="IT Support"><LaptopIcon size={14} className="hover:text-emerald-600 transition-colors" /></span>
-              <span title="Plumbing"><WrenchIcon size={14} className="hover:text-cyan-600 transition-colors" /></span>
-              <span title="Facility"><BuildingIcon size={14} className="hover:text-emerald-600 transition-colors" /></span>
-            </div>
-          </div>
-        </motion.div>
+          {/* Main Preview Body */}
+          <div className="sm:col-span-8 p-4 sm:p-4.5 space-y-3 bg-white min-w-0">
+            {/* Header + Zone/Trade Chips */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold tracking-tight text-slate-900">
+                  Find a technician
+                </span>
+                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
+                  Live
+                </span>
+              </div>
 
-        {/* 3. Bottom-Right Tile (col-span-1) */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          whileHover={shouldReduceMotion ? undefined : { y: -4 }}
-          className="col-span-1 bg-white/95 border border-slate-300/90 rounded-2xl p-6 shadow-lg transition-shadow duration-300 hover:shadow-xl text-left flex flex-col justify-between"
-        >
-          <div>
-            <div className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-600 to-cyan-600 bg-clip-text text-transparent">
-              100%
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedZone((prev) => (prev === "Mirpur 1" ? "Mirpur 2" : "Mirpur 1"))
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100/80 transition-colors"
+                >
+                  <MapPinIcon size={11} className="text-emerald-600 shrink-0" />
+                  {selectedZone}
+                </button>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/90">
+                  <ShieldCheckIcon size={11} className="text-slate-500 shrink-0" />
+                  CCTV &amp; Security
+                </span>
+              </div>
             </div>
-            <div className="text-xs font-medium text-slate-600 mt-1">
-              Verified & Licensed
-            </div>
-          </div>
 
-          <div className="mt-4">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
-              <BadgeCheckIcon size={14} className="text-emerald-600 shrink-0" />
-              <span>Skill Passport</span>
-            </span>
+            {/* Technician Availability Rows */}
+            <div className="space-y-2">
+              {/* Highlighted Available Technician Row */}
+              <div className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/50">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                    {zonePreview.availableInitials}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 truncate">
+                      {zonePreview.availableName}
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {zonePreview.availableMeta}
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                  Available now
+                </span>
+              </div>
+
+              {/* Compact Busy Technician Row */}
+              <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/70 opacity-85">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-7 h-7 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold flex items-center justify-center shrink-0">
+                    {zonePreview.busyInitials}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-slate-700 truncate">
+                      {zonePreview.busyName}
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-amber-50 text-amber-800 border border-amber-200 shrink-0 tabular-nums">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  Busy · {zonePreview.busyCode}
+                </span>
+              </div>
+            </div>
+
+            {/* Selectable Time / Priority Chips */}
+            <div className="flex items-center gap-1.5 pt-0.5">
+              {DISPATCH_WINDOWS.map((slot) => {
+                const isSelected = selectedWindow === slot;
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    onClick={() => setSelectedWindow(slot)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                      isSelected
+                        ? "bg-slate-900 text-white shadow-xs"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
+                    }`}
+                  >
+                    {slot}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Bottom Action Bar: Visit Fee + Dispatch Pill */}
+            <div className="pt-3 mt-1 border-t border-slate-200/80 flex items-center justify-between gap-2">
+              <div className="text-[11px] text-slate-500 font-medium">
+                <span className="font-bold text-slate-900 tabular-nums">৳350</span> visit fee
+              </div>
+              <a
+                href="#packages"
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors"
+              >
+                <span>Dispatch</span>
+                <ArrowRightIcon size={12} />
+              </a>
+            </div>
           </div>
-        </motion.div>
-      </div>
+        </div>
+      </motion.div>
+
+      {/* Overlapping Bottom-Left Confirmation Badge */}
+      <motion.div
+        initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        className="relative sm:absolute sm:-bottom-4 sm:-left-4 z-20 mt-3 sm:mt-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white border border-emerald-200/90 shadow-[0_12px_28px_-10px_rgba(15,23,42,0.18)]"
+      >
+        <CheckCircleIcon size={15} className="text-emerald-600 shrink-0" />
+        <span className="text-xs font-semibold text-slate-800 whitespace-nowrap">
+          Technician assigned · {selectedZone}
+        </span>
+      </motion.div>
     </div>
   );
 };

@@ -113,6 +113,7 @@ All forms, work orders, technician skill passports, schedules, matching rules, a
 7. **No Destructive Commands**: Never run `git push --force`, `git reset --hard`, or `git clean -fd` without explicit authorization.
 
 ### Permanent Git Commit & Workflow Expectation (All Agents & Contributors)
+- **GIT COMMIT RULE**: Never lump an entire task into 1 big commit. Commit heavily and atomically after every small, logical micro-step (e.g., each plan doc, each component skeleton, each layout pass, each sub-section/badge/CTA, each responsive tweak, each theme polish, each test file update). Aim for 20–35+ meaningful, clean atomic commits per feature branch (never empty dummy commits—every commit must contain a real incremental change). Always merge PRs with `gh pr merge --merge --delete-branch` (never `--squash`) so full commit history is preserved on `main`.
 - **Daily Commit Target**: For every full productive coding day, target a minimum of **30 meaningful commits** (preferred target: **40 meaningful commits**).
 - **Incremental Commit Rhythm**: Commits must be made progressively throughout development—never saved up into a massive batch at the end of the session.
 - **Genuine Units of Work**: Every commit must represent an atomic, coherent, verifiable unit of work (e.g. table simplification, chart layout fix, token definition, test addition).
