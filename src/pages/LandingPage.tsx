@@ -1036,45 +1036,6 @@ export function LandingPage() {
               <span>How it works</span>
             </a>
           </motion.div>
-
-          {/* Minimal Subtle Scroll Cue at Bottom */}
-          <motion.div
-            variants={heroItemVariants}
-            className="mt-20 sm:mt-24 flex justify-center"
-          >
-            <motion.a
-              href="#services"
-              aria-label="Scroll to services"
-              animate={
-                shouldReduceMotion
-                  ? undefined
-                  : {
-                      y: [0, 5, 0],
-                      opacity: [0.45, 0.85, 0.45],
-                    }
-              }
-              transition={{
-                duration: 2.4,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="inline-flex items-center justify-center p-2 rounded-full text-white/70 hover:text-emerald-400 transition-colors focus:outline-none"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-4.5 h-4.5"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </motion.a>
-          </motion.div>
         </motion.div>
       </header>
 
