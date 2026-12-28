@@ -6,7 +6,6 @@ import { useAuth } from "../context/AuthContext";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { SpotlightCard } from "../components/landing/SpotlightCard";
 import { AnimatedCounter } from "../components/landing/AnimatedCounter";
-import { LightHeroVisual } from "../components/landing/LightHeroVisual";
 import { DottedSkylineCanvas } from "../components/landing/DottedSkylineCanvas";
 import { FairBillingPolicy } from "../components/FairBillingPolicy";
 import { COVERAGE_PLANS } from "../config/coveragePricing";
@@ -900,76 +899,34 @@ export function LandingPage() {
       {/* ══════════════════════════════════════════════════════════════════ */}
       <header
         data-section-tone={isDark ? "dark" : "light"}
-        className="relative overflow-hidden bg-gradient-to-b from-[#fafdf9] via-[#f4fbf7] to-[#eef8f2] dark:bg-zinc-950 dark:bg-none text-slate-900 dark:text-white border-b border-emerald-950/[0.06] dark:border-white/10 dark:min-h-[80vh] dark:flex dark:flex-col dark:justify-center dark:pt-32 dark:sm:pt-36 dark:pb-10 dark:text-center transition-colors"
+        className="relative overflow-hidden bg-white dark:bg-[#111917] text-slate-900 dark:text-white border-b border-slate-200/80 dark:border-white/10 transition-colors"
       >
-        {/* Light Mode Editorial Backdrop: Calm Off-White & Soft Mint Wash */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 block dark:hidden">
-          <div className="absolute -top-24 right-1/4 w-[36rem] h-[24rem] bg-emerald-200/30 rounded-full blur-[120px] pointer-events-none" />
-          <div className="absolute bottom-0 left-1/4 w-[28rem] h-[18rem] bg-teal-100/35 rounded-full blur-[110px] pointer-events-none" />
-        </div>
-
-        {/* Hero Background Layer: Dark Mode ONLY Looping Cinematic Video with Dark CSS Overlay */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 hidden dark:block">
-          {/* Highly compressed looping 16:9 video with enhanced brightness */}
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
-            poster="/images/hero-video-poster.jpg"
-            className="absolute inset-0 w-full h-full object-cover filter brightness-[1.28] contrast-[1.05] saturate-[1.06]"
-            style={{ objectPosition: "50% 25%" }}
-          >
-            <source src="/videos/hero-background.mp4" type="video/mp4" />
-            <img
-              src="/images/hero-video-poster.jpg"
-              alt="Commercial Field Service Operations"
-              className="w-full h-full object-cover filter brightness-[1.28] contrast-[1.05]"
-              style={{ objectPosition: "50% 25%" }}
-            />
-          </video>
-
-          {/* Balanced dark scrim behind text only — lets the background video shine */}
-          <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/60 via-zinc-950/30 to-zinc-950/90" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_50%_at_50%_46%,rgba(9,9,11,0.52)_0%,rgba(9,9,11,0.18)_62%,rgba(9,9,11,0.68)_100%)]" />
-        </div>
-
-        {/* ── LIGHT MODE: 2-COLUMN SPLIT SAAS HERO ── */}
+        {/* ── LIGHT MODE: AGRICHAIN-INSPIRED EDITORIAL SPLIT HERO ── */}
         <motion.div
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
-          className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 sm:pt-32 lg:pt-36 pb-20 lg:pb-24 block dark:hidden"
+          className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-24 sm:pt-32 lg:pt-36 pb-14 lg:pb-16 block dark:hidden"
         >
-          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center text-left">
-            {/* Left Column (lg:col-span-5, left-aligned) */}
-            <div className="lg:col-span-5 space-y-5">
-              {/* Minimal Subtle Eyebrow */}
-              <motion.div
-                variants={heroItemVariants}
-                className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] uppercase text-emerald-800"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                <span>LIVE COMMERCIAL DISPATCH</span>
-              </motion.div>
-
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-14 items-center text-left">
+            {/* Left Column (lg:col-span-6, left-aligned) */}
+            <div className="lg:col-span-6 space-y-5">
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
-                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[56px] xl:text-[62px] tracking-tight leading-[1.06] text-slate-950"
+                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[52px] tracking-tight leading-[1.08] text-slate-950 text-balance"
               >
-                Facility repairs,{" "}
-                <span className="text-emerald-600 block sm:inline">
-                  dispatched fast.
-                </span>
+                Commercial maintenance,
+                <br className="hidden sm:block" />{" "}
+                <span className="text-emerald-700">handled right.</span>
               </motion.h1>
 
               {/* Supporting Text */}
               <motion.p
                 variants={heroItemVariants}
-                className="text-base sm:text-lg font-normal text-slate-600 max-w-md leading-relaxed"
+                className="text-base sm:text-lg font-normal text-slate-600 max-w-lg leading-relaxed"
               >
-                Find verified technicians across Mirpur &amp; Dhaka in seconds.
+                Verified electrical, HVAC, and security technicians across Mirpur &amp; Dhaka.
               </motion.p>
 
               {/* CTA Buttons */}
@@ -977,119 +934,123 @@ export function LandingPage() {
                 variants={heroItemVariants}
                 className="flex flex-wrap items-center gap-5 pt-2"
               >
-                <motion.a
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                <a
                   href="#packages"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-sm bg-emerald-600 text-white shadow-[0_10px_28px_-8px_rgba(5,150,105,0.45)] hover:bg-emerald-700 transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm bg-emerald-700 text-white hover:bg-emerald-800 transition-colors group focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
                 >
                   <span>Choose a plan</span>
                   <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
-                </motion.a>
+                </a>
                 <a
                   href="#how"
-                  className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-slate-700 hover:text-emerald-700 transition-colors group focus:outline-none focus:ring-2 focus:ring-emerald-500/40 rounded-lg"
+                  className="inline-flex items-center py-2 text-sm font-semibold text-slate-700 hover:text-emerald-700 underline underline-offset-4 decoration-slate-300 hover:decoration-emerald-600 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-600/40 rounded"
                 >
-                  <span>How it works</span>
-                  <ArrowRightIcon size={14} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                  How it works
                 </a>
               </motion.div>
             </div>
 
-            {/* Right Column (lg:col-span-7) — VoltOps Live Dispatch App Preview */}
+            {/* Right Column (lg:col-span-6) — Real Commercial Facility Photograph */}
             <motion.div
               variants={heroItemVariants}
-              className="lg:col-span-7 flex justify-center lg:justify-end pt-4 lg:pt-0"
+              className="lg:col-span-6 flex justify-center lg:justify-end"
             >
-              <LightHeroVisual shouldReduceMotion={shouldReduceMotion ?? false} />
+              <img
+                src="/images/hero-facility-light.jpg"
+                alt="Certified commercial technician inspecting a building circuit breaker panel"
+                loading="eager"
+                fetchPriority="high"
+                className="w-full aspect-[16/10] sm:aspect-[4/3] object-cover object-center rounded-2xl border border-slate-200/80 shadow-sm"
+              />
             </motion.div>
           </div>
+
+          {/* 3 Minimal Flat Bottom Proof Cards */}
+          <motion.div
+            variants={heroItemVariants}
+            className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-12 pt-8 border-t border-slate-200/80 text-left"
+          >
+            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-5 py-4">
+              <div className="text-sm font-bold text-slate-900">7 Commercial Trades</div>
+              <p className="text-xs text-slate-600 mt-1">
+                Electrical, HVAC, CCTV, networking &amp; more.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-5 py-4">
+              <div className="text-sm font-bold text-slate-900">30–40 Min Priority SLA</div>
+              <p className="text-xs text-slate-600 mt-1">
+                Guaranteed physical arrival on Plan C.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-5 py-4">
+              <div className="text-sm font-bold text-slate-900">Flat-Rate Fair Billing</div>
+              <p className="text-xs text-slate-600 mt-1">
+                Upfront quotes with ৳350 inspection fee.
+              </p>
+            </div>
+          </motion.div>
         </motion.div>
 
-        {/* ── DARK MODE: FULL-BLEED CENTERED CINEMATIC HERO ── */}
+        {/* ── DARK MODE: FARMORA-INSPIRED 50/50 EDITORIAL SPLIT HERO ── */}
         <motion.div
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
-          className="relative z-10 max-w-6xl mx-auto px-5 hidden dark:block"
+          className="relative z-10 hidden dark:grid lg:grid-cols-2 min-h-[600px] lg:min-h-[680px] bg-[#111917]"
         >
-          {/* Editorial Headline */}
-          <motion.h1
-            variants={heroItemVariants}
-            className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[58px] tracking-tight leading-[1.06] text-white max-w-3xl mx-auto drop-shadow-[0_2px_18px_rgba(0,0,0,0.45)]"
-          >
-            Facility repairs,{" "}
-            <span className="text-emerald-400">dispatched fast.</span>
-          </motion.h1>
-
-          {/* Supporting Text */}
-          <motion.p
-            variants={heroItemVariants}
-            className="text-base sm:text-lg font-normal text-slate-200/95 max-w-xl mx-auto leading-relaxed mt-4 drop-shadow-sm"
-          >
-            Verified technicians across Mirpur &amp; Dhaka in seconds.
-          </motion.p>
-
-          {/* CTA Buttons */}
-          <motion.div
-            variants={heroItemVariants}
-            className="flex flex-wrap items-center justify-center gap-4 pt-7"
-          >
-            <motion.a
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              href="#packages"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-sm bg-emerald-500 text-zinc-950 shadow-[0_8px_28px_-6px_rgba(16,185,129,0.5)] hover:bg-emerald-400 transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-zinc-950"
-            >
-              <span>Choose a plan</span>
-              <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
-            </motion.a>
-            <a
-              href="#how"
-              className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full font-semibold text-sm border border-white/20 text-white/95 bg-zinc-950/35 hover:bg-white/15 backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-white/40 focus:ring-offset-2 focus:ring-offset-zinc-950"
-            >
-              <span>How it works</span>
-            </a>
-          </motion.div>
-
-          {/* Minimal Subtle Scroll Cue at Bottom */}
-          <motion.div
-            variants={heroItemVariants}
-            className="mt-20 sm:mt-24 flex justify-center"
-          >
-            <motion.a
-              href="#services"
-              aria-label="Scroll to services"
-              animate={
-                shouldReduceMotion
-                  ? undefined
-                  : {
-                      y: [0, 5, 0],
-                      opacity: [0.45, 0.85, 0.45],
-                    }
-              }
-              transition={{
-                duration: 2.4,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="inline-flex items-center justify-center p-2 rounded-full text-white/70 hover:text-emerald-400 transition-colors focus:outline-none"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-4.5 h-4.5"
+          {/* Left Half: Matte Deep-Forest Charcoal Editorial Panel */}
+          <div className="flex flex-col justify-center px-6 sm:px-10 lg:px-12 xl:px-16 pt-24 sm:pt-28 pb-12 lg:pt-32 lg:pb-16 text-left">
+            <div className="w-full max-w-xl lg:ml-auto lg:max-w-[540px]">
+              {/* Editorial Headline */}
+              <motion.h1
+                variants={heroItemVariants}
+                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[52px] tracking-tight leading-[1.08] text-white text-balance"
               >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </motion.a>
-          </motion.div>
+                Commercial maintenance,
+                <br className="hidden sm:block" />{" "}
+                <span className="text-emerald-400">handled right.</span>
+              </motion.h1>
+
+              {/* Supporting Text */}
+              <motion.p
+                variants={heroItemVariants}
+                className="text-base sm:text-lg font-normal text-slate-300 max-w-md leading-relaxed mt-5"
+              >
+                Verified electrical, HVAC, and security technicians across Mirpur &amp; Dhaka.
+              </motion.p>
+
+              {/* CTA Buttons */}
+              <motion.div
+                variants={heroItemVariants}
+                className="flex flex-wrap items-center gap-6 pt-8"
+              >
+                <a
+                  href="#packages"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm bg-emerald-500 text-[#0b1311] hover:bg-emerald-400 transition-colors group focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-[#111917]"
+                >
+                  <span>Choose a plan</span>
+                  <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
+                </a>
+                <a
+                  href="#how"
+                  className="inline-flex items-center py-2 text-sm font-medium text-slate-200 hover:text-white underline underline-offset-4 decoration-white/35 hover:decoration-emerald-400 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400/50 rounded"
+                >
+                  How it works
+                </a>
+              </motion.div>
+            </div>
+          </div>
+
+          {/* Right Half: Full-Bleed Vibrant Commercial Engineering Photograph */}
+          <div className="relative h-[300px] sm:h-[400px] lg:h-full lg:border-l lg:border-white/10 overflow-hidden">
+            <img
+              src="/images/hero-facility-dark.jpg"
+              alt="Commercial electrical technician diagnosing switchgear with multimeter probes"
+              loading="eager"
+              fetchPriority="high"
+              className="w-full h-full object-cover object-center"
+            />
+          </div>
         </motion.div>
       </header>
 

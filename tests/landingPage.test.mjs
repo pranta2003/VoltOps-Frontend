@@ -188,49 +188,84 @@ test("SmoothScroll (Lenis) is mounted safely with reduced-motion and prevent-scr
   assert.ok(receipt.includes("data-lenis-prevent"), "DemonstrationReceiptModal must guard modal scroll with data-lenis-prevent");
 });
 
-test("Light Mode hero uses concise CourtSide-style copy and sleek LightHeroVisual dispatch window", () => {
-  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
-  const lightHero = fs.readFileSync(
-    path.join(root, "src/components/landing/LightHeroVisual.tsx"),
-    "utf8"
-  );
-
-  // Light Mode left column hierarchy
-  assert.ok(landing.includes("LIVE COMMERCIAL DISPATCH"), "Light hero must show subtle eyebrow");
-  assert.ok(landing.includes("Facility repairs,"), "Hero headline must include 'Facility repairs,'");
-  assert.ok(landing.includes("dispatched fast."), "Hero headline must include emerald 'dispatched fast.'");
-  assert.ok(
-    landing.includes("Find verified technicians across Mirpur &amp; Dhaka in seconds."),
-    "Light hero must show concise 1-line subtitle"
-  );
-  assert.ok(landing.includes("Choose a plan"), "Hero must include 'Choose a plan' primary CTA");
-  assert.ok(landing.includes("How it works"), "Hero must include 'How it works' secondary link");
-
-  // LightHeroVisual dispatch app mockup window
-  assert.ok(lightHero.includes("voltops.app/dispatch"), "Mockup must include voltops.app/dispatch URL pill");
-  assert.ok(lightHero.includes("Live Dispatch") && lightHero.includes("Technicians") && lightHero.includes("Invoices"), "Mockup must include compact sidebar items");
-  assert.ok(lightHero.includes("Find a technician"), "Mockup must include 'Find a technician' header");
-  assert.ok(lightHero.includes("Mirpur 1") && lightHero.includes("CCTV &amp; Security"), "Mockup must show Mirpur 1 and CCTV & Security chips");
-  assert.ok(lightHero.includes("Available now"), "Mockup must show Available now technician pill");
-  assert.ok(lightHero.includes("WO-204") && lightHero.includes("Busy ·"), "Mockup must show compact Busy WO-204 row");
-  assert.ok(lightHero.includes('"Now"') && lightHero.includes('"Today"') && lightHero.includes('"24/7 SLA"'), "Mockup must include selectable window chips");
-  assert.ok(lightHero.includes("৳350") && lightHero.includes("visit fee") && lightHero.includes("Dispatch"), "Mockup must show ৳350 visit fee and Dispatch CTA");
-  assert.ok(lightHero.includes("Technician assigned ·"), "Mockup must show floating Technician assigned confirmation badge");
-});
-
-test("Dark Mode hero preserves background video and removes the 4-item bottom info pill bar", () => {
+test("Light Mode hero uses AgriChain-inspired editorial split, real photograph, and 3 flat proof cards", () => {
   const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
   const headerStart = landing.indexOf("<header");
   const headerEnd = landing.indexOf("</header>");
   assert.ok(headerStart !== -1 && headerEnd > headerStart, "LandingPage must contain <header>...</header>");
   const heroBlock = landing.slice(headerStart, headerEnd);
 
-  assert.ok(heroBlock.includes("/videos/hero-background.mp4"), "Dark Mode hero must preserve background video");
-  assert.ok(!heroBlock.includes("Fair Flat-Rate Billing"), "Dark Mode hero must remove 4-item bottom info pill bar");
-  assert.ok(!heroBlock.includes("Pay-As-You-Go:"), "Dark Mode hero must remove Pay-As-You-Go bottom pill");
-  assert.ok(!heroBlock.includes("Explore Platform"), "Dark Mode hero scroll cue must be minimal without text clutter");
+  assert.ok(heroBlock.includes("bg-white"), "Light Mode hero must use crisp white backdrop");
+  assert.ok(heroBlock.includes("Commercial maintenance,"), "Hero headline must include 'Commercial maintenance,'");
+  assert.ok(heroBlock.includes("handled right."), "Hero headline must include balanced second line 'handled right.'");
   assert.ok(
-    heroBlock.includes("Verified technicians across Mirpur &amp; Dhaka in seconds."),
-    "Dark Mode hero must use concise single-line subtitle"
+    heroBlock.includes("Verified electrical, HVAC, and security technicians across Mirpur &amp; Dhaka."),
+    "Hero must show concise single-sentence subtitle"
   );
+  assert.ok(heroBlock.includes("rounded-lg") && heroBlock.includes("Choose a plan"), "Primary CTA must be a calm rounded-lg button");
+  assert.ok(heroBlock.includes("How it works") && heroBlock.includes("underline"), "Secondary CTA must be a clean underlined link");
+  assert.ok(heroBlock.includes("/images/hero-facility-light.jpg"), "Light Mode hero must render /images/hero-facility-light.jpg");
+
+  // 3 minimal flat bottom proof cards
+  assert.ok(heroBlock.includes("7 Commercial Trades"), "Light hero must show 7 Commercial Trades proof card");
+  assert.ok(heroBlock.includes("30–40 Min Priority SLA"), "Light hero must show 30–40 Min Priority SLA proof card");
+  assert.ok(heroBlock.includes("Flat-Rate Fair Billing"), "Light hero must show Flat-Rate Fair Billing proof card");
+});
+
+test("Dark Mode hero uses Farmora-inspired 50/50 editorial split and removes background video", () => {
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  const headerStart = landing.indexOf("<header");
+  const headerEnd = landing.indexOf("</header>");
+  assert.ok(headerStart !== -1 && headerEnd > headerStart, "LandingPage must contain <header>...</header>");
+  const heroBlock = landing.slice(headerStart, headerEnd);
+
+  assert.ok(!heroBlock.includes("/videos/hero-background.mp4"), "Dark Mode hero must remove sci-fi background video");
+  assert.ok(!heroBlock.includes("<video"), "Hero header must not mount any <video> element");
+  assert.ok(heroBlock.includes("bg-[#111917]"), "Dark Mode hero must use matte #111917 deep-forest charcoal left panel");
+  assert.ok(heroBlock.includes("dark:grid lg:grid-cols-2"), "Dark Mode hero must use 50/50 split grid");
+  assert.ok(heroBlock.includes("/images/hero-facility-dark.jpg"), "Dark Mode hero must render /images/hero-facility-dark.jpg full-bleed on right half");
+});
+
+test("Hero V2 photography assets are valid JPEGs and obsolete LightHeroVisual is removed", () => {
+  assert.equal(
+    fs.existsSync(path.join(root, "src/components/landing/LightHeroVisual.tsx")),
+    false,
+    "Coded browser mockup LightHeroVisual.tsx must be deleted"
+  );
+
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  assert.ok(!landing.includes("LightHeroVisual"), "LandingPage must not reference LightHeroVisual");
+
+  for (const rel of [
+    "public/images/hero-facility-light.jpg",
+    "public/images/hero-facility-dark.jpg",
+  ]) {
+    const full = path.join(root, rel);
+    assert.ok(fs.existsSync(full), `Missing hero image: ${rel}`);
+    const buf = fs.readFileSync(full);
+    assert.ok(buf.length > 50_000, `${rel} must be a real high-res image (>50KB)`);
+    assert.equal(buf[0], 0xff, `${rel} must start with JPEG SOI marker`);
+    assert.equal(buf[1], 0xd8, `${rel} must have JPEG SOI marker`);
+    assert.equal(buf[2], 0xff, `${rel} must have JPEG marker prefix`);
+  }
+});
+
+test("Hero V2 images enforce eager high-priority loading and hero CTAs have zero neon glow", () => {
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  const headerStart = landing.indexOf("<header");
+  const headerEnd = landing.indexOf("</header>");
+  const heroBlock = landing.slice(headerStart, headerEnd);
+
+  assert.equal(
+    (heroBlock.match(/loading="eager"/g) || []).length,
+    2,
+    "Both Light and Dark hero photographs must set loading='eager'"
+  );
+  assert.equal(
+    (heroBlock.match(/fetchPriority="high"/g) || []).length,
+    2,
+    "Both Light and Dark hero photographs must set fetchPriority='high'"
+  );
+  assert.ok(!heroBlock.includes("rgba(16,185,129"), "Hero CTAs must have zero neon emerald glow shadows");
+  assert.ok(!heroBlock.includes("rgba(5,150,105"), "Hero CTAs must have zero neon green glow shadows");
 });
