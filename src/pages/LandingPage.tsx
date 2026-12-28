@@ -900,7 +900,7 @@ export function LandingPage() {
       {/* ══════════════════════════════════════════════════════════════════ */}
       <header
         data-section-tone={isDark ? "dark" : "light"}
-        className="relative overflow-hidden bg-gradient-to-b from-[#fafdf9] via-[#f4fbf7] to-[#eef8f2] dark:bg-zinc-950 dark:bg-none text-slate-900 dark:text-white border-b border-emerald-950/[0.06] dark:border-white/10 dark:pt-28 dark:sm:pt-32 dark:lg:pt-36 dark:pb-24 dark:lg:pb-28 dark:text-center transition-colors"
+        className="relative overflow-hidden bg-gradient-to-b from-[#fafdf9] via-[#f4fbf7] to-[#eef8f2] dark:bg-zinc-950 dark:bg-none text-slate-900 dark:text-white border-b border-emerald-950/[0.06] dark:border-white/10 dark:min-h-[80vh] dark:flex dark:flex-col dark:justify-center dark:pt-32 dark:sm:pt-36 dark:pb-10 dark:text-center transition-colors"
       >
         {/* Light Mode Editorial Backdrop: Calm Off-White & Soft Mint Wash */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 block dark:hidden">
