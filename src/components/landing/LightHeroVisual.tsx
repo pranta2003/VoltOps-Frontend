@@ -1,6 +1,6 @@
 import { FC } from "react";
 import { motion } from "framer-motion";
-import { RadioIcon, WrenchIcon, FileTextIcon } from "../Icons";
+import { RadioIcon, WrenchIcon, FileTextIcon, MapPinIcon, ShieldCheckIcon } from "../Icons";
 
 interface LightHeroVisualProps {
   shouldReduceMotion?: boolean;
@@ -64,7 +64,28 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
 
           {/* Main Preview Body */}
           <div className="sm:col-span-8 p-4 space-y-3.5 bg-white">
-            <div className="text-xs font-semibold text-slate-500">Dispatch Workspace</div>
+            {/* Header + Zone/Trade Chips */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold tracking-tight text-slate-900">
+                  Find a technician
+                </span>
+                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
+                  Live
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200">
+                  <MapPinIcon size={11} className="text-emerald-600 shrink-0" />
+                  Mirpur 1
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/90">
+                  <ShieldCheckIcon size={11} className="text-slate-500 shrink-0" />
+                  CCTV &amp; Security
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </motion.div>
