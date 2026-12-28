@@ -280,3 +280,28 @@ test("Hero V3 enforces Instrument Sans editorial typography, eager image loading
   assert.ok(!heroBlock.includes("rgba(16,185,129"), "Hero CTAs must have zero neon emerald glow shadows");
   assert.ok(!heroBlock.includes("rgba(5,150,105"), "Hero CTAs must have zero neon green glow shadows");
 });
+
+test("Pricing cards use compact max-w-6xl grid, proportional sizing, and native hover lift", () => {
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  const pkgStart = landing.indexOf('id="packages"');
+  const pkgEnd = landing.indexOf('id="hubs"');
+  assert.ok(pkgStart !== -1 && pkgEnd > pkgStart, "LandingPage must contain #packages section");
+  const pkgBlock = landing.slice(pkgStart, pkgEnd);
+
+  assert.ok(pkgBlock.includes("max-w-6xl mx-auto"), "Plans section must use max-w-6xl editorial width");
+  assert.ok(pkgBlock.includes("gap-4 lg:gap-5"), "Plans grid must use compact gap-4 lg:gap-5");
+  assert.equal(
+    (pkgBlock.match(/h-full p-5 rounded-2xl/g) || []).length,
+    4,
+    "All 4 pricing cards must use compact p-5 padding"
+  );
+  assert.equal(
+    (pkgBlock.match(/text-2xl lg:text-\[28px\]/g) || []).length,
+    4,
+    "All 4 pricing cards must use proportional text-2xl lg:text-[28px] price scale"
+  );
+  assert.ok(
+    (pkgBlock.match(/hover:-translate-y-1/g) || []).length >= 4,
+    "All 4 pricing cards must share smooth hover:-translate-y-1 lift"
+  );
+});
