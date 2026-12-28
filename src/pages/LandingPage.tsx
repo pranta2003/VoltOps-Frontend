@@ -1259,7 +1259,7 @@ export function LandingPage() {
           whileInView="visible"
           viewport={{ once: true, margin: "-40px" }}
           variants={sectionContainerVariants}
-          className="text-center max-w-2xl mx-auto space-y-2 mb-6"
+          className="text-center max-w-2xl mx-auto space-y-2 mb-9"
         >
           <span className="text-xs font-bold uppercase tracking-wider text-[#10b981] dark:text-[#34d399]">
             COVERAGE PLANS
