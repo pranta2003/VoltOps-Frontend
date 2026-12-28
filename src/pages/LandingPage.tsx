@@ -899,7 +899,7 @@ export function LandingPage() {
       {/* ══════════════════════════════════════════════════════════════════ */}
       <header
         data-section-tone={isDark ? "dark" : "light"}
-        className="relative overflow-hidden bg-white dark:bg-[#111917] text-slate-900 dark:text-white border-b border-slate-200/80 dark:border-white/10 transition-colors"
+        className="relative overflow-hidden bg-white dark:bg-[#050807] text-slate-900 dark:text-white border-b border-slate-200/80 dark:border-white/10 transition-colors"
       >
         {/* ── LIGHT MODE: AGRICHAIN-INSPIRED EDITORIAL SPLIT HERO ── */}
         <motion.div
