@@ -86,6 +86,30 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
                 </span>
               </div>
             </div>
+
+            {/* Technician Availability Rows */}
+            <div className="space-y-2">
+              {/* Highlighted Available Technician Row */}
+              <div className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/50">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                    MH
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 truncate">
+                      Mahmudul Hasan
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      Licensed · 14 min away
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                  Available now
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </motion.div>
