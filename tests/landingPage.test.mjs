@@ -188,7 +188,7 @@ test("SmoothScroll (Lenis) is mounted safely with reduced-motion and prevent-scr
   assert.ok(receipt.includes("data-lenis-prevent"), "DemonstrationReceiptModal must guard modal scroll with data-lenis-prevent");
 });
 
-test("Light Mode hero uses AgriChain-inspired editorial split, real photograph, and 3 flat proof cards", () => {
+test("Light Mode hero uses international editorial split, Instrument Sans typography, and single-row proof strip", () => {
   const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
   const headerStart = landing.indexOf("<header");
   const headerEnd = landing.indexOf("</header>");
@@ -197,19 +197,18 @@ test("Light Mode hero uses AgriChain-inspired editorial split, real photograph, 
 
   assert.ok(heroBlock.includes("bg-white"), "Light Mode hero must use crisp white backdrop");
   assert.ok(heroBlock.includes("Commercial maintenance,"), "Hero headline must include 'Commercial maintenance,'");
-  assert.ok(heroBlock.includes("handled right."), "Hero headline must include balanced second line 'handled right.'");
-  assert.ok(
-    heroBlock.includes("Verified electrical, HVAC, and security technicians across Mirpur &amp; Dhaka."),
-    "Hero must show concise single-sentence subtitle"
-  );
-  assert.ok(heroBlock.includes("rounded-lg") && heroBlock.includes("Choose a plan"), "Primary CTA must be a calm rounded-lg button");
-  assert.ok(heroBlock.includes("How it works") && heroBlock.includes("underline"), "Secondary CTA must be a clean underlined link");
+  assert.ok(heroBlock.includes("simplified."), "Hero headline must include balanced second line 'simplified.'");
+  assert.ok(heroBlock.includes("font-editorial font-semibold"), "Hero headline must use refined font-editorial font-semibold");
+  assert.ok(heroBlock.includes("tracking-[-0.035em]"), "Hero headline must use tight editorial tracking");
+  assert.ok(heroBlock.includes("rounded-lg") && heroBlock.includes("Choose a plan"), "Primary CTA must be a crisp rounded-lg button");
+  assert.ok(heroBlock.includes("How it works"), "Secondary CTA must include 'How it works'");
   assert.ok(heroBlock.includes("/images/hero-facility-light.jpg"), "Light Mode hero must render /images/hero-facility-light.jpg");
+  assert.ok(heroBlock.includes("aspect-[16/11]") && heroBlock.includes("ring-1 ring-black/5"), "Light Mode photo frame must use aspect-[16/11] and ring-1 ring-black/5");
 
-  // 3 minimal flat bottom proof cards
-  assert.ok(heroBlock.includes("7 Commercial Trades"), "Light hero must show 7 Commercial Trades proof card");
-  assert.ok(heroBlock.includes("30–40 Min Priority SLA"), "Light hero must show 30–40 Min Priority SLA proof card");
-  assert.ok(heroBlock.includes("Flat-Rate Fair Billing"), "Light hero must show Flat-Rate Fair Billing proof card");
+  // Single-row editorial proof strip
+  assert.ok(heroBlock.includes("Mirpur 1 &amp; 2"), "Light hero proof strip must show Mirpur 1 & 2");
+  assert.ok(heroBlock.includes("7 Trades"), "Light hero proof strip must show 7 Trades");
+  assert.ok(heroBlock.includes("Flat-Rate Billing"), "Light hero proof strip must show Flat-Rate Billing");
 });
 
 test("Dark Mode hero uses Farmora-inspired 50/50 editorial split and removes background video", () => {
