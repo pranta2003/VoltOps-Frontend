@@ -1,8 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   SAMPLE_FLAT_RATE_GUIDE,
   FairBillingPolicyItem,
   PriceBookTask,
+  RateCardTradeFilter,
+  RATE_CARD_TRADE_TABS,
+  getTradeShortLabel,
+  formatRateCardTaskTitle,
+  selectFlagshipTasksPerTrade,
   fetchPricingCatalog,
   fetchPriceBook,
   formatBdt,
@@ -72,6 +77,7 @@ export function FairBillingPolicy({
   const [tasks, setTasks] = useState<PriceBookTask[]>(SAMPLE_FLAT_RATE_GUIDE);
   const [guideOpen, setGuideOpen] = useState(defaultGuideOpen);
   const [showAllTasks, setShowAllTasks] = useState(false);
+  const [activeTrade, setActiveTrade] = useState<RateCardTradeFilter>("All");
 
   useEffect(() => {
     let active = true;
@@ -204,6 +210,36 @@ export function FairBillingPolicy({
               <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/25">
                 Office Care · 10% off
               </span>
+            </div>
+
+            {/* Horizontal Trade Category Filter Bar */}
+            <div
+              role="tablist"
+              aria-label="Filter rate card by service trade"
+              className="flex items-center gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1"
+            >
+              {RATE_CARD_TRADE_TABS.map((tab) => {
+                const isActive = activeTrade === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      setActiveTrade(tab);
+                      if (tab !== "All") setShowAllTasks(false);
+                    }}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                      isActive
+                        ? "bg-slate-900 text-white dark:bg-emerald-500 dark:text-zinc-950 shadow-xs"
+                        : "bg-white dark:bg-zinc-900 text-slate-600 dark:text-slate-300 border border-slate-200/90 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/25 hover:text-slate-950 dark:hover:text-white"
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
