@@ -1,8 +1,8 @@
 // Deterministic Demonstration Data for Dispatcher Operations
 // Strictly adheres to AGENTS.md: 7 canonical trades, realistic industrial facilities, verifiable SLA terms.
 
-import { ServiceRequest, WorkOrder, TechnicianProfile } from "../types";
-import { DispatchEventLog } from "../types/dispatcher";
+import { ServiceRequest, WorkOrder, TechnicianProfile, CANONICAL_SERVICE_CATEGORIES } from "../types";
+import { DispatchEventLog, TechnicianAvailabilityItem } from "../types/dispatcher";
 
 export const INITIAL_SERVICE_REQUESTS: ServiceRequest[] = [
   {
@@ -708,3 +708,69 @@ export const INITIAL_DISPATCH_EVENTS: DispatchEventLog[] = [
     severity: "WARNING",
   },
 ];
+
+// Deterministic Live Demo Roster for Mirpur 1 & Mirpur 2 across all 7 canonical trades.
+// Each (zone, trade) has 3 verified technicians: 2 AVAILABLE + 1 BUSY on an active Work Order.
+const MIRPUR_TECH_NAMES: Record<string, Record<string, [string, string, string]>> = {
+  "Mirpur 1": {
+    "Electrical and power systems": ["Rafiqul Islam", "Hasan Mahmud", "Kamrul Hasan"],
+    "AC, HVAC, and cooling": ["Farhan Kabir", "Shafiqul Alam", "Mehedi Karim"],
+    "CCTV and security": ["Mahmudul Hasan", "Sakib Rahman", "Tanvir Ahmed"],
+    "Internet, networking, and hardware": ["Tariqul Islam", "Nayeem Hossain", "Sabbir Chowdhury"],
+    "IT and software support": ["Naimul Hoque", "Ariful Islam", "Fahim Siddiqui"],
+    "Plumbing and water systems": ["Anisur Rahman", "Sohel Rana", "Belal Hossain"],
+    "Facility maintenance": ["Ashraful Alam", "Rubel Mia", "Jahidul Islam"],
+  },
+  "Mirpur 2": {
+    "Electrical and power systems": ["Imran Hossain", "Mizanur Rahman", "Shahin Alam"],
+    "AC, HVAC, and cooling": ["Rezaul Karim", "Nasir Uddin", "Habibur Rahman"],
+    "CCTV and security": ["Saiful Islam", "Rashedul Haque", "Moshiur Rahman"],
+    "Internet, networking, and hardware": ["Rakibul Hasan", "Jubayer Ahmed", "Touhidul Islam"],
+    "IT and software support": ["Shamim Reza", "Sajjad Hossain", "Tanmoy Saha"],
+    "Plumbing and water systems": ["Delwar Hossain", "Monirul Islam", "Alamin Mia"],
+    "Facility maintenance": ["Babul Akter", "Zakir Hossain", "Sumon Ahmed"],
+  },
+};
+
+const MIRPUR_BUSY_JOB_TITLES: Record<string, string> = {
+  "Electrical and power systems": "Main Feeder Breaker Inspection",
+  "AC, HVAC, and cooling": "Chiller Compressor Thermal Fault",
+  "CCTV and security": "NVR Uplink & Camera Outage",
+  "Internet, networking, and hardware": "Core Switch SFP Packet Loss",
+  "IT and software support": "POS & Office Server Sync Error",
+  "Plumbing and water systems": "Booster Pump Pressure Drop",
+  "Facility maintenance": "Dock Gate Actuator Jam",
+};
+
+export const MIRPUR_ZONE_AVAILABILITY_POOL: TechnicianAvailabilityItem[] = (
+  ["Mirpur 1", "Mirpur 2"] as const
+).flatMap((zone, zoneIdx) =>
+  CANONICAL_SERVICE_CATEGORIES.flatMap((trade, tradeIdx) => {
+    const names = MIRPUR_TECH_NAMES[zone][trade];
+    const zoneSlug = zoneIdx === 0 ? "m1" : "m2";
+    const woNumber = 4100 + zoneIdx * 10 + tradeIdx + 1;
+
+    return names.map((name, slotIdx): TechnicianAvailabilityItem => {
+      const isBusy = slotIdx === 2;
+      const techId = `tech-${zoneSlug}-t${tradeIdx + 1}-${slotIdx + 1}`;
+      return {
+        id: techId,
+        userId: `user-${techId}`,
+        name,
+        zone,
+        trades: [trade],
+        status: isBusy ? "ON_JOB" : "AVAILABLE",
+        rating: Number((4.9 - slotIdx * 0.1).toFixed(1)),
+        activeWorkOrder: isBusy
+          ? {
+              id: `wo-${zoneSlug}-${tradeIdx + 1}`,
+              code: `WO-${woNumber}`,
+              title: MIRPUR_BUSY_JOB_TITLES[trade] || "Active Site Service",
+              location: `${zone}, Dhaka`,
+              status: "ON_SITE",
+            }
+          : null,
+      };
+    });
+  })
+);

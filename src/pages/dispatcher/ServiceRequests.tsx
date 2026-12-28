@@ -7,15 +7,23 @@ import { Link, useNavigate } from "react-router-dom";
 import { Layout } from "../../components/Layout";
 import { ServiceRequest, ServiceCategory, PriorityLevel, RequestStatus } from "../../types";
 import { CANONICAL_SERVICE_CATEGORIES } from "../../types";
-import { dispatcherService, formatServiceRequestCode } from "../../services/dispatcherService";
+import {
+  TechnicianAvailabilityItem,
+  TechnicianAvailabilityResponse,
+} from "../../types/dispatcher";
+import {
+  dispatcherService,
+  formatServiceRequestCode,
+  formatWorkOrderCode,
+} from "../../services/dispatcherService";
+import { LIVE_AVAILABILITY_ZONES, extractZoneFromAddress } from "../../config/operationalReach";
+import { ZoneTradeMatchPanel } from "../../components/dispatcher/ZoneTradeMatchPanel";
 import {
   SearchIcon,
   XIcon,
   ChevronDownIcon,
-  ArrowRightIcon,
   AlertTriangleIcon,
-  CheckIcon,
-  EyeIcon,
+  MapPinIcon,
 } from "../../components/Icons";
 
 export const ServiceRequests: FC = () => {
@@ -42,6 +50,13 @@ export const ServiceRequests: FC = () => {
   const [conversionSuccess, setConversionSuccess] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isStale, setIsStale] = useState(false);
+
+  // Live Zone + Trade Availability inside Triage Modal
+  const [triageZone, setTriageZone] = useState<string>(LIVE_AVAILABILITY_ZONES[0]);
+  const [triageAvailability, setTriageAvailability] = useState<TechnicianAvailabilityResponse | null>(null);
+  const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
+  const [assigningTechId, setAssigningTechId] = useState<string | null>(null);
 
   const modalHeadingId = useId();
   const drawerHeadingId = useId();
@@ -72,9 +87,29 @@ export const ServiceRequests: FC = () => {
     fetchRequests();
   }, [fetchRequests]);
 
+  const loadTriageAvailability = useCallback(async (req: ServiceRequest, targetZone: string) => {
+    setIsLoadingAvailability(true);
+    setAvailabilityError(null);
+    try {
+      const res = await dispatcherService.getTechnicianAvailability({
+        zone: targetZone,
+        trade: req.category,
+      });
+      setTriageAvailability(res.data);
+    } catch (err: any) {
+      setTriageAvailability(null);
+      setAvailabilityError(err?.message || "Failed to load zone availability.");
+    } finally {
+      setIsLoadingAvailability(false);
+    }
+  }, []);
+
   const handleOpenTriage = (req: ServiceRequest, e: React.MouseEvent<HTMLButtonElement>) => {
     lastFocusedTriggerRef.current = e.currentTarget;
+    const resolvedZone =
+      extractZoneFromAddress(req.facilityAddress, req.zone) || LIVE_AVAILABILITY_ZONES[0];
     setTriageRequest(req);
+    setTriageZone(resolvedZone);
     setTargetPriority(req.priority);
 
     // Enforce canonical Hybrid SLA rules based on contract coverage plan
@@ -86,13 +121,65 @@ export const ServiceRequests: FC = () => {
 
     setTriageNotes("");
     setConversionSuccess(null);
+    setAvailabilityError(null);
+    setAssigningTechId(null);
+    setTriageAvailability(null);
+    loadTriageAvailability(req, resolvedZone);
   };
 
   const handleCloseModal = () => {
     setTriageRequest(null);
     setConversionSuccess(null);
+    setAvailabilityError(null);
+    setAssigningTechId(null);
     if (lastFocusedTriggerRef.current) {
       lastFocusedTriggerRef.current.focus();
+    }
+  };
+
+  const handleConvertAndAssign = async (tech: TechnicianAvailabilityItem, panelNotes?: string) => {
+    if (!triageRequest || assigningTechId || isSubmitting) return;
+    setAssigningTechId(tech.id);
+    setAvailabilityError(null);
+
+    try {
+      const deadline =
+        slaTargetMinutes !== null
+          ? new Date(Date.now() + slaTargetMinutes * 60 * 1000).toISOString()
+          : null;
+
+      const combinedNotes = [triageNotes.trim(), panelNotes?.trim()].filter(Boolean).join(" | ") || undefined;
+
+      const woRes = await dispatcherService.convertRequestToWorkOrder({
+        requestId: triageRequest.id,
+        priority: targetPriority,
+        coveragePlan: triageRequest.coveragePlan,
+        slaDeadline: deadline,
+        notes: combinedNotes,
+      });
+
+      const createdOrder = woRes.data;
+      const assignRes = await dispatcherService.assignTechnician({
+        workOrderId: createdOrder.id,
+        technicianId: tech.id,
+        dispatcherNotes: combinedNotes,
+      });
+
+      const orderCode = formatWorkOrderCode(createdOrder);
+      setConversionSuccess(
+        assignRes.isOffline
+          ? `[Local Demo] Created ${orderCode} and assigned ${tech.name}.`
+          : `Created ${orderCode} and assigned ${tech.name}.`
+      );
+      await loadTriageAvailability(triageRequest, triageZone);
+      await fetchRequests();
+      setTimeout(() => {
+        handleCloseModal();
+      }, 1200);
+    } catch (err: any) {
+      setAvailabilityError(err?.message || "Convert & assign failed.");
+    } finally {
+      setAssigningTechId(null);
     }
   };
 
@@ -395,6 +482,12 @@ export const ServiceRequests: FC = () => {
                         <div className="font-semibold text-slate-950 dark:text-zinc-100 truncate text-xs" title={req.customerName}>
                           {req.customerName}
                         </div>
+                        {extractZoneFromAddress(req.facilityAddress, req.zone) && (
+                          <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5 truncate">
+                            <MapPinIcon size={10} className="shrink-0" />
+                            <span>{extractZoneFromAddress(req.facilityAddress, req.zone)}</span>
+                          </div>
+                        )}
                       </td>
                       <td className="py-2.5 px-3">
                         <div className="font-semibold text-slate-950 dark:text-zinc-100 truncate text-xs" title={req.assetName || req.problemTitle}>
@@ -456,7 +549,10 @@ export const ServiceRequests: FC = () => {
           aria-labelledby={drawerHeadingId}
           className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-fade-in"
         >
-          <div className="w-full max-w-md h-full bg-white dark:bg-zinc-900 border-l border-slate-300 dark:border-white/10 shadow-2xl flex flex-col justify-between overflow-y-auto">
+          <div
+            data-lenis-prevent
+            className="w-full max-w-md h-full bg-white dark:bg-zinc-900 border-l border-slate-300 dark:border-white/10 shadow-2xl flex flex-col justify-between overflow-y-auto"
+          >
             {/* Drawer Header */}
             <div className="p-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
               <div>
@@ -489,6 +585,12 @@ export const ServiceRequests: FC = () => {
                 <div className="font-bold text-sm text-slate-950 dark:text-zinc-50">
                   {selectedDetailRequest.customerName}
                 </div>
+                {extractZoneFromAddress(selectedDetailRequest.facilityAddress, selectedDetailRequest.zone) && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
+                    <MapPinIcon size={10} />
+                    {extractZoneFromAddress(selectedDetailRequest.facilityAddress, selectedDetailRequest.zone)}
+                  </span>
+                )}
                 <div className="text-[11px] text-slate-600 dark:text-zinc-400">
                   {selectedDetailRequest.facilityAddress}
                 </div>
@@ -575,7 +677,10 @@ export const ServiceRequests: FC = () => {
           aria-labelledby={modalHeadingId}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
         >
-          <div className="w-full max-w-xl rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4">
+          <div
+            data-lenis-prevent
+            className="w-full max-w-2xl rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+          >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
               <div>
@@ -623,12 +728,40 @@ export const ServiceRequests: FC = () => {
               </p>
             </div>
 
-            {conversionSuccess ? (
-              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-center font-bold text-sm">
+            {conversionSuccess && (
+              <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-center font-bold text-xs">
                 ✓ {conversionSuccess}
               </div>
-            ) : (
-              <div className="space-y-3">
+            )}
+
+            {/* Live Zone + Trade Technician Availability & One-Click Convert & Assign */}
+            <ZoneTradeMatchPanel
+              zone={triageZone}
+              trade={triageRequest.category}
+              availability={triageAvailability}
+              isLoading={isLoadingAvailability}
+              error={availabilityError}
+              onRetry={() => loadTriageAvailability(triageRequest, triageZone)}
+              onAssign={conversionSuccess ? undefined : handleConvertAndAssign}
+              assigningTechId={assigningTechId}
+              assignLabel="Assign"
+              compact
+              zoneOptions={Array.from(
+                new Set([
+                  ...LIVE_AVAILABILITY_ZONES,
+                  ...(extractZoneFromAddress(triageRequest.facilityAddress, triageRequest.zone)
+                    ? [extractZoneFromAddress(triageRequest.facilityAddress, triageRequest.zone)!]
+                    : []),
+                ])
+              )}
+              onZoneChange={(nextZone) => {
+                setTriageZone(nextZone);
+                loadTriageAvailability(triageRequest, nextZone);
+              }}
+            />
+
+            {!conversionSuccess && (
+              <div className="space-y-3 pt-1 border-t border-slate-200 dark:border-white/10">
                 {/* Form row: Assigned Priority */}
                 <div>
                   <label htmlFor="triage-priority" className="block text-xs font-semibold text-slate-800 dark:text-zinc-200 mb-1">

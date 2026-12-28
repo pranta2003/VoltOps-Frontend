@@ -56,6 +56,7 @@ export interface ServiceRequest {
   customerId: string;
   customerName: string;
   facilityAddress: string;
+  zone?: string;
   contactPhone?: string;
   category: ServiceCategory;
   assetName: string; // e.g. "Generator G-01", "Transformer T-04"
@@ -118,6 +119,7 @@ export interface WorkOrder {
   customerName: string;
   customerPhone?: string;
   facilityAddress: string;
+  zone?: string;
   category: ServiceCategory;
   assetName: string;
   problemSummary: string;
@@ -163,12 +165,16 @@ export interface TechnicianProfile {
   email: string;
   phone: string;
   branch: string;
+  zone?: string;
   designation: string;
   status: TechnicianStatus;
   currentArea?: string;
   skills: TechnicianSkill[];
   certifications: TechnicianCertification[];
   activeJobCount: number;
+  activeWorkOrderId?: string | null;
+  activeWorkOrderCode?: string | null;
+  rating?: number | null;
   matchScore?: number; // 0..100 computed by Matching Engine
   matchReason?: string; // Plain English generated explanation
 }

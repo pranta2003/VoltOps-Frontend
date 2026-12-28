@@ -10,6 +10,9 @@ import {
   ServiceRequestFilterParams,
   WorkOrderFilterParams,
   TechnicianRecommendation,
+  TechnicianAvailabilityItem,
+  TechnicianAvailabilityQuery,
+  TechnicianAvailabilityResponse,
   CreateWorkOrderDTO,
   AssignTechnicianDTO,
   DispatchEventLog,
@@ -20,7 +23,13 @@ import {
   INITIAL_WORK_ORDERS,
   INITIAL_FIELD_TECHNICIANS,
   INITIAL_DISPATCH_EVENTS,
+  MIRPUR_ZONE_AVAILABILITY_POOL,
 } from "./mockDispatcherData";
+import {
+  extractZoneFromAddress,
+  LIVE_AVAILABILITY_ZONES,
+  SERVICE_ZONES,
+} from "../config/operationalReach";
 import { operationalStore, reconcileTechnicianOperationalStatus } from "./operationalStore";
 import { notificationService } from "./notificationService";
 import { filterAuditNoise } from "../utils/auditLog";
@@ -215,6 +224,11 @@ export function normalizeServiceRequest(raw: any): ServiceRequest {
     raw?.assetName ||
     raw?.equipmentName ||
     "";
+  const zone =
+    extractZoneFromAddress(
+      facilityAddress,
+      raw?.zone ?? cust?.zone ?? cust?.hub ?? null
+    ) ?? undefined;
 
   return {
     ...raw,
@@ -224,6 +238,7 @@ export function normalizeServiceRequest(raw: any): ServiceRequest {
     customerId: raw.customerId ?? cust?.id ?? "",
     customerName,
     facilityAddress,
+    zone,
     contactPhone: raw.contactPhone ?? cust?.phone ?? undefined,
     category: raw.category ?? "Facility maintenance",
     assetName,
@@ -261,6 +276,12 @@ export function normalizeWorkOrder(raw: any): WorkOrder {
     cust?.address ||
     cust?.hub ||
     "Facility address on file";
+
+  const zone =
+    extractZoneFromAddress(
+      facilityAddress,
+      raw?.zone ?? sr?.zone ?? cust?.zone ?? cust?.hub ?? null
+    ) ?? undefined;
 
   const assetName =
     raw?.assetName ||
@@ -318,6 +339,7 @@ export function normalizeWorkOrder(raw: any): WorkOrder {
     customerName,
     customerPhone: raw.customerPhone ?? sr?.contactPhone ?? cust?.phone ?? undefined,
     facilityAddress,
+    zone,
     category: raw.category ?? sr?.category ?? "Facility maintenance",
     assetName,
     problemSummary,
@@ -373,6 +395,161 @@ function normalizeCandidate(
     explanation: raw.explanation ?? "",
     isEligible: raw.isEligible ?? true,
     activeJobCount,
+  };
+}
+
+/**
+ * Normalize an individual technician availability item from GET /api/technicians/availability.
+ */
+export function normalizeTechnicianAvailabilityItem(raw: any): TechnicianAvailabilityItem {
+  const id = String(raw?.id ?? raw?.technicianId ?? "");
+  const name = raw?.name ?? raw?.fullName ?? raw?.user?.name ?? "Technician";
+  const rawZone = raw?.zone ?? raw?.hub ?? raw?.branch ?? null;
+  const zone = extractZoneFromAddress(rawZone, rawZone) || (typeof rawZone === "string" && rawZone.trim()) || "Dhaka";
+
+  let trades: string[] = [];
+  if (Array.isArray(raw?.trades)) {
+    trades = raw.trades
+      .map((t: any) => (typeof t === "string" ? t : t?.category ?? t?.name ?? ""))
+      .filter((t: string) => t.trim().length > 0);
+  } else if (Array.isArray(raw?.skills)) {
+    trades = Array.from(
+      new Set(
+        raw.skills
+          .map((s: any) => (typeof s === "string" ? s : s?.category ?? s?.name ?? ""))
+          .filter((t: string) => t.trim().length > 0)
+      )
+    );
+  } else if (typeof raw?.primaryTrade === "string" && raw.primaryTrade.trim()) {
+    trades = [raw.primaryTrade.trim()];
+  }
+
+  const rawWo = raw?.activeWorkOrder;
+  const activeWorkOrder =
+    rawWo && typeof rawWo === "object"
+      ? {
+          id: String(rawWo.id ?? ""),
+          code:
+            typeof rawWo.code === "string" && rawWo.code.trim()
+              ? rawWo.code.trim()
+              : formatWorkOrderCode({
+                  id: String(rawWo.id ?? "WO-ACTIVE"),
+                  orderNumber: rawWo.orderNumber ?? null,
+                }),
+          title: rawWo.title ?? rawWo.problemSummary ?? null,
+          location: rawWo.location ?? rawWo.facilityAddress ?? null,
+          status: rawWo.status ?? null,
+        }
+      : null;
+
+  const rawRating = raw?.rating;
+  const rating =
+    typeof rawRating === "number" && !Number.isNaN(rawRating)
+      ? rawRating
+      : rawRating != null && rawRating !== "" && !Number.isNaN(Number(rawRating))
+      ? Number(rawRating)
+      : null;
+
+  return {
+    id,
+    userId: raw?.userId ?? raw?.user?.id ?? null,
+    name,
+    zone,
+    trades,
+    status: String(raw?.status ?? raw?.availabilityStatus ?? "AVAILABLE").toUpperCase(),
+    rating,
+    activeWorkOrder,
+  };
+}
+
+/**
+ * Normalize backend GET /api/technicians/availability payload (direct or `{ data }` wrapped).
+ */
+export function normalizeTechnicianAvailabilityResponse(
+  payload: any,
+  query?: TechnicianAvailabilityQuery
+): TechnicianAvailabilityResponse | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  if (payload.success === false) return null;
+
+  const root =
+    payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)
+      ? payload.data
+      : payload;
+
+  const hasBuckets =
+    Array.isArray(root.available) ||
+    Array.isArray(root.busy) ||
+    Array.isArray(root.onLeave);
+
+  if (!hasBuckets && !Array.isArray(root.technicians)) {
+    return null;
+  }
+
+  let available: TechnicianAvailabilityItem[] = [];
+  let busy: TechnicianAvailabilityItem[] = [];
+  let onLeave: TechnicianAvailabilityItem[] = [];
+
+  if (hasBuckets) {
+    available = Array.isArray(root.available)
+      ? root.available.map(normalizeTechnicianAvailabilityItem)
+      : [];
+    busy = Array.isArray(root.busy)
+      ? root.busy.map(normalizeTechnicianAvailabilityItem)
+      : [];
+    onLeave = Array.isArray(root.onLeave)
+      ? root.onLeave.map(normalizeTechnicianAvailabilityItem)
+      : [];
+  } else {
+    const allItems: TechnicianAvailabilityItem[] = root.technicians.map(
+      normalizeTechnicianAvailabilityItem
+    );
+    for (const item of allItems) {
+      const st = String(item.status).toUpperCase();
+      if (st === "ON_LEAVE" || st === "OFF_DUTY" || st === "UNAVAILABLE" || st === "BREAK") {
+        onLeave.push(item);
+      } else if (st === "ON_JOB" || st === "TRAVELLING" || st === "BUSY" || item.activeWorkOrder) {
+        busy.push(item);
+      } else {
+        available.push(item);
+      }
+    }
+  }
+
+  const defaultZones = Array.from(
+    new Set<string>([...LIVE_AVAILABILITY_ZONES, ...SERVICE_ZONES.map((z) => z.name)])
+  );
+  const zones =
+    Array.isArray(root.zones) && root.zones.length > 0
+      ? root.zones.filter((z: any): z is string => typeof z === "string" && z.trim().length > 0)
+      : defaultZones;
+
+  const rawSummary = root.summary && typeof root.summary === "object" ? root.summary : null;
+  const availableCount =
+    typeof rawSummary?.availableCount === "number" ? rawSummary.availableCount : available.length;
+  const busyCount =
+    typeof rawSummary?.busyCount === "number" ? rawSummary.busyCount : busy.length;
+  const onLeaveCount =
+    typeof rawSummary?.onLeaveCount === "number" ? rawSummary.onLeaveCount : onLeave.length;
+  const totalCount =
+    typeof rawSummary?.totalCount === "number"
+      ? rawSummary.totalCount
+      : availableCount + busyCount + onLeaveCount;
+
+  return {
+    zone: root.zone ?? (query?.zone && query.zone !== "ALL" ? query.zone : null),
+    trade: root.trade ?? (query?.trade && query.trade !== "ALL" ? query.trade : null),
+    zones,
+    summary: {
+      totalCount,
+      availableCount,
+      busyCount,
+      onLeaveCount,
+    },
+    recommendedTechnicianId: root.recommendedTechnicianId ?? available[0]?.id ?? null,
+    available,
+    busy,
+    onLeave,
   };
 }
 
@@ -604,7 +781,7 @@ export const dispatcherService = {
       if (workOrderData && typeof workOrderData === "object") {
         return {
           success: true,
-          data: workOrderData,
+          data: normalizeWorkOrder(workOrderData),
           isOffline: false,
           timestamp: new Date().toISOString(),
         };
@@ -653,6 +830,7 @@ export const dispatcherService = {
       requestId: request.id,
       customerName: request.customerName,
       facilityAddress: request.facilityAddress,
+      zone: request.zone ?? extractZoneFromAddress(request.facilityAddress) ?? undefined,
       category: request.category,
       assetName: request.assetName,
       problemSummary: request.problemTitle,
@@ -785,13 +963,216 @@ export const dispatcherService = {
     }
 
     if (branch && branch !== "ALL") {
-      results = results.filter((t) => t.branch.toLowerCase().includes(branch.toLowerCase()));
+      const q = branch.toLowerCase();
+      results = results.filter(
+        (t) =>
+          t.branch.toLowerCase().includes(q) ||
+          (t.zone ? t.zone.toLowerCase().includes(q) : false)
+      );
     }
 
     return {
       success: true,
       data: results,
       isOffline: true,
+      timestamp: new Date().toISOString(),
+    };
+  },
+
+  /**
+   * Fetch live zone + trade technician availability from GET /api/technicians/availability.
+   * Supports optional `?zone=...&trade=...` filters and deterministic offline fallback across
+   * all 7 canonical trades for Mirpur 1 and Mirpur 2 (2 Available, 1 Busy per trade).
+   */
+  async getTechnicianAvailability(
+    query?: TechnicianAvailabilityQuery
+  ): Promise<DispatcherApiResponse<TechnicianAvailabilityResponse>> {
+    const cleanZone =
+      query?.zone && query.zone.trim() && query.zone.trim().toUpperCase() !== "ALL"
+        ? query.zone.trim()
+        : undefined;
+    const cleanTrade =
+      query?.trade && query.trade.trim() && query.trade.trim().toUpperCase() !== "ALL"
+        ? query.trade.trim()
+        : undefined;
+
+    try {
+      const params: Record<string, string> = {};
+      if (cleanZone) params.zone = cleanZone;
+      if (cleanTrade) params.trade = cleanTrade;
+
+      const res = await api.get("/technicians/availability", {
+        params: Object.keys(params).length > 0 ? params : undefined,
+      });
+
+      const normalized = normalizeTechnicianAvailabilityResponse(res.data, {
+        zone: cleanZone,
+        trade: cleanTrade,
+      });
+      if (normalized) {
+        return {
+          success: true,
+          data: normalized,
+          isOffline: false,
+          timestamp: new Date().toISOString(),
+        };
+      }
+      throw new DispatcherApiError(
+        "Malformed response: expected technician availability payload from server",
+        { isMalformedResponse: true }
+      );
+    } catch (err: any) {
+      if (err instanceof DispatcherApiError) throw err;
+      handleDispatcherHttpError(err, {
+        isCollectionQuery: true,
+        actionName: "getTechnicianAvailability",
+      });
+    }
+
+    // Deterministic offline fallback synchronized with local operationalStore assignments
+    const localWorkOrders = getLocalWorkOrders();
+    const localTechnicians = getLocalTechnicians();
+
+    const activeWoByTechId = new Map<string, WorkOrder>();
+    for (const wo of localWorkOrders) {
+      if (
+        wo.assignedTechnicianId &&
+        wo.status !== "COMPLETED" &&
+        wo.status !== "CANCELLED" &&
+        wo.status !== "UNASSIGNED"
+      ) {
+        if (!activeWoByTechId.has(wo.assignedTechnicianId)) {
+          activeWoByTechId.set(wo.assignedTechnicianId, wo);
+        }
+      }
+    }
+
+    const poolItems: TechnicianAvailabilityItem[] = MIRPUR_ZONE_AVAILABILITY_POOL.map((seed) => {
+      const liveWo = activeWoByTechId.get(seed.id);
+      if (liveWo) {
+        return {
+          ...seed,
+          trades: [...seed.trades],
+          status: liveWo.status === "TRAVELLING" ? "TRAVELLING" : "ON_JOB",
+          activeWorkOrder: {
+            id: liveWo.id,
+            code: formatWorkOrderCode(liveWo),
+            title: liveWo.problemSummary || liveWo.assetName,
+            location: liveWo.facilityAddress,
+            status: liveWo.status,
+          },
+        };
+      }
+      return {
+        ...seed,
+        trades: [...seed.trades],
+        activeWorkOrder: seed.activeWorkOrder ? { ...seed.activeWorkOrder } : null,
+      };
+    });
+
+    const seenIds = new Set(poolItems.map((i) => i.id));
+    for (const tech of localTechnicians) {
+      if (seenIds.has(tech.id)) continue;
+      const liveWo = activeWoByTechId.get(tech.id);
+      const resolvedZone =
+        extractZoneFromAddress(tech.branch, tech.zone ?? tech.branch) || tech.branch || "Dhaka";
+      const trades = Array.from(new Set(tech.skills.map((s) => s.category)));
+      const activeWorkOrder = liveWo
+        ? {
+            id: liveWo.id,
+            code: formatWorkOrderCode(liveWo),
+            title: liveWo.problemSummary || liveWo.assetName,
+            location: liveWo.facilityAddress,
+            status: liveWo.status,
+          }
+        : tech.activeWorkOrderCode
+        ? {
+            id: tech.activeWorkOrderId || tech.activeWorkOrderCode,
+            code: tech.activeWorkOrderCode,
+            title: "Active Site Assignment",
+            location: resolvedZone,
+            status: tech.status,
+          }
+        : tech.status === "ON_JOB" || tech.status === "TRAVELLING" || tech.activeJobCount > 0
+        ? {
+            id: `wo-active-${tech.id}`,
+            code: `WO-${tech.employeeId.replace(/[^A-Z0-9]/gi, "").slice(-4) || "3000"}`,
+            title: "Active Site Assignment",
+            location: tech.currentArea || resolvedZone,
+            status: tech.status,
+          }
+        : null;
+
+      poolItems.push({
+        id: tech.id,
+        userId: null,
+        name: tech.name,
+        zone: resolvedZone,
+        trades,
+        status: liveWo ? (liveWo.status === "TRAVELLING" ? "TRAVELLING" : "ON_JOB") : tech.status,
+        rating: tech.rating ?? 4.7,
+        activeWorkOrder,
+      });
+    }
+
+    const normalizedZoneFilter = cleanZone
+      ? extractZoneFromAddress(cleanZone, cleanZone) || cleanZone
+      : null;
+
+    const filtered = poolItems.filter((item) => {
+      if (normalizedZoneFilter) {
+        const itemZoneNorm = extractZoneFromAddress(item.zone, item.zone) || item.zone;
+        if (itemZoneNorm.toLowerCase() !== normalizedZoneFilter.toLowerCase()) {
+          return false;
+        }
+      }
+      if (cleanTrade) {
+        const matchesTrade = item.trades.some(
+          (t) => t.toLowerCase() === cleanTrade.toLowerCase()
+        );
+        if (!matchesTrade) return false;
+      }
+      return true;
+    });
+
+    const available: TechnicianAvailabilityItem[] = [];
+    const busy: TechnicianAvailabilityItem[] = [];
+    const onLeave: TechnicianAvailabilityItem[] = [];
+
+    for (const item of filtered) {
+      const st = String(item.status).toUpperCase();
+      if (st === "ON_LEAVE" || st === "OFF_DUTY" || st === "UNAVAILABLE" || st === "BREAK") {
+        onLeave.push(item);
+      } else if (st === "ON_JOB" || st === "TRAVELLING" || st === "BUSY" || item.activeWorkOrder) {
+        busy.push(item);
+      } else {
+        available.push(item);
+      }
+    }
+
+    const zones = Array.from(
+      new Set<string>([...LIVE_AVAILABILITY_ZONES, ...SERVICE_ZONES.map((z) => z.name)])
+    );
+
+    return {
+      success: true,
+      data: {
+        zone: normalizedZoneFilter,
+        trade: cleanTrade ?? null,
+        zones,
+        summary: {
+          totalCount: available.length + busy.length + onLeave.length,
+          availableCount: available.length,
+          busyCount: busy.length,
+          onLeaveCount: onLeave.length,
+        },
+        recommendedTechnicianId: available[0]?.id ?? null,
+        available,
+        busy,
+        onLeave,
+      },
+      isOffline: true,
+      message: "[Local Preview] Deterministic Mirpur 1 / Mirpur 2 zone availability active.",
       timestamp: new Date().toISOString(),
     };
   },
@@ -996,31 +1377,84 @@ export const dispatcherService = {
 
     const localTechnicians = getLocalTechnicians();
     const tech = localTechnicians.find((t) => t.id === dto.technicianId);
-    if (!tech) {
+    const mirpurPoolTech = !tech
+      ? MIRPUR_ZONE_AVAILABILITY_POOL.find((t) => t.id === dto.technicianId)
+      : undefined;
+
+    if (!tech && !mirpurPoolTech) {
       throw new DispatcherApiError(`Technician ${dto.technicianId} not found in local baseline.`, {
         status: 404,
         isResourceNotFound: true,
       });
     }
 
+    if (mirpurPoolTech) {
+      const alreadyAssignedWo = localWorkOrders.find(
+        (w) =>
+          w.assignedTechnicianId === mirpurPoolTech.id &&
+          w.status !== "COMPLETED" &&
+          w.status !== "CANCELLED"
+      );
+      if (mirpurPoolTech.activeWorkOrder || alreadyAssignedWo) {
+        const busyCode = alreadyAssignedWo
+          ? formatWorkOrderCode(alreadyAssignedWo)
+          : mirpurPoolTech.activeWorkOrder?.code || "active job";
+        throw new DispatcherApiError(
+          `Cannot dispatch ${mirpurPoolTech.name}: technician is currently busy on ${busyCode}.`,
+          { status: 409, code: "TECHNICIAN_BUSY" }
+        );
+      }
+
+      order.status = "ASSIGNED";
+      order.assignedTechnicianId = mirpurPoolTech.id;
+      order.assignedTechnicianName = mirpurPoolTech.name;
+      if (dto.dispatcherNotes) {
+        order.workNotes = order.workNotes
+          ? `${order.workNotes} | Dispatch: ${dto.dispatcherNotes}`
+          : dto.dispatcherNotes;
+      }
+
+      setLocalWorkOrders(localWorkOrders);
+
+      const localEvents = getLocalEvents();
+      localEvents.unshift({
+        id: `EVT-D-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        action: "TECH_DISPATCHED",
+        actorName: "Tania Akter (Dispatcher)",
+        targetId: order.id,
+        summary: `Assigned technician ${mirpurPoolTech.name} (${mirpurPoolTech.zone}) to ${order.id} (${order.customerName}).`,
+        severity: "INFO",
+      });
+      setLocalEvents(localEvents);
+
+      return {
+        success: true,
+        data: order,
+        isOffline: true,
+        message: `[Local Demonstration Session] Technician ${mirpurPoolTech.name} assigned to ${order.id} locally.`,
+        timestamp: new Date().toISOString(),
+      };
+    }
+
     // Overload safeguard: technician cannot take a 4th job
-    if (tech.activeJobCount >= 3) {
+    if (tech!.activeJobCount >= 3) {
       throw new DispatcherApiError(
-        `Cannot dispatch ${tech.name}: technician has ${tech.activeJobCount} active jobs and is overloaded (maximum is 2).`,
+        `Cannot dispatch ${tech!.name}: technician has ${tech!.activeJobCount} active jobs and is overloaded (maximum is 2).`,
         { code: "TECHNICIAN_OVERLOADED" }
       );
     }
 
     // Update work order state atomically
     order.status = "ASSIGNED";
-    order.assignedTechnicianId = tech.id;
-    order.assignedTechnicianName = `${tech.name} (${tech.designation})`;
+    order.assignedTechnicianId = tech!.id;
+    order.assignedTechnicianName = `${tech!.name} (${tech!.designation})`;
     if (dto.dispatcherNotes) {
       order.workNotes = order.workNotes ? `${order.workNotes} | Dispatch: ${dto.dispatcherNotes}` : dto.dispatcherNotes;
     }
 
     // Reconcile technician workload and operational status
-    reconcileTechnicianOperationalStatus(tech, localWorkOrders);
+    reconcileTechnicianOperationalStatus(tech!, localWorkOrders);
 
     setLocalWorkOrders(localWorkOrders);
     setLocalTechnicians(localTechnicians);
@@ -1033,7 +1467,7 @@ export const dispatcherService = {
       action: "TECH_DISPATCHED",
       actorName: "Tania Akter (Dispatcher)",
       targetId: order.id,
-      summary: `Assigned technician ${tech.name} to ${order.id} (${order.customerName}).`,
+      summary: `Assigned technician ${tech!.name} to ${order.id} (${order.customerName}).`,
       severity: "INFO",
     });
     setLocalEvents(localEvents);
@@ -1042,7 +1476,7 @@ export const dispatcherService = {
       success: true,
       data: order,
       isOffline: true,
-      message: `[Local Demonstration Session] Technician ${tech.name} assigned to ${order.id} locally. (Simulation only; real technician not notified).`,
+      message: `[Local Demonstration Session] Technician ${tech!.name} assigned to ${order.id} locally. (Simulation only; real technician not notified).`,
       timestamp: new Date().toISOString(),
     };
   },

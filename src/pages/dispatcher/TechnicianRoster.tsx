@@ -18,6 +18,8 @@ import {
 } from "../../components/Icons";
 
 const HUB_OPTIONS = [
+  "Mirpur 1",
+  "Mirpur 2",
   "EPZ Industrial Core",
   "Gazipur Zone",
   "Tejgaon Hub",
@@ -188,6 +190,7 @@ export const TechnicianRoster: FC = () => {
             t.employeeId.toLowerCase().includes(q) ||
             t.designation.toLowerCase().includes(q) ||
             t.branch.toLowerCase().includes(q) ||
+            (t.zone ? t.zone.toLowerCase().includes(q) : false) ||
             t.skills.some((s) => s.name.toLowerCase().includes(q))
         );
       }
@@ -408,6 +411,8 @@ export const TechnicianRoster: FC = () => {
                 className="text-xs py-2 pl-3 pr-8 rounded-lg bg-slate-100/80 border border-slate-300 text-slate-950 font-medium focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 dark:bg-zinc-950 dark:border-white/10 dark:text-zinc-50 appearance-none"
               >
                 <option value="ALL">All hubs</option>
+                <option value="Mirpur 1">Mirpur 1</option>
+                <option value="Mirpur 2">Mirpur 2</option>
                 <option value="EPZ">EPZ Hub</option>
                 <option value="Gazipur">Gazipur Hub</option>
                 <option value="Tejgaon">Tejgaon Hub</option>

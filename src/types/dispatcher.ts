@@ -34,6 +34,7 @@ export interface TechnicianRecommendation {
   designation: string;
   category: ServiceCategory;
   branch: string;
+  zone?: string;
   status: TechnicianStatus;
   etaMinutes: number;
   matchScore: number; // Deterministic heuristic score (0..100)
@@ -48,7 +49,51 @@ export interface TechnicianRecommendation {
   certifications: string[];
   explanation: string;
   isEligible: boolean;
+  isAvailable?: boolean;
   activeJobCount: number;
+  activeWorkOrderCode?: string | null;
+}
+
+export interface TechnicianActiveWorkOrderSummary {
+  id: string;
+  code: string;
+  title?: string | null;
+  location?: string | null;
+  status?: string | null;
+}
+
+export interface TechnicianAvailabilityItem {
+  id: string;
+  userId?: string | null;
+  name: string;
+  zone: string;
+  trades: string[];
+  status: TechnicianStatus | string;
+  rating?: number | null;
+  activeWorkOrder: TechnicianActiveWorkOrderSummary | null;
+}
+
+export interface TechnicianAvailabilitySummary {
+  totalCount: number;
+  availableCount: number;
+  busyCount: number;
+  onLeaveCount: number;
+}
+
+export interface TechnicianAvailabilityResponse {
+  zone: string | null;
+  trade: string | null;
+  zones: string[];
+  summary: TechnicianAvailabilitySummary;
+  recommendedTechnicianId: string | null;
+  available: TechnicianAvailabilityItem[];
+  busy: TechnicianAvailabilityItem[];
+  onLeave: TechnicianAvailabilityItem[];
+}
+
+export interface TechnicianAvailabilityQuery {
+  zone?: string;
+  trade?: string;
 }
 
 export interface CreateWorkOrderDTO {

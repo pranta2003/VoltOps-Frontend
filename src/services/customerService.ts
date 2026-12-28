@@ -27,6 +27,7 @@ export interface CreateServiceRequestDTO {
   problemTitle: string;
   problemDescription: string;
   priority: PriorityLevel;
+  zone?: string;
   facilityAddress?: string;
   contactPhone?: string;
   preferredDateTime?: string;
@@ -181,10 +182,15 @@ export const customerService = {
       throw new CustomerApiError("Asset selection is required.", { code: "VALIDATION_ERROR" });
     }
 
-    const resolvedFacilityAddress =
+    const resolvedZone = dto.zone?.trim() || undefined;
+    const rawFacilityAddress =
       dto.facilityAddress?.trim() ||
       customer?.address?.trim() ||
-      "Plot 14-18, Sector 3, Savar DEPZ, Dhaka";
+      (resolvedZone ? `${resolvedZone}, Dhaka` : "Plot 14-18, Sector 3, Savar DEPZ, Dhaka");
+    const resolvedFacilityAddress =
+      resolvedZone && !rawFacilityAddress.toLowerCase().includes(resolvedZone.toLowerCase())
+        ? `${rawFacilityAddress}, ${resolvedZone}`
+        : rawFacilityAddress;
 
     const apiPayload: Record<string, any> = {
       category: dto.category,
@@ -194,6 +200,9 @@ export const customerService = {
       facilityAddress: resolvedFacilityAddress,
       assetName: dto.assetName.trim(),
     };
+    if (resolvedZone) {
+      apiPayload.zone = resolvedZone;
+    }
     if (dto.contactPhone?.trim() && dto.contactPhone.trim().length >= 5) {
       apiPayload.contactPhone = dto.contactPhone.trim();
     } else if (customer?.phone?.trim() && customer.phone.trim().length >= 5) {
@@ -303,8 +312,8 @@ export const customerService = {
       id: newId,
       customerId: customer?.id || "cust-epz-01",
       customerName: customer?.name || "Apex Spinning & Weaving Mills",
-      facilityAddress:
-        dto.facilityAddress || customer?.address || "Plot 14-18, Sector 3, DEPZ, Savar",
+      facilityAddress: resolvedFacilityAddress,
+      zone: resolvedZone,
       contactPhone: dto.contactPhone || customer?.phone || "+880 1711-204918",
       category: dto.category,
       assetName: dto.assetName,
