@@ -1062,6 +1062,17 @@ export function LandingPage() {
                 </a>
               </motion.div>
             </div>
+
+            {/* Bottom-Right Micro Scroll Indicator */}
+            <motion.a
+              variants={heroItemVariants}
+              href="#services"
+              aria-label="Scroll to explore"
+              className="hidden sm:inline-flex items-center gap-2.5 text-[11px] font-medium tracking-[0.14em] uppercase text-white/60 hover:text-white transition-colors pb-1.5 shrink-0"
+            >
+              <span>Scroll to explore</span>
+              <span className="w-px h-5 bg-white/40 block" aria-hidden="true" />
+            </motion.a>
           </div>
         </motion.div>
       </header>
