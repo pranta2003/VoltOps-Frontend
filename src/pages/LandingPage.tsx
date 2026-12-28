@@ -1296,13 +1296,13 @@ export function LandingPage() {
           </div>
         </div>
 
-        {/* 4 Hybrid Plan Cards — Minimal Equal-Height Grid with Baseline-Aligned CTAs */}
+        {/* 4 Hybrid Plan Cards — Compact Equal-Height Grid with Baseline-Aligned CTAs */}
         <motion.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-40px" }}
           variants={sectionContainerVariants}
-          className="pt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch"
+          className="pt-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5 items-stretch"
         >
           {/* PLAN_A: Pay-As-You-Go */}
           <SpotlightCard
