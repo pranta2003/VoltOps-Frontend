@@ -13,6 +13,7 @@ import {
   ShieldCheckIcon,
   CheckCircleIcon,
 } from "./Icons";
+import { SpotlightCard } from "./landing/SpotlightCard";
 
 interface FairBillingPolicyProps {
   variant?: "landing" | "portal";
