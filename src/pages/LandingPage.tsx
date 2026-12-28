@@ -901,33 +901,6 @@ export function LandingPage() {
         data-section-tone={isDark ? "dark" : "light"}
         className="relative overflow-hidden bg-white dark:bg-[#111917] text-slate-900 dark:text-white border-b border-slate-200/80 dark:border-white/10 transition-colors"
       >
-
-        {/* Hero Background Layer: Dark Mode ONLY Looping Cinematic Video with Dark CSS Overlay */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 hidden dark:block">
-          {/* Highly compressed looping 16:9 video with enhanced brightness */}
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
-            poster="/images/hero-video-poster.jpg"
-            className="absolute inset-0 w-full h-full object-cover filter brightness-[1.28] contrast-[1.05] saturate-[1.06]"
-            style={{ objectPosition: "50% 25%" }}
-          >
-            <source src="/videos/hero-background.mp4" type="video/mp4" />
-            <img
-              src="/images/hero-video-poster.jpg"
-              alt="Commercial Field Service Operations"
-              className="w-full h-full object-cover filter brightness-[1.28] contrast-[1.05]"
-              style={{ objectPosition: "50% 25%" }}
-            />
-          </video>
-
-          {/* Balanced dark scrim behind text only — lets the background video shine */}
-          <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/60 via-zinc-950/30 to-zinc-950/90" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_50%_at_50%_46%,rgba(9,9,11,0.52)_0%,rgba(9,9,11,0.18)_62%,rgba(9,9,11,0.68)_100%)]" />
-        </div>
-
         {/* ── LIGHT MODE: AGRICHAIN-INSPIRED EDITORIAL SPLIT HERO ── */}
         <motion.div
           variants={heroContainerVariants}
