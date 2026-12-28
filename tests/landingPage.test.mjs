@@ -255,22 +255,20 @@ test("Hero V3 assets are valid (Light JPEG + Dark MP4) and unused files are remo
   assert.equal(buf[2], 0xff, "hero-facility-light.jpg must have JPEG marker prefix");
 });
 
-test("Hero V2 images enforce eager high-priority loading and hero CTAs have zero neon glow", () => {
+test("Hero V3 enforces Instrument Sans editorial typography, eager image loading, and zero neon glow", () => {
+  const indexHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const tailwindCfg = fs.readFileSync(path.join(root, "tailwind.config.js"), "utf8");
   const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
   const headerStart = landing.indexOf("<header");
   const headerEnd = landing.indexOf("</header>");
   const heroBlock = landing.slice(headerStart, headerEnd);
 
-  assert.equal(
-    (heroBlock.match(/loading="eager"/g) || []).length,
-    2,
-    "Both Light and Dark hero photographs must set loading='eager'"
-  );
-  assert.equal(
-    (heroBlock.match(/fetchPriority="high"/g) || []).length,
-    2,
-    "Both Light and Dark hero photographs must set fetchPriority='high'"
-  );
+  assert.ok(indexHtml.includes("Instrument+Sans:wght@400;500;600"), "index.html must load Instrument Sans 400/500/600 weights");
+  assert.ok(tailwindCfg.includes("editorial:"), "tailwind.config.js must register editorial font family token");
+  assert.ok(!heroBlock.includes("font-extrabold"), "Hero V3 must not use chunky font-extrabold");
+  assert.ok(!heroBlock.includes("font-black"), "Hero V3 must not use chunky font-black");
+  assert.ok(heroBlock.includes('loading="eager"'), "Light Mode hero photograph must set loading='eager'");
+  assert.ok(heroBlock.includes('fetchPriority="high"'), "Light Mode hero photograph must set fetchPriority='high'");
   assert.ok(!heroBlock.includes("rgba(16,185,129"), "Hero CTAs must have zero neon emerald glow shadows");
   assert.ok(!heroBlock.includes("rgba(5,150,105"), "Hero CTAs must have zero neon green glow shadows");
 });
