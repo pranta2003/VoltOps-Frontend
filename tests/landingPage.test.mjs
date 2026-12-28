@@ -339,3 +339,26 @@ test("FairBillingPolicy cards match native SpotlightCard system, concise copy, a
   assert.ok(fairBilling.includes("Inspection + Capped Quote"), "Must render Inspection + Capped Quote card title");
   assert.ok(fairBilling.includes("7-Day Free Rework"), "Must render 7-Day Free Rework card title");
 });
+
+test("Standard Rate Card renders interactive trade filter tabs, short labels, 3-column table, and flagship preview", () => {
+  const fairBilling = fs.readFileSync(
+    path.join(root, "src/components/FairBillingPolicy.tsx"),
+    "utf8"
+  );
+  const pricing = fs.readFileSync(
+    path.join(root, "src/config/coveragePricing.ts"),
+    "utf8"
+  );
+
+  assert.ok(fairBilling.includes("max-w-5xl mx-auto"), "Rate card container must be constrained to max-w-5xl mx-auto");
+  assert.ok(fairBilling.includes("RATE_CARD_TRADE_TABS"), "Rate card must render horizontal trade filter tabs");
+  assert.ok(fairBilling.includes("selectFlagshipTasksPerTrade"), "Rate card All preview must select 1 flagship task per trade");
+  assert.ok(fairBilling.includes("formatRateCardTaskTitle"), "Rate card must format task names into concise titles");
+  assert.ok(fairBilling.includes("getTradeShortLabel"), "Rate card must render crisp short trade badges");
+  assert.ok(fairBilling.includes('role="tablist"') && fairBilling.includes('role="tab"'), "Filter bar must use accessible tablist/tab roles");
+  assert.ok(fairBilling.includes("View all ${tasks.length}") && fairBilling.includes("Show less"), "Footer must render View all / Show less toggle");
+
+  for (const shortTab of ["All", "Electrical", "HVAC", "CCTV", "Network", "IT", "Plumbing", "Facility"]) {
+    assert.ok(pricing.includes(`"${shortTab}"`), `coveragePricing.ts must export short rate card tab: ${shortTab}`);
+  }
+});
