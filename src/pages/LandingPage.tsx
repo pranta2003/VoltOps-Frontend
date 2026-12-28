@@ -991,6 +991,19 @@ export function LandingPage() {
               />
             </motion.div>
           </div>
+
+          {/* 3 Minimal Flat Bottom Proof Cards */}
+          <motion.div
+            variants={heroItemVariants}
+            className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-12 pt-8 border-t border-slate-200/80 text-left"
+          >
+            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-5 py-4">
+              <div className="text-sm font-bold text-slate-900">7 Commercial Trades</div>
+              <p className="text-xs text-slate-600 mt-1">
+                Electrical, HVAC, CCTV, networking &amp; more.
+              </p>
+            </div>
+          </motion.div>
         </motion.div>
 
         {/* ── DARK MODE: FULL-BLEED CENTERED CINEMATIC HERO ── */}
