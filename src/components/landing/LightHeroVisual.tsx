@@ -42,7 +42,7 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
   const [selectedZone, setSelectedZone] = useState<PreviewZone>("Mirpur 1");
   const zonePreview = PREVIEW_ZONES[selectedZone];
   return (
-    <div className="relative w-full max-w-[540px] mx-auto lg:ml-auto">
+    <div className="relative w-full max-w-[560px] mx-auto lg:ml-auto pb-1 sm:pb-5">
       {/* Subtle mint backdrop glow */}
       <div
         className="absolute -inset-4 bg-gradient-to-tr from-emerald-200/40 via-teal-100/30 to-white/0 rounded-[28px] blur-2xl pointer-events-none"
@@ -72,9 +72,9 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
         </div>
 
         {/* Window Body: Compact Sidebar + Main Preview */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 min-h-[310px]">
+        <div className="grid grid-cols-1 sm:grid-cols-12 min-h-[296px]">
           {/* Compact Mini Sidebar */}
-          <aside className="hidden sm:flex sm:col-span-4 flex-col justify-between p-3.5 bg-slate-50/70 border-r border-slate-200/80">
+          <aside className="hidden sm:flex sm:col-span-4 flex-col justify-between p-3.5 bg-slate-50/75 border-r border-slate-200/80 min-w-0">
             <div className="space-y-1">
               <div className="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200/80 text-[11px] font-semibold">
                 <RadioIcon size={13} className="text-emerald-600 shrink-0" />
@@ -97,7 +97,7 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
           </aside>
 
           {/* Main Preview Body */}
-          <div className="sm:col-span-8 p-4 space-y-3.5 bg-white">
+          <div className="sm:col-span-8 p-4 sm:p-4.5 space-y-3 bg-white min-w-0">
             {/* Header + Zone/Trade Chips */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
