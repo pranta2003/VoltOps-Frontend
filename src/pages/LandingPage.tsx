@@ -1025,9 +1025,9 @@ export function LandingPage() {
           {/* Supporting Text */}
           <motion.p
             variants={heroItemVariants}
-            className="text-base sm:text-lg lg:text-xl font-heading font-normal text-slate-200 max-w-2xl mx-auto leading-relaxed mt-4 tracking-tight drop-shadow-sm"
+            className="text-base sm:text-lg font-normal text-slate-200/95 max-w-xl mx-auto leading-relaxed mt-4 drop-shadow-sm"
           >
-            Commercial maintenance across seven essential trades.
+            Verified technicians across Mirpur &amp; Dhaka in seconds.
           </motion.p>
 
           {/* CTA Buttons */}
