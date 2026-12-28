@@ -193,21 +193,18 @@ export function FairBillingPolicy({
         </div>
       )}
 
-      {/* Collapsible Sample Flat-Rate Guide Table */}
+      {/* Collapsible Standard Rate Card */}
       {guideOpen && (
-        <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none overflow-hidden animate-fade-in">
-          <div className="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white">
-                Sample Flat-Rate Guide (BDT)
+        <div className="max-w-5xl mx-auto rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none overflow-hidden animate-fade-in">
+          <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200/90 dark:border-white/10 bg-slate-50/70 dark:bg-zinc-950/50 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-sm font-semibold tracking-tight text-slate-950 dark:text-white">
+                Standard Rate Card
               </h4>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                Fixed standard labor rates across all 7 canonical trades — zero hourly padding.
-              </p>
+              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/25">
+                Office Care · 10% off
+              </span>
             </div>
-            <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
-              Office Care Saves 10%
-            </span>
           </div>
 
           <div className="overflow-x-auto">
