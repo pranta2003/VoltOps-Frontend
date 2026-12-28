@@ -975,30 +975,24 @@ export function LandingPage() {
               {/* CTA Buttons */}
               <motion.div
                 variants={heroItemVariants}
-                className="flex flex-wrap items-center gap-4 pt-2"
+                className="flex flex-wrap items-center gap-5 pt-2"
               >
                 <motion.a
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   href="#packages"
-                  className="relative overflow-hidden inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-bold text-sm bg-emerald-500 text-zinc-950 shadow-[0_0_24px_rgba(16,185,129,0.35)] hover:bg-emerald-400 hover:shadow-[0_0_32px_rgba(16,185,129,0.5)] transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-sm bg-emerald-600 text-white shadow-[0_10px_28px_-8px_rgba(5,150,105,0.45)] hover:bg-emerald-700 transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
                 >
-                  <span
-                    className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <span className="relative z-10">Explore Coverage Plans</span>
-                  <ArrowRightIcon size={15} className="relative z-10 group-hover:translate-x-1 transition-transform" />
+                  <span>Choose a plan</span>
+                  <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
                 </motion.a>
-                <motion.a
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                <a
                   href="#how"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-semibold text-sm bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 shadow-sm backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
+                  className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-slate-700 hover:text-emerald-700 transition-colors group focus:outline-none focus:ring-2 focus:ring-emerald-500/40 rounded-lg"
                 >
-                  <CompassIcon size={15} className="text-emerald-600" />
-                  <span>See How It Works</span>
-                </motion.a>
+                  <span>How it works</span>
+                  <ArrowRightIcon size={14} className="text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                </a>
               </motion.div>
             </div>
 
