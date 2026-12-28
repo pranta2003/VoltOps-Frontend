@@ -1,6 +1,6 @@
 import { FC, useState } from "react";
 import { motion } from "framer-motion";
-import { RadioIcon, WrenchIcon, FileTextIcon, MapPinIcon, ShieldCheckIcon } from "../Icons";
+import { RadioIcon, WrenchIcon, FileTextIcon, MapPinIcon, ShieldCheckIcon, ArrowRightIcon } from "../Icons";
 
 interface LightHeroVisualProps {
   shouldReduceMotion?: boolean;
@@ -152,6 +152,20 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
                   </button>
                 );
               })}
+            </div>
+
+            {/* Bottom Action Bar: Visit Fee + Dispatch Pill */}
+            <div className="pt-3 mt-1 border-t border-slate-200/80 flex items-center justify-between gap-2">
+              <div className="text-[11px] text-slate-500 font-medium">
+                <span className="font-bold text-slate-900 tabular-nums">৳350</span> visit fee
+              </div>
+              <a
+                href="#packages"
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors"
+              >
+                <span>Dispatch</span>
+                <ArrowRightIcon size={12} />
+              </a>
             </div>
           </div>
         </div>
