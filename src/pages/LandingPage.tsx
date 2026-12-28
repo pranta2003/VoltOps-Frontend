@@ -1122,7 +1122,7 @@ export function LandingPage() {
                 key={trade.id}
                 delay={index * 0.06}
                 spotlightColor="rgba(16, 185, 129, 0.16)"
-                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 p-6 flex flex-col justify-between text-center group transition-colors duration-200"
+                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 hover:-translate-y-1 p-6 flex flex-col justify-between text-center group transition-all duration-200"
               >
                 <div className="flex flex-col items-center text-center w-full space-y-3">
                   {/* Trade Icon */}
