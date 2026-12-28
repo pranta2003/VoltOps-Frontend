@@ -968,7 +968,7 @@ export function LandingPage() {
                 </a>
                 <a
                   href="#how"
-                  className="inline-flex items-center py-2 text-sm font-semibold text-slate-700 hover:text-emerald-700 underline underline-offset-4 decoration-slate-300 hover:decoration-emerald-600 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-600/40 rounded"
+                  className="inline-flex items-center px-5 py-3 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-300/90 hover:border-slate-400 hover:text-slate-950 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400/50"
                 >
                   How it works
                 </a>
