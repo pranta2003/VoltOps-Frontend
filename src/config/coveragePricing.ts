@@ -575,3 +575,24 @@ export function formatRateCardTaskTitle(taskName: string): string {
   }
   return cleaned;
 }
+
+/**
+ * Select 1 flagship task per trade (up to 7 distinct trades in canonical tab order)
+ * for the default collapsed "All" rate card preview.
+ */
+export function selectFlagshipTasksPerTrade(tasks: readonly PriceBookTask[]): PriceBookTask[] {
+  const byTrade = new Map<Exclude<RateCardTradeFilter, "All">, PriceBookTask>();
+  for (const task of tasks) {
+    const label = getTradeShortLabel(task.category);
+    if (!byTrade.has(label)) {
+      byTrade.set(label, task);
+    }
+  }
+  const ordered: PriceBookTask[] = [];
+  for (const tab of RATE_CARD_TRADE_TABS) {
+    if (tab === "All") continue;
+    const match = byTrade.get(tab);
+    if (match) ordered.push(match);
+  }
+  return ordered;
+}
