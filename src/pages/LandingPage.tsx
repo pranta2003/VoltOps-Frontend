@@ -1033,9 +1033,9 @@ export function LandingPage() {
                 </a>
                 <a
                   href="#how"
-                  className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full font-semibold text-sm border border-white/20 text-white/95 bg-zinc-950/35 hover:bg-white/15 backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-white/40 focus:ring-offset-2 focus:ring-offset-zinc-950"
+                  className="inline-flex items-center py-2 text-sm font-medium text-slate-200 hover:text-white underline underline-offset-4 decoration-white/35 hover:decoration-emerald-400 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400/50 rounded"
                 >
-                  <span>How it works</span>
+                  How it works
                 </a>
               </motion.div>
             </div>
