@@ -939,11 +939,11 @@ export function LandingPage() {
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
-                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[52px] tracking-tight leading-[1.08] text-slate-950 text-balance"
+                className="font-editorial font-semibold text-4xl sm:text-5xl lg:text-[54px] tracking-[-0.035em] leading-[1.06] text-[#0B1210] text-balance"
               >
                 Commercial maintenance,
                 <br className="hidden sm:block" />{" "}
-                <span className="text-emerald-700">handled right.</span>
+                <span className="text-emerald-700">simplified.</span>
               </motion.h1>
 
               {/* Supporting Text */}
