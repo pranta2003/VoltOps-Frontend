@@ -175,8 +175,8 @@ export function FairBillingPolicy({
 
       {/* Collapsible Sample Flat-Rate Guide Table */}
       {guideOpen && (
-        <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none overflow-hidden animate-fade-in">
-          <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none overflow-hidden animate-fade-in">
+          <div className="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white">
                 Sample Flat-Rate Guide (BDT)
