@@ -22,6 +22,23 @@ interface FairBillingPolicyProps {
 
 const POLICY_ICONS = [FileTextIcon, ShieldCheckIcon, CheckCircleIcon];
 
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      className={`w-3.5 h-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 7.5L10 12.5L15 7.5" />
+    </svg>
+  );
+}
+
 const CONCISE_FAIR_BILLING_CARDS: readonly FairBillingPolicyItem[] = [
   {
     id: "flat-rate",
@@ -124,9 +141,11 @@ export function FairBillingPolicy({
           <button
             type="button"
             onClick={() => setGuideOpen((prev) => !prev)}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 hover:border-emerald-500 transition-colors"
+            aria-expanded={guideOpen}
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors"
           >
-            <span>{guideOpen ? "Hide Flat-Rate Guide ▲" : "Sample Flat-Rate Guide ▼"}</span>
+            <span>{guideOpen ? "Hide rate card" : "Standard rate card"}</span>
+            <ChevronIcon open={guideOpen} />
           </button>
         )}
       </div>
@@ -159,19 +178,17 @@ export function FairBillingPolicy({
         })}
       </div>
 
-      {/* Sample Flat-Rate Guide Trigger (Landing variant) */}
+      {/* Standard Rate Card Trigger (Landing variant) */}
       {isLanding && (
         <div className="text-center">
           <button
             type="button"
             onClick={() => setGuideOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-xs transition-all"
+            aria-expanded={guideOpen}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-xs transition-all"
           >
-            <span>
-              {guideOpen
-                ? "Hide Sample Flat-Rate Guide ▲"
-                : "View Sample Flat-Rate Guide (BDT) ▼"}
-            </span>
+            <span>{guideOpen ? "Hide rate card" : "Standard rate card"}</span>
+            <ChevronIcon open={guideOpen} />
           </button>
         </div>
       )}
