@@ -227,28 +227,32 @@ test("Dark Mode hero restores full-bleed looping video with bottom-left editoria
   assert.ok(heroBlock.includes("Scroll to explore"), "Dark Mode hero must show understated bottom-right scroll indicator");
 });
 
-test("Hero V2 photography assets are valid JPEGs and obsolete LightHeroVisual is removed", () => {
+test("Hero V3 assets are valid (Light JPEG + Dark MP4) and unused files are removed", () => {
   assert.equal(
     fs.existsSync(path.join(root, "src/components/landing/LightHeroVisual.tsx")),
     false,
-    "Coded browser mockup LightHeroVisual.tsx must be deleted"
+    "Coded browser mockup LightHeroVisual.tsx must stay deleted"
+  );
+  assert.equal(
+    fs.existsSync(path.join(root, "public/images/hero-facility-dark.jpg")),
+    false,
+    "Unused hero-facility-dark.jpg must be removed after restoring Dark Mode video"
+  );
+  assert.ok(
+    fs.existsSync(path.join(root, "public/videos/hero-background.mp4")),
+    "Restored Dark Mode hero-background.mp4 must exist"
   );
 
   const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
   assert.ok(!landing.includes("LightHeroVisual"), "LandingPage must not reference LightHeroVisual");
 
-  for (const rel of [
-    "public/images/hero-facility-light.jpg",
-    "public/images/hero-facility-dark.jpg",
-  ]) {
-    const full = path.join(root, rel);
-    assert.ok(fs.existsSync(full), `Missing hero image: ${rel}`);
-    const buf = fs.readFileSync(full);
-    assert.ok(buf.length > 50_000, `${rel} must be a real high-res image (>50KB)`);
-    assert.equal(buf[0], 0xff, `${rel} must start with JPEG SOI marker`);
-    assert.equal(buf[1], 0xd8, `${rel} must have JPEG SOI marker`);
-    assert.equal(buf[2], 0xff, `${rel} must have JPEG marker prefix`);
-  }
+  const lightFull = path.join(root, "public/images/hero-facility-light.jpg");
+  assert.ok(fs.existsSync(lightFull), "Missing Light Mode hero photograph");
+  const buf = fs.readFileSync(lightFull);
+  assert.ok(buf.length > 50_000, "hero-facility-light.jpg must be a real high-res image (>50KB)");
+  assert.equal(buf[0], 0xff, "hero-facility-light.jpg must start with JPEG SOI marker");
+  assert.equal(buf[1], 0xd8, "hero-facility-light.jpg must have JPEG SOI marker");
+  assert.equal(buf[2], 0xff, "hero-facility-light.jpg must have JPEG marker prefix");
 });
 
 test("Hero V2 images enforce eager high-priority loading and hero CTAs have zero neon glow", () => {
