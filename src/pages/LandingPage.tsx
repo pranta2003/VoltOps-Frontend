@@ -961,15 +961,13 @@ export function LandingPage() {
                 variants={heroItemVariants}
                 className="flex flex-wrap items-center gap-5 pt-2"
               >
-                <motion.a
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                <a
                   href="#packages"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-sm bg-emerald-600 text-white shadow-[0_10px_28px_-8px_rgba(5,150,105,0.45)] hover:bg-emerald-700 transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm bg-emerald-700 text-white hover:bg-emerald-800 transition-colors group focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
                 >
                   <span>Choose a plan</span>
                   <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
-                </motion.a>
+                </a>
                 <a
                   href="#how"
                   className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-slate-700 hover:text-emerald-700 transition-colors group focus:outline-none focus:ring-2 focus:ring-emerald-500/40 rounded-lg"
