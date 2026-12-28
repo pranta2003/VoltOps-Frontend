@@ -941,12 +941,11 @@ export function LandingPage() {
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
-                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[56px] xl:text-[62px] tracking-tight leading-[1.06] text-slate-950"
+                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[52px] tracking-tight leading-[1.08] text-slate-950 text-balance"
               >
-                Facility repairs,{" "}
-                <span className="text-emerald-600 block sm:inline">
-                  dispatched fast.
-                </span>
+                Commercial maintenance,
+                <br className="hidden sm:block" />{" "}
+                <span className="text-emerald-700">handled right.</span>
               </motion.h1>
 
               {/* Supporting Text */}
