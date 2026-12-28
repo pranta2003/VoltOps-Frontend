@@ -296,19 +296,17 @@ export function FairBillingPolicy({
             </table>
           </div>
 
-          <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+          <div className="px-4 sm:px-6 py-2.5 border-t border-slate-200/90 dark:border-white/10 bg-slate-50/70 dark:bg-zinc-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
             <span>
-              Parts billed separately upon approval · Unknown faults start with ৳350 inspection + capped quote.
+              Parts billed at cost · ৳350 inspection for complex faults.
             </span>
-            {tasks.length > 7 && (
+            {canExpandAll && (
               <button
                 type="button"
                 onClick={() => setShowAllTasks((prev) => !prev)}
-                className="shrink-0 font-bold text-emerald-700 dark:text-emerald-400 hover:underline text-left sm:text-right"
+                className="shrink-0 font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline text-left sm:text-right transition-colors"
               >
-                {showAllTasks
-                  ? "Show 7 Sample Tasks"
-                  : `Show All ${tasks.length} Price Book Tasks`}
+                {showAllTasks ? "Show less" : `View all ${tasks.length}`}
               </button>
             )}
           </div>
