@@ -997,7 +997,7 @@ export function LandingPage() {
                 alt="Certified commercial technician inspecting a building circuit breaker panel"
                 loading="eager"
                 fetchPriority="high"
-                className="w-full aspect-[16/10] sm:aspect-[4/3] object-cover object-center rounded-2xl border border-slate-200/80 shadow-sm"
+                className="w-full aspect-[16/11] object-cover object-center rounded-2xl shadow-sm ring-1 ring-black/5"
               />
             </motion.div>
           </div>
