@@ -114,7 +114,7 @@ test("Landing footer renders Puku-style DottedSkylineCanvas, theme toggle, payme
   assert.ok(landing.includes("lg:pr-20"), "Team Pranta credit must clear floating chat bubble on desktop");
 });
 
-test("FairBillingPolicy component renders all 3 Fair Billing pillars, Sample Flat-Rate Guide, and unbounded PLAN_A dashboard display", () => {
+test("FairBillingPolicy component renders all 3 Fair Billing pillars, Standard Rate Card, and unbounded PLAN_A dashboard display", () => {
   const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
   const fairBilling = fs.readFileSync(path.join(root, "src/components/FairBillingPolicy.tsx"), "utf8");
   const pricing = fs.readFileSync(path.join(root, "src/config/coveragePricing.ts"), "utf8");
@@ -123,9 +123,15 @@ test("FairBillingPolicy component renders all 3 Fair Billing pillars, Sample Fla
   assert.ok(landing.includes("<FairBillingPolicy"), "LandingPage must render FairBillingPolicy");
   assert.ok(fairBilling.includes("fetchPricingCatalog"), "FairBillingPolicy must hydrate from /pricing/catalog");
   assert.ok(fairBilling.includes("fetchPriceBook"), "FairBillingPolicy must hydrate full table from /pricing/price-book");
-  assert.ok(fairBilling.includes("Sample Flat-Rate Guide"), "FairBillingPolicy must render Sample Flat-Rate Guide");
-  assert.ok(fairBilling.includes("৳350 inspection + capped quote"), "FairBillingPolicy must explain ৳350 inspection + capped quote");
-  assert.ok(fairBilling.includes("Office Care Saves 10%"), "FairBillingPolicy must highlight Office Care 10% savings");
+  assert.ok(fairBilling.includes("Standard Rate Card"), "FairBillingPolicy must render Standard Rate Card title");
+  assert.ok(fairBilling.includes("Standard rate card") && fairBilling.includes("Hide rate card"), "FairBillingPolicy must use minimal rate card toggle labels");
+  assert.ok(fairBilling.includes("Office Care · 10% off"), "FairBillingPolicy must show concise Office Care · 10% off pill");
+  assert.ok(
+    fairBilling.includes("Parts billed at cost · ৳350 inspection for complex faults."),
+    "FairBillingPolicy must show minimal footer cost & inspection note"
+  );
+  assert.ok(!fairBilling.includes("7 canonical trades"), "Rate card must not expose internal jargon '7 canonical trades'");
+  assert.ok(!fairBilling.includes("▲") && !fairBilling.includes("▼"), "Rate card trigger must use SVG chevron instead of Unicode triangles");
 
   // 3 Fair Billing pillars in config
   assert.ok(pricing.includes("Flat-Rate Price Book"), "Must define Flat-Rate Price Book");
