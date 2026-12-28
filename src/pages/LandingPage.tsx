@@ -973,6 +973,18 @@ export function LandingPage() {
                   How it works
                 </a>
               </motion.div>
+
+              {/* Minimal Single-Row Editorial Proof Strip */}
+              <motion.div
+                variants={heroItemVariants}
+                className="pt-5 border-t border-slate-200/80 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-slate-500"
+              >
+                <span className="text-slate-800 font-semibold">Mirpur 1 &amp; 2</span>
+                <span aria-hidden="true" className="text-slate-300">·</span>
+                <span>7 Trades</span>
+                <span aria-hidden="true" className="text-slate-300">·</span>
+                <span>Flat-Rate Billing</span>
+              </motion.div>
             </div>
 
             {/* Right Column (lg:col-span-6) — Real Commercial Facility Photograph */}
@@ -989,31 +1001,6 @@ export function LandingPage() {
               />
             </motion.div>
           </div>
-
-          {/* 3 Minimal Flat Bottom Proof Cards */}
-          <motion.div
-            variants={heroItemVariants}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-12 pt-8 border-t border-slate-200/80 text-left"
-          >
-            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-5 py-4">
-              <div className="text-sm font-bold text-slate-900">7 Commercial Trades</div>
-              <p className="text-xs text-slate-600 mt-1">
-                Electrical, HVAC, CCTV, networking &amp; more.
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-5 py-4">
-              <div className="text-sm font-bold text-slate-900">30–40 Min Priority SLA</div>
-              <p className="text-xs text-slate-600 mt-1">
-                Guaranteed physical arrival on Plan C.
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-5 py-4">
-              <div className="text-sm font-bold text-slate-900">Flat-Rate Fair Billing</div>
-              <p className="text-xs text-slate-600 mt-1">
-                Upfront quotes with ৳350 inspection fee.
-              </p>
-            </div>
-          </motion.div>
         </motion.div>
 
         {/* ── DARK MODE: FULL-BLEED VIDEO + BOTTOM-LEFT EDITORIAL ANCHOR ── */}
