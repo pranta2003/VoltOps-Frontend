@@ -1273,17 +1273,6 @@ export function LandingPage() {
           </p>
         </motion.div>
 
-        {/* Hybrid Billing & SLA Clarification Banner */}
-        <div
-          className="max-w-3xl mx-auto mb-7 px-3.5 py-2.5 rounded-xl border border-slate-300 border-l-4 border-l-emerald-500 dark:border-white/10 dark:border-l-emerald-500 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none text-xs flex items-center gap-2.5"
-        >
-          <ClockIcon size={16} className="shrink-0 text-[#10b981]" />
-          <div className="text-slate-800 dark:text-slate-200">
-            <strong className="text-slate-900 dark:text-white">Fair Billing &amp; Physical Arrival SLA:</strong>{" "}
-            Transparent flat-rate tasks across every tier, with a guaranteed 30–40 min physical technician arrival SLA on Plan C.
-          </div>
-        </div>
-
         {/* 4 Hybrid Plan Cards — Compact Equal-Height Grid with Baseline-Aligned CTAs */}
         <motion.div
           initial="hidden"
