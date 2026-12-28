@@ -1263,7 +1263,7 @@ export function LandingPage() {
           className="text-center max-w-2xl mx-auto space-y-2 mb-6"
         >
           <span className="text-xs font-bold uppercase tracking-wider text-[#10b981] dark:text-[#34d399]">
-            Hybrid Pricing &amp; Fair Billing
+            COVERAGE PLANS
           </span>
           <h2 className="text-3xl sm:text-4xl font-space font-bold tracking-tight text-[var(--text-primary)]">
             Choose your facility{" "}
