@@ -305,3 +305,18 @@ test("Pricing cards use compact max-w-6xl grid, proportional sizing, and native 
     "All 4 pricing cards must share smooth hover:-translate-y-1 lift"
   );
 });
+
+test("FairBillingPolicy cards match native SpotlightCard system, concise copy, and hover animations", () => {
+  const fairBilling = fs.readFileSync(
+    path.join(root, "src/components/FairBillingPolicy.tsx"),
+    "utf8"
+  );
+
+  assert.ok(fairBilling.includes("<SpotlightCard"), "FairBillingPolicy must use native SpotlightCard wrapper");
+  assert.ok(fairBilling.includes("max-w-6xl mx-auto"), "FairBillingPolicy landing container must match max-w-6xl");
+  assert.ok(fairBilling.includes("hover:-translate-y-1"), "FairBillingPolicy cards must use native hover:-translate-y-1 lift");
+  assert.ok(fairBilling.includes("group-hover:bg-emerald-500"), "FairBillingPolicy icon box must animate on hover");
+  assert.ok(fairBilling.includes("Flat-Rate Price Book"), "Must render Flat-Rate Price Book card title");
+  assert.ok(fairBilling.includes("Inspection + Capped Quote"), "Must render Inspection + Capped Quote card title");
+  assert.ok(fairBilling.includes("7-Day Free Rework"), "Must render 7-Day Free Rework card title");
+});
