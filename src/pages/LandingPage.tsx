@@ -1016,16 +1016,15 @@ export function LandingPage() {
           </motion.div>
         </motion.div>
 
-        {/* ── DARK MODE: FARMORA-INSPIRED 50/50 EDITORIAL SPLIT HERO ── */}
+        {/* ── DARK MODE: FULL-BLEED VIDEO + BOTTOM-LEFT EDITORIAL ANCHOR ── */}
         <motion.div
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
-          className="relative z-10 hidden dark:grid lg:grid-cols-2 min-h-[600px] lg:min-h-[680px] bg-[#111917]"
+          className="relative z-10 hidden dark:flex items-end min-h-[92vh] max-h-[940px] w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 pb-14 lg:pb-20"
         >
-          {/* Left Half: Matte Deep-Forest Charcoal Editorial Panel */}
-          <div className="flex flex-col justify-center px-6 sm:px-10 lg:px-12 xl:px-16 pt-24 sm:pt-28 pb-12 lg:pt-32 lg:pb-16 text-left">
-            <div className="w-full max-w-xl lg:ml-auto lg:max-w-[540px]">
+          <div className="w-full flex flex-col sm:flex-row sm:items-end justify-between gap-8">
+            <div className="max-w-xl text-left">
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
