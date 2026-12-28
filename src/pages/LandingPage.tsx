@@ -991,51 +991,56 @@ export function LandingPage() {
           </motion.div>
         </motion.div>
 
-        {/* ── DARK MODE: FULL-BLEED CENTERED CINEMATIC HERO ── */}
+        {/* ── DARK MODE: FARMORA-INSPIRED 50/50 EDITORIAL SPLIT HERO ── */}
         <motion.div
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
-          className="relative z-10 max-w-6xl mx-auto px-5 hidden dark:block"
+          className="relative z-10 hidden dark:grid lg:grid-cols-2 min-h-[600px] lg:min-h-[680px] bg-[#111917]"
         >
-          {/* Editorial Headline */}
-          <motion.h1
-            variants={heroItemVariants}
-            className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[58px] tracking-tight leading-[1.06] text-white max-w-3xl mx-auto drop-shadow-[0_2px_18px_rgba(0,0,0,0.45)]"
-          >
-            Facility repairs,{" "}
-            <span className="text-emerald-400">dispatched fast.</span>
-          </motion.h1>
+          {/* Left Half: Matte Deep-Forest Charcoal Editorial Panel */}
+          <div className="flex flex-col justify-center px-6 sm:px-10 lg:px-14 xl:px-20 pt-28 pb-12 lg:pt-32 lg:pb-16 text-left">
+            <div className="max-w-xl">
+              {/* Editorial Headline */}
+              <motion.h1
+                variants={heroItemVariants}
+                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[58px] tracking-tight leading-[1.06] text-white max-w-3xl mx-auto drop-shadow-[0_2px_18px_rgba(0,0,0,0.45)]"
+              >
+                Facility repairs,{" "}
+                <span className="text-emerald-400">dispatched fast.</span>
+              </motion.h1>
 
-          {/* Supporting Text */}
-          <motion.p
-            variants={heroItemVariants}
-            className="text-base sm:text-lg font-normal text-slate-200/95 max-w-xl mx-auto leading-relaxed mt-4 drop-shadow-sm"
-          >
-            Verified technicians across Mirpur &amp; Dhaka in seconds.
-          </motion.p>
+              {/* Supporting Text */}
+              <motion.p
+                variants={heroItemVariants}
+                className="text-base sm:text-lg font-normal text-slate-200/95 max-w-xl mx-auto leading-relaxed mt-4 drop-shadow-sm"
+              >
+                Verified technicians across Mirpur &amp; Dhaka in seconds.
+              </motion.p>
 
-          {/* CTA Buttons */}
-          <motion.div
-            variants={heroItemVariants}
-            className="flex flex-wrap items-center justify-center gap-4 pt-7"
-          >
-            <motion.a
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              href="#packages"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-sm bg-emerald-500 text-zinc-950 shadow-[0_8px_28px_-6px_rgba(16,185,129,0.5)] hover:bg-emerald-400 transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-zinc-950"
-            >
-              <span>Choose a plan</span>
-              <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
-            </motion.a>
-            <a
-              href="#how"
-              className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full font-semibold text-sm border border-white/20 text-white/95 bg-zinc-950/35 hover:bg-white/15 backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-white/40 focus:ring-offset-2 focus:ring-offset-zinc-950"
-            >
-              <span>How it works</span>
-            </a>
-          </motion.div>
+              {/* CTA Buttons */}
+              <motion.div
+                variants={heroItemVariants}
+                className="flex flex-wrap items-center justify-center gap-4 pt-7"
+              >
+                <motion.a
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  href="#packages"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-sm bg-emerald-500 text-zinc-950 shadow-[0_8px_28px_-6px_rgba(16,185,129,0.5)] hover:bg-emerald-400 transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-zinc-950"
+                >
+                  <span>Choose a plan</span>
+                  <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
+                </motion.a>
+                <a
+                  href="#how"
+                  className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full font-semibold text-sm border border-white/20 text-white/95 bg-zinc-950/35 hover:bg-white/15 backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-white/40 focus:ring-offset-2 focus:ring-offset-zinc-950"
+                >
+                  <span>How it works</span>
+                </a>
+              </motion.div>
+            </div>
+          </div>
         </motion.div>
       </header>
 
