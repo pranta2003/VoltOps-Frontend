@@ -17,8 +17,30 @@ interface LightHeroVisualProps {
 const DISPATCH_WINDOWS = ["Now", "Today", "24/7 SLA"] as const;
 type DispatchWindow = (typeof DISPATCH_WINDOWS)[number];
 
+const PREVIEW_ZONES = {
+  "Mirpur 1": {
+    availableName: "Mahmudul Hasan",
+    availableInitials: "MH",
+    availableMeta: "Licensed · 14 min away",
+    busyName: "Tanvir Ahmed",
+    busyInitials: "TA",
+    busyCode: "WO-204",
+  },
+  "Mirpur 2": {
+    availableName: "Saiful Islam",
+    availableInitials: "SI",
+    availableMeta: "Licensed · 16 min away",
+    busyName: "Moshiur Rahman",
+    busyInitials: "MR",
+    busyCode: "WO-209",
+  },
+} as const;
+type PreviewZone = keyof typeof PREVIEW_ZONES;
+
 export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion = false }) => {
   const [selectedWindow, setSelectedWindow] = useState<DispatchWindow>("Now");
+  const [selectedZone, setSelectedZone] = useState<PreviewZone>("Mirpur 1");
+  const zonePreview = PREVIEW_ZONES[selectedZone];
   return (
     <div className="relative w-full max-w-[540px] mx-auto lg:ml-auto">
       {/* Subtle mint backdrop glow */}
@@ -88,10 +110,16 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedZone((prev) => (prev === "Mirpur 1" ? "Mirpur 2" : "Mirpur 1"))
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100/80 transition-colors"
+                >
                   <MapPinIcon size={11} className="text-emerald-600 shrink-0" />
-                  Mirpur 1
-                </span>
+                  {selectedZone}
+                </button>
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/90">
                   <ShieldCheckIcon size={11} className="text-slate-500 shrink-0" />
                   CCTV &amp; Security
@@ -105,14 +133,14 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
               <div className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/50">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-8 h-8 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-                    MH
+                    {zonePreview.availableInitials}
                   </span>
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-slate-900 truncate">
-                      Mahmudul Hasan
+                      {zonePreview.availableName}
                     </div>
                     <div className="text-[11px] text-slate-500 truncate">
-                      Licensed · 14 min away
+                      {zonePreview.availableMeta}
                     </div>
                   </div>
                 </div>
@@ -126,17 +154,17 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
               <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/70 opacity-85">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-7 h-7 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold flex items-center justify-center shrink-0">
-                    TA
+                    {zonePreview.busyInitials}
                   </span>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-slate-700 truncate">
-                      Tanvir Ahmed
+                      {zonePreview.busyName}
                     </div>
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-amber-50 text-amber-800 border border-amber-200 shrink-0 tabular-nums">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  Busy · WO-204
+                  Busy · {zonePreview.busyCode}
                 </span>
               </div>
             </div>
@@ -188,7 +216,7 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
       >
         <CheckCircleIcon size={15} className="text-emerald-600 shrink-0" />
         <span className="text-xs font-semibold text-slate-800 whitespace-nowrap">
-          Technician assigned · Mirpur 1
+          Technician assigned · {selectedZone}
         </span>
       </motion.div>
     </div>
