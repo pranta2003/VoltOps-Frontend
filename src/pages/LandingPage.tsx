@@ -1029,7 +1029,7 @@ export function LandingPage() {
                 variants={heroItemVariants}
                 className="text-base md:text-lg font-normal text-white/75 max-w-lg leading-relaxed mt-3"
               >
-                Verified technicians across Dhaka, on demand.
+                Certified technicians across seven essential trades.
               </motion.p>
 
               {/* CTA Buttons */}
