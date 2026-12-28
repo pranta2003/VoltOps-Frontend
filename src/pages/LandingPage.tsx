@@ -939,11 +939,11 @@ export function LandingPage() {
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
-          className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 sm:pt-32 lg:pt-36 pb-16 lg:pb-20 block dark:hidden"
+          className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 sm:pt-32 lg:pt-36 pb-20 lg:pb-24 block dark:hidden"
         >
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center text-left">
-            {/* Left Column (lg:col-span-6, left-aligned) */}
-            <div className="lg:col-span-6 space-y-5">
+            {/* Left Column (lg:col-span-5, left-aligned) */}
+            <div className="lg:col-span-5 space-y-5">
               {/* Minimal Subtle Eyebrow */}
               <motion.div
                 variants={heroItemVariants}
@@ -996,10 +996,10 @@ export function LandingPage() {
               </motion.div>
             </div>
 
-            {/* Right Column (lg:col-span-6) — Animated VoltOps Live Dispatch Preview */}
+            {/* Right Column (lg:col-span-7) — VoltOps Live Dispatch App Preview */}
             <motion.div
               variants={heroItemVariants}
-              className="lg:col-span-6 flex justify-center lg:justify-end pt-4 lg:pt-0"
+              className="lg:col-span-7 flex justify-center lg:justify-end pt-4 lg:pt-0"
             >
               <LightHeroVisual shouldReduceMotion={shouldReduceMotion ?? false} />
             </motion.div>
