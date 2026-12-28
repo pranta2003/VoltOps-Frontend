@@ -227,8 +227,11 @@ test("Dark Mode hero restores full-bleed looping video with bottom-left editoria
   assert.ok(heroBlock.includes("/videos/hero-background.mp4"), "Dark Mode hero must restore original /videos/hero-background.mp4");
   assert.ok(heroBlock.includes('poster="/images/hero-video-poster.jpg"'), "Dark Mode video must include original poster");
   assert.ok(heroBlock.includes("hidden dark:flex items-end"), "Dark Mode hero must use bottom-left editorial anchor");
+  assert.ok(heroBlock.includes("border-l border-white/15"), "Dark Mode hero must render architectural vertical left rail");
+  assert.ok(heroBlock.includes("w-[2px] h-10 bg-emerald-400/90"), "Dark Mode left rail must include emerald accent bar");
+  assert.ok(heroBlock.includes("DHAKA DISPATCH"), "Dark Mode hero must show understated DHAKA DISPATCH eyebrow");
   assert.ok(heroBlock.includes("Facility ops, handled."), "Dark Mode hero must show sharp 3-word headline");
-  assert.ok(heroBlock.includes("Verified commercial technicians across Dhaka, on demand."), "Dark Mode hero must show concise 7-word subtitle");
+  assert.ok(heroBlock.includes("Verified technicians across Dhaka, on demand."), "Dark Mode hero must show balanced single-line subtitle");
   assert.ok(heroBlock.includes("Scroll to explore"), "Dark Mode hero must show understated bottom-right scroll indicator");
 });
 
