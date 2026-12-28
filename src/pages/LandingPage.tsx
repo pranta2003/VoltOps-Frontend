@@ -1003,6 +1003,12 @@ export function LandingPage() {
                 Electrical, HVAC, CCTV, networking &amp; more.
               </p>
             </div>
+            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-5 py-4">
+              <div className="text-sm font-bold text-slate-900">30–40 Min Priority SLA</div>
+              <p className="text-xs text-slate-600 mt-1">
+                Guaranteed physical arrival on Plan C.
+              </p>
+            </div>
           </motion.div>
         </motion.div>
 
