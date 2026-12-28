@@ -1021,7 +1021,7 @@ export function LandingPage() {
                 variants={heroItemVariants}
                 className="font-editorial font-semibold text-4xl sm:text-5xl lg:text-[58px] tracking-[-0.035em] leading-[1.05] text-white"
               >
-                Facility ops, handled.
+                Commercial Maintenance On Demand
               </motion.h1>
 
               {/* Supporting Text */}
