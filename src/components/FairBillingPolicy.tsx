@@ -114,7 +114,17 @@ export function FairBillingPolicy({
   }, [guideOpen]);
 
   const isLanding = variant === "landing";
-  const displayedTasks = showAllTasks ? tasks : tasks.slice(0, 7);
+
+  const flagshipTasks = useMemo(() => selectFlagshipTasksPerTrade(tasks), [tasks]);
+
+  const displayedTasks = useMemo(() => {
+    if (activeTrade !== "All") {
+      return tasks.filter((task) => getTradeShortLabel(task.category) === activeTrade);
+    }
+    return showAllTasks ? tasks : flagshipTasks;
+  }, [activeTrade, showAllTasks, tasks, flagshipTasks]);
+
+  const canExpandAll = activeTrade === "All" && tasks.length > flagshipTasks.length;
 
   return (
     <div
