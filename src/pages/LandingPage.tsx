@@ -951,9 +951,9 @@ export function LandingPage() {
               {/* Supporting Text */}
               <motion.p
                 variants={heroItemVariants}
-                className="text-base sm:text-lg font-normal text-slate-600 max-w-md leading-relaxed"
+                className="text-base sm:text-lg font-normal text-slate-600 max-w-lg leading-relaxed"
               >
-                Find verified technicians across Mirpur &amp; Dhaka in seconds.
+                Verified electrical, HVAC, and security technicians across Mirpur &amp; Dhaka.
               </motion.p>
 
               {/* CTA Buttons */}
