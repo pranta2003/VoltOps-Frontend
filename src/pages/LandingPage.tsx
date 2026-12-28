@@ -1427,48 +1427,48 @@ export function LandingPage() {
           {/* PLAN_C: 24/7 Priority (Exclusive Highlighted Card) */}
           <SpotlightCard
             delay={0.16}
-            spotlightColor="rgba(16, 185, 129, 0.3)"
-            className="flex flex-col h-full transition-shadow duration-300 rounded-2xl relative shadow-md shadow-emerald-500/10 dark:shadow-[0_0_40px_-10px_rgba(16,185,129,0.35)]"
+            spotlightColor="rgba(16, 185, 129, 0.25)"
+            className="flex flex-col h-full transition-all duration-200 hover:-translate-y-1 rounded-2xl relative shadow-md shadow-emerald-500/10 dark:shadow-[0_0_28px_-10px_rgba(16,185,129,0.28)]"
           >
-            <div className="h-full p-7 rounded-2xl border-2 border-emerald-500 bg-white dark:bg-zinc-900 flex flex-col justify-between relative">
-              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-0.5 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-extrabold uppercase tracking-wider shadow-md flex items-center gap-1 z-20 whitespace-nowrap">
-                <ZapIcon size={11} />
+            <div className="h-full p-5 rounded-2xl border-2 border-emerald-500 bg-white dark:bg-zinc-900 flex flex-col justify-between relative hover:shadow-lg transition-all duration-200">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-1 z-20 whitespace-nowrap">
+                <ZapIcon size={10} />
                 <span>{COVERAGE_PLANS["247-priority"].topBadge}</span>
               </div>
 
               <div className="flex-1 flex flex-col">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="text-base font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
                     {COVERAGE_PLANS["247-priority"].cardTitle}
                   </h3>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-[#10b981]/20 text-emerald-700 dark:text-[#34d399] border border-[#10b981]/40 whitespace-nowrap">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#10b981]/20 text-emerald-700 dark:text-[#34d399] border border-[#10b981]/40 whitespace-nowrap">
                     {COVERAGE_PLANS["247-priority"].code}
                   </span>
                 </div>
 
-                <div className="my-5 py-4 border-y border-[var(--border)] flex flex-col justify-center">
+                <div className="my-3.5 py-3 border-y border-[var(--border)] flex flex-col justify-center">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
+                    <span className="text-2xl lg:text-[28px] font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
                       {COVERAGE_PLANS["247-priority"].cardPrice}
                     </span>
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {COVERAGE_PLANS["247-priority"].billingUnit}
                     </span>
                   </div>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                     {COVERAGE_PLANS["247-priority"].cardPriceNote}
                   </span>
                 </div>
 
-                <div className="inline-flex items-center w-fit px-3 py-1 rounded-full border border-[#10b981]/40 bg-[#10b981]/10">
-                  <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <div className="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full border border-[#10b981]/40 bg-[#10b981]/10">
+                  <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
                     {COVERAGE_PLANS["247-priority"].highlightPill}
                   </span>
                 </div>
 
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-800 dark:text-slate-200 flex-1">
+                <ul className="mt-3.5 space-y-2 text-xs text-slate-800 dark:text-slate-200 flex-1">
                   {COVERAGE_PLANS["247-priority"].cardBullets.map((b) => (
-                    <li key={b} className="flex items-center gap-2.5 font-medium leading-snug">
+                    <li key={b} className="flex items-center gap-2 font-medium leading-snug">
                       <CheckIcon className="text-[#10b981] shrink-0" />
                       <span>{b}</span>
                     </li>
@@ -1477,18 +1477,14 @@ export function LandingPage() {
               </div>
 
               <motion.button
-                whileHover={{ scale: 1.02 }}
+                whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => handlePlan("247-priority")}
-                className="relative overflow-hidden mt-7 w-full py-2.5 px-4 rounded-full font-bold text-xs bg-emerald-500 text-zinc-950 shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:bg-emerald-400 hover:shadow-[0_0_26px_rgba(16,185,129,0.5)] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 group"
+                className="mt-5 w-full py-2.5 px-4 rounded-full font-bold text-sm bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 group"
               >
-                <span
-                  className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none"
-                  aria-hidden="true"
-                />
-                <span className="relative z-10">{COVERAGE_PLANS["247-priority"].ctaLabel}</span>
-                <ArrowRightIcon size={12} className="relative z-10 group-hover:translate-x-0.5 transition-transform" />
+                <span>{COVERAGE_PLANS["247-priority"].ctaLabel}</span>
+                <ArrowRightIcon size={13} className="group-hover:translate-x-0.5 transition-transform" />
               </motion.button>
             </div>
           </SpotlightCard>
