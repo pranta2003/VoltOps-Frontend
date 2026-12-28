@@ -926,16 +926,16 @@ export function LandingPage() {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_58%_52%_at_16%_88%,rgba(5,8,7,0.72)_0%,transparent_72%)]" />
         </div>
 
-        {/* ── LIGHT MODE: AGRICHAIN-INSPIRED EDITORIAL SPLIT HERO ── */}
+        {/* ── LIGHT MODE: INTERNATIONAL EDITORIAL IMAGE SPLIT HERO ── */}
         <motion.div
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
-          className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-24 sm:pt-32 lg:pt-36 pb-14 lg:pb-16 block dark:hidden"
+          className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-24 sm:pt-28 lg:pt-32 pb-14 lg:pb-20 block dark:hidden"
         >
-          <div className="grid lg:grid-cols-12 gap-10 lg:gap-14 items-center text-left">
-            {/* Left Column (lg:col-span-6, left-aligned) */}
-            <div className="lg:col-span-6 space-y-5">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center text-left">
+            {/* Left Column (lg:col-span-5, left-aligned) */}
+            <div className="lg:col-span-5 space-y-5">
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
@@ -987,10 +987,10 @@ export function LandingPage() {
               </motion.div>
             </div>
 
-            {/* Right Column (lg:col-span-6) — Real Commercial Facility Photograph */}
+            {/* Right Column (lg:col-span-7) — Modern Commercial Facility Photograph */}
             <motion.div
               variants={heroItemVariants}
-              className="lg:col-span-6 flex justify-center lg:justify-end"
+              className="lg:col-span-7 flex justify-center lg:justify-end"
             >
               <img
                 src="/images/hero-facility-light.jpg"
