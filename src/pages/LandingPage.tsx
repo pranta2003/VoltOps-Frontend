@@ -1036,9 +1036,9 @@ export function LandingPage() {
               {/* Supporting Text */}
               <motion.p
                 variants={heroItemVariants}
-                className="text-base md:text-lg font-normal text-white/75 max-w-md leading-relaxed mt-3.5"
+                className="text-base md:text-lg font-normal text-white/75 max-w-lg leading-relaxed mt-3"
               >
-                Verified commercial technicians across Dhaka, on demand.
+                Verified technicians across Dhaka, on demand.
               </motion.p>
 
               {/* CTA Buttons */}
