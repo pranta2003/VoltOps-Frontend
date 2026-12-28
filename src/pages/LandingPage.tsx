@@ -1263,13 +1263,13 @@ export function LandingPage() {
       </section>
 
       {/* ── Section: Hybrid Pricing & Coverage Plans ──────────────────── */}
-      <section id="packages" data-section-tone="auto" className="py-20 max-w-7xl mx-auto px-5">
+      <section id="packages" data-section-tone="auto" className="py-16 max-w-6xl mx-auto px-5">
         <motion.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-40px" }}
           variants={sectionContainerVariants}
-          className="text-center max-w-2xl mx-auto space-y-2.5 mb-8"
+          className="text-center max-w-2xl mx-auto space-y-2 mb-6"
         >
           <span className="text-xs font-bold uppercase tracking-wider text-[#10b981] dark:text-[#34d399]">
             Hybrid Pricing &amp; Fair Billing
