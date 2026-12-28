@@ -1065,17 +1065,6 @@ export function LandingPage() {
               </motion.div>
             </div>
           </div>
-
-          {/* Right Half: Full-Bleed Vibrant Commercial Engineering Photograph */}
-          <div className="relative h-[300px] sm:h-[400px] lg:h-full lg:border-l lg:border-white/10 overflow-hidden">
-            <img
-              src="/images/hero-facility-dark.jpg"
-              alt="Commercial electrical technician diagnosing switchgear with multimeter probes"
-              loading="eager"
-              fetchPriority="high"
-              className="w-full h-full object-cover object-center"
-            />
-          </div>
         </motion.div>
       </header>
 
