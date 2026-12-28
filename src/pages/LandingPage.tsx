@@ -999,8 +999,8 @@ export function LandingPage() {
           className="relative z-10 hidden dark:grid lg:grid-cols-2 min-h-[600px] lg:min-h-[680px] bg-[#111917]"
         >
           {/* Left Half: Matte Deep-Forest Charcoal Editorial Panel */}
-          <div className="flex flex-col justify-center px-6 sm:px-10 lg:px-14 xl:px-20 pt-28 pb-12 lg:pt-32 lg:pb-16 text-left">
-            <div className="max-w-xl">
+          <div className="flex flex-col justify-center px-6 sm:px-10 lg:px-12 xl:px-16 pt-24 sm:pt-28 pb-12 lg:pt-32 lg:pb-16 text-left">
+            <div className="w-full max-w-xl lg:ml-auto lg:max-w-[540px]">
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
