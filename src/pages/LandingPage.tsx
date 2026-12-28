@@ -979,7 +979,7 @@ export function LandingPage() {
                 variants={heroItemVariants}
                 className="pt-5 border-t border-slate-200/80 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-slate-500"
               >
-                <span className="text-slate-800 font-semibold">Mirpur 1 &amp; 2</span>
+                <span className="text-slate-800 font-semibold">24/7 Priority SLA</span>
                 <span aria-hidden="true" className="text-slate-300">·</span>
                 <span>7 Trades</span>
                 <span aria-hidden="true" className="text-slate-300">·</span>
