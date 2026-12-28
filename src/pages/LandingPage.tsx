@@ -658,11 +658,11 @@ export function LandingPage() {
             } ${
               isNavbarDark
                 ? scrolled
-                  ? "backdrop-blur-xl shadow-2xl bg-zinc-950/85 border border-white/15"
-                  : "backdrop-blur-xl shadow-xl bg-zinc-950/60 border border-white/15"
+                  ? "backdrop-blur-xl shadow-2xl bg-[#050807]/85 border border-white/15"
+                  : "backdrop-blur-md shadow-lg bg-[#050807]/40 border border-white/15"
                 : scrolled
-                ? "backdrop-blur-xl shadow-md bg-white/90 border border-slate-200/80 text-slate-900"
-                : "backdrop-blur-xl shadow-sm bg-white/85 border border-slate-200/80 text-slate-900"
+                ? "backdrop-blur-xl shadow-md bg-white/95 border border-slate-200/80 text-slate-900"
+                : "backdrop-blur-md shadow-xs bg-white/90 border border-slate-200/70 text-slate-900"
             }`}
             aria-label="Main Navigation"
           >
