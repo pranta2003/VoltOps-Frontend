@@ -921,9 +921,9 @@ export function LandingPage() {
             />
           </video>
 
-          {/* Directional bottom-left vignette only — upper & center-right 75% stays vivid */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#050807]/85 via-[#050807]/25 to-[#050807]/30" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_58%_52%_at_16%_88%,rgba(5,8,7,0.72)_0%,transparent_72%)]" />
+          {/* Directional bottom-left feather only — center & right 70%+ of video stays vivid */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050807]/80 via-[#050807]/15 to-[#050807]/25" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_46%_44%_at_18%_84%,rgba(5,8,7,0.82)_0%,rgba(5,8,7,0.38)_48%,transparent_76%)]" />
         </div>
 
         {/* ── LIGHT MODE: INTERNATIONAL EDITORIAL IMAGE SPLIT HERO ── */}
