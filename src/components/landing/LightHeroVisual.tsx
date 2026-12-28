@@ -1,6 +1,14 @@
 import { FC, useState } from "react";
 import { motion } from "framer-motion";
-import { RadioIcon, WrenchIcon, FileTextIcon, MapPinIcon, ShieldCheckIcon, ArrowRightIcon } from "../Icons";
+import {
+  RadioIcon,
+  WrenchIcon,
+  FileTextIcon,
+  MapPinIcon,
+  ShieldCheckIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+} from "../Icons";
 
 interface LightHeroVisualProps {
   shouldReduceMotion?: boolean;
@@ -169,6 +177,19 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
             </div>
           </div>
         </div>
+      </motion.div>
+
+      {/* Overlapping Bottom-Left Confirmation Badge */}
+      <motion.div
+        initial={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        className="relative sm:absolute sm:-bottom-4 sm:-left-4 z-20 mt-3 sm:mt-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white border border-emerald-200/90 shadow-[0_12px_28px_-10px_rgba(15,23,42,0.18)]"
+      >
+        <CheckCircleIcon size={15} className="text-emerald-600 shrink-0" />
+        <span className="text-xs font-semibold text-slate-800 whitespace-nowrap">
+          Technician assigned · Mirpur 1
+        </span>
       </motion.div>
     </div>
   );
