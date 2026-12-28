@@ -291,6 +291,16 @@ test("Pricing cards use compact max-w-6xl grid, proportional sizing, and native 
   assert.ok(pkgStart !== -1 && pkgEnd > pkgStart, "LandingPage must contain #packages section");
   const pkgBlock = landing.slice(pkgStart, pkgEnd);
 
+  assert.ok(pkgBlock.includes("COVERAGE PLANS"), "Plans section must render minimal COVERAGE PLANS eyebrow");
+  assert.ok(pkgBlock.includes("Simple, transparent coverage"), "Plans section must render minimal headline");
+  assert.ok(
+    pkgBlock.includes("Pay per job or lock in monthly care across all 7 trades."),
+    "Plans section must render concise single-line subtitle"
+  );
+  assert.ok(
+    !pkgBlock.includes("Fair Billing &amp; Physical Arrival SLA"),
+    "Plans section must not render duplicate Fair Billing & Physical Arrival SLA banner box"
+  );
   assert.ok(pkgBlock.includes("max-w-6xl mx-auto"), "Plans section must use max-w-6xl editorial width");
   assert.ok(pkgBlock.includes("gap-4 lg:gap-5"), "Plans grid must use compact gap-4 lg:gap-5");
   assert.equal(
