@@ -929,9 +929,9 @@ export function LandingPage() {
             />
           </video>
 
-          {/* Refined cinematic dark gradient & radial vignette scrim: lets the video breathe while ensuring effortless contrast */}
-          <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/80 via-zinc-950/50 to-zinc-950" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(9,9,11,0.6)_65%,rgba(9,9,11,0.98)_100%)]" />
+          {/* Balanced dark scrim behind text only — lets the background video shine */}
+          <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/60 via-zinc-950/30 to-zinc-950/90" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_50%_at_50%_46%,rgba(9,9,11,0.52)_0%,rgba(9,9,11,0.18)_62%,rgba(9,9,11,0.68)_100%)]" />
         </div>
 
         {/* ── LIGHT MODE: 2-COLUMN SPLIT SAAS HERO ── */}
