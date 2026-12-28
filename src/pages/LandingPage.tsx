@@ -1368,42 +1368,42 @@ export function LandingPage() {
           <SpotlightCard
             delay={0.08}
             spotlightColor="rgba(6, 182, 212, 0.14)"
-            className="flex flex-col h-full transition-shadow duration-300 rounded-2xl"
+            className="flex flex-col h-full transition-all duration-200 hover:-translate-y-1 rounded-2xl"
           >
-            <div className="h-full p-7 rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none flex flex-col justify-between hover:border-emerald-500/40 transition-all">
+            <div className="h-full p-5 rounded-2xl border border-slate-300/90 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none flex flex-col justify-between hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 transition-all duration-200">
               <div className="flex-1 flex flex-col">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="text-base font-bold font-card-title text-slate-900 dark:text-white tracking-tight">
                     {COVERAGE_PLANS["247-standard"].cardTitle}
                   </h3>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/20 whitespace-nowrap">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/20 whitespace-nowrap">
                     {COVERAGE_PLANS["247-standard"].code}
                   </span>
                 </div>
 
-                <div className="my-5 py-4 border-y border-[var(--border)] flex flex-col justify-center">
+                <div className="my-3.5 py-3 border-y border-[var(--border)] flex flex-col justify-center">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
+                    <span className="text-2xl lg:text-[28px] font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
                       {COVERAGE_PLANS["247-standard"].cardPrice}
                     </span>
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {COVERAGE_PLANS["247-standard"].billingUnit}
                     </span>
                   </div>
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                     {COVERAGE_PLANS["247-standard"].cardPriceNote}
                   </span>
                 </div>
 
-                <div className="inline-flex items-center w-fit px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10">
-                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                <div className="inline-flex items-center w-fit px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10">
+                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                     {COVERAGE_PLANS["247-standard"].highlightPill}
                   </span>
                 </div>
 
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-700 dark:text-slate-300 flex-1">
+                <ul className="mt-3.5 space-y-2 text-xs text-slate-700 dark:text-slate-300 flex-1">
                   {COVERAGE_PLANS["247-standard"].cardBullets.map((b) => (
-                    <li key={b} className="flex items-center gap-2.5 font-medium leading-snug">
+                    <li key={b} className="flex items-center gap-2 font-medium leading-snug">
                       <CheckIcon className="text-emerald-500 shrink-0" />
                       <span>{b}</span>
                     </li>
@@ -1412,14 +1412,14 @@ export function LandingPage() {
               </div>
 
               <motion.button
-                whileHover={{ scale: 1.02 }}
+                whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => handlePlan("247-standard")}
-                className="mt-7 w-full py-2.5 px-4 rounded-full font-semibold text-xs border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                className="mt-5 w-full py-2.5 px-4 rounded-full font-semibold text-sm border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               >
                 <span>{COVERAGE_PLANS["247-standard"].ctaLabel}</span>
-                <ArrowRightIcon size={12} />
+                <ArrowRightIcon size={13} />
               </motion.button>
             </div>
           </SpotlightCard>
