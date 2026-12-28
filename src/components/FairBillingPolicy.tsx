@@ -265,33 +265,44 @@ export function FairBillingPolicy({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/75 dark:divide-white/[0.07]">
-                {displayedTasks.map((task) => {
-                  const tradeLabel = getTradeShortLabel(task.category);
-                  const displayTitle = formatRateCardTaskTitle(task.taskName);
-                  return (
-                    <tr
-                      key={task.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors"
+                {displayedTasks.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className="py-6 px-4 sm:px-6 text-center text-xs text-slate-500 dark:text-slate-400"
                     >
-                      <td className="py-3 pl-4 sm:pl-6 pr-3">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="shrink-0 inline-flex items-center justify-center min-w-[66px] px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
-                            {tradeLabel}
-                          </span>
-                          <span className="font-medium text-slate-900 dark:text-zinc-100 truncate">
-                            {displayTitle}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200 whitespace-nowrap">
-                        {formatBdt(task.standardRateBdt)}
-                      </td>
-                      <td className="py-3 pl-3 pr-4 sm:pr-6 text-right font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                        {formatBdt(task.officeCareRateBdt)}
-                      </td>
-                    </tr>
-                  );
-                })}
+                      No standard tasks listed under {activeTrade}.
+                    </td>
+                  </tr>
+                ) : (
+                  displayedTasks.map((task) => {
+                    const tradeLabel = getTradeShortLabel(task.category);
+                    const displayTitle = formatRateCardTaskTitle(task.taskName);
+                    return (
+                      <tr
+                        key={task.id}
+                        className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors"
+                      >
+                        <td className="py-3 pl-4 sm:pl-6 pr-3">
+                          <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1 min-w-0">
+                            <span className="shrink-0 inline-flex items-center justify-center min-w-[64px] px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
+                              {tradeLabel}
+                            </span>
+                            <span className="font-medium text-slate-900 dark:text-zinc-100 leading-snug">
+                              {displayTitle}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200 whitespace-nowrap align-middle">
+                          {formatBdt(task.standardRateBdt)}
+                        </td>
+                        <td className="py-3 pl-3 pr-4 sm:pr-6 text-right font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 whitespace-nowrap align-middle">
+                          {formatBdt(task.officeCareRateBdt)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
