@@ -1009,6 +1009,12 @@ export function LandingPage() {
                 Guaranteed physical arrival on Plan C.
               </p>
             </div>
+            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-5 py-4">
+              <div className="text-sm font-bold text-slate-900">Flat-Rate Fair Billing</div>
+              <p className="text-xs text-slate-600 mt-1">
+                Upfront quotes with ৳350 inspection fee.
+              </p>
+            </div>
           </motion.div>
         </motion.div>
 
