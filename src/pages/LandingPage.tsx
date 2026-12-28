@@ -899,13 +899,8 @@ export function LandingPage() {
       {/* ══════════════════════════════════════════════════════════════════ */}
       <header
         data-section-tone={isDark ? "dark" : "light"}
-        className="relative overflow-hidden bg-gradient-to-b from-[#fafdf9] via-[#f4fbf7] to-[#eef8f2] dark:bg-zinc-950 dark:bg-none text-slate-900 dark:text-white border-b border-emerald-950/[0.06] dark:border-white/10 dark:min-h-[80vh] dark:flex dark:flex-col dark:justify-center dark:pt-32 dark:sm:pt-36 dark:pb-10 dark:text-center transition-colors"
+        className="relative overflow-hidden bg-white dark:bg-[#111917] text-slate-900 dark:text-white border-b border-slate-200/80 dark:border-white/10 transition-colors"
       >
-        {/* Light Mode Editorial Backdrop: Calm Off-White & Soft Mint Wash */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 block dark:hidden">
-          <div className="absolute -top-24 right-1/4 w-[36rem] h-[24rem] bg-emerald-200/30 rounded-full blur-[120px] pointer-events-none" />
-          <div className="absolute bottom-0 left-1/4 w-[28rem] h-[18rem] bg-teal-100/35 rounded-full blur-[110px] pointer-events-none" />
-        </div>
 
         {/* Hero Background Layer: Dark Mode ONLY Looping Cinematic Video with Dark CSS Overlay */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 hidden dark:block">
