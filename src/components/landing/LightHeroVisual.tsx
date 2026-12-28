@@ -1,4 +1,4 @@
-import { FC } from "react";
+import { FC, useState } from "react";
 import { motion } from "framer-motion";
 import { RadioIcon, WrenchIcon, FileTextIcon, MapPinIcon, ShieldCheckIcon } from "../Icons";
 
@@ -6,7 +6,11 @@ interface LightHeroVisualProps {
   shouldReduceMotion?: boolean;
 }
 
+const DISPATCH_WINDOWS = ["Now", "Today", "24/7 SLA"] as const;
+type DispatchWindow = (typeof DISPATCH_WINDOWS)[number];
+
 export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion = false }) => {
+  const [selectedWindow, setSelectedWindow] = useState<DispatchWindow>("Now");
   return (
     <div className="relative w-full max-w-[540px] mx-auto lg:ml-auto">
       {/* Subtle mint backdrop glow */}
@@ -127,6 +131,27 @@ export const LightHeroVisual: FC<LightHeroVisualProps> = ({ shouldReduceMotion =
                   Busy · WO-204
                 </span>
               </div>
+            </div>
+
+            {/* Selectable Time / Priority Chips */}
+            <div className="flex items-center gap-1.5 pt-0.5">
+              {DISPATCH_WINDOWS.map((slot) => {
+                const isSelected = selectedWindow === slot;
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    onClick={() => setSelectedWindow(slot)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                      isSelected
+                        ? "bg-slate-900 text-white shadow-xs"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
+                    }`}
+                  >
+                    {slot}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
