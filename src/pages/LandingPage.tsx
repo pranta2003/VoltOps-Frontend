@@ -901,6 +901,27 @@ export function LandingPage() {
         data-section-tone={isDark ? "dark" : "light"}
         className="relative overflow-hidden bg-white dark:bg-[#050807] text-slate-900 dark:text-white border-b border-slate-200/80 dark:border-white/10 transition-colors"
       >
+        {/* Dark Mode Full-Bleed Looping Video Backdrop */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 hidden dark:block">
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            poster="/images/hero-video-poster.jpg"
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{ objectPosition: "50% 25%" }}
+          >
+            <source src="/videos/hero-background.mp4" type="video/mp4" />
+            <img
+              src="/images/hero-video-poster.jpg"
+              alt="Commercial Field Service Operations"
+              className="w-full h-full object-cover"
+              style={{ objectPosition: "50% 25%" }}
+            />
+          </video>
+        </div>
+
         {/* ── LIGHT MODE: AGRICHAIN-INSPIRED EDITORIAL SPLIT HERO ── */}
         <motion.div
           variants={heroContainerVariants}
