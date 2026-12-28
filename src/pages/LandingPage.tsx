@@ -1011,7 +1011,7 @@ export function LandingPage() {
           className="relative z-10 hidden dark:flex items-end min-h-[82vh] sm:min-h-[92vh] max-h-[940px] w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 pb-12 sm:pb-14 lg:pb-20"
         >
           <div className="w-full flex flex-col sm:flex-row sm:items-end justify-between gap-8">
-            <div className="relative max-w-xl text-left border-l border-white/15 pl-5 sm:pl-6">
+            <div className="relative max-w-2xl text-left border-l border-white/15 pl-5 sm:pl-6">
               <span
                 aria-hidden="true"
                 className="absolute -left-px top-0 w-[2px] h-10 bg-emerald-400/90 rounded-full"
@@ -1019,7 +1019,7 @@ export function LandingPage() {
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
-                className="font-editorial font-semibold text-4xl sm:text-5xl lg:text-[58px] tracking-[-0.035em] leading-[1.05] text-white"
+                className="font-editorial font-semibold text-4xl sm:text-5xl lg:text-[54px] tracking-[-0.035em] leading-[1.06] text-white text-balance"
               >
                 Commercial Maintenance On Demand
               </motion.h1>
