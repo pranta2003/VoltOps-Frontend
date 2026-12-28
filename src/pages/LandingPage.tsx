@@ -1633,7 +1633,7 @@ export function LandingPage() {
                 key={hub.name}
                 delay={idx * 0.08}
                 spotlightColor="rgba(16, 185, 129, 0.15)"
-                className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg transition-all p-6 flex flex-col justify-between"
+                className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 p-6 flex flex-col justify-between"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
