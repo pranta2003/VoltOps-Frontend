@@ -956,11 +956,11 @@ export function LandingPage() {
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
-                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[54px] xl:text-[58px] tracking-tight leading-[1.08] text-slate-950"
+                className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[56px] xl:text-[62px] tracking-tight leading-[1.06] text-slate-950"
               >
-                One partner for every{" "}
-                <span className="bg-gradient-to-r from-emerald-600 to-cyan-600 bg-clip-text text-transparent">
-                  commercial facility repair.
+                Facility repairs,{" "}
+                <span className="text-emerald-600 block sm:inline">
+                  dispatched fast.
                 </span>
               </motion.h1>
 
