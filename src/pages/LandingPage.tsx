@@ -1058,40 +1058,6 @@ export function LandingPage() {
             </motion.a>
           </motion.div>
 
-          {/* Minimal Single-Row Glassmorphic Hybrid Billing & SLA Strip */}
-          <motion.div
-            variants={heroItemVariants}
-            className="mt-12 inline-flex flex-wrap items-center justify-center gap-3 sm:gap-5 px-6 py-2.5 rounded-full border border-white/15 bg-zinc-950/85 backdrop-blur-xl shadow-2xl"
-          >
-            <div className="flex items-center gap-2">
-              <CalendarIcon size={13} className="text-teal-400 shrink-0" />
-              <span className="text-xs font-semibold text-slate-200">
-                Pay-As-You-Go: <strong className="text-teal-300 font-bold">৳0/mo</strong>
-              </span>
-            </div>
-            <span className="hidden sm:inline text-white/20">·</span>
-            <div className="flex items-center gap-2">
-              <ClockIcon size={13} className="text-cyan-400 shrink-0" />
-              <span className="text-xs font-semibold text-slate-200">
-                Office Care: <strong className="text-cyan-400 font-bold">Monthly AMC</strong>
-              </span>
-            </div>
-            <span className="hidden sm:inline text-white/20">·</span>
-            <div className="flex items-center gap-2">
-              <ZapIcon size={13} className="text-emerald-400 shrink-0" />
-              <span className="text-xs font-semibold text-slate-200">
-                Priority SLA: <strong className="text-emerald-400 font-bold">30–40m Arrival</strong>
-              </span>
-            </div>
-            <span className="hidden sm:inline text-white/20">·</span>
-            <div className="flex items-center gap-2">
-              <ShieldCheckIcon size={14} className="text-emerald-400" />
-              <span className="text-xs font-semibold text-emerald-300">
-                Fair Flat-Rate Billing
-              </span>
-            </div>
-          </motion.div>
-
           {/* Subtle Animated Scroll-Down Cue */}
           <motion.div
             variants={heroItemVariants}
