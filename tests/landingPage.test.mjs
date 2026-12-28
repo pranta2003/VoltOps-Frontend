@@ -205,10 +205,15 @@ test("Light Mode hero uses international editorial split, Instrument Sans typogr
   assert.ok(heroBlock.includes("/images/hero-facility-light.jpg"), "Light Mode hero must render /images/hero-facility-light.jpg");
   assert.ok(heroBlock.includes("aspect-[16/11]") && heroBlock.includes("ring-1 ring-black/5"), "Light Mode photo frame must use aspect-[16/11] and ring-1 ring-black/5");
 
-  // Single-row editorial proof strip
-  assert.ok(heroBlock.includes("Mirpur 1 &amp; 2"), "Light hero proof strip must show Mirpur 1 & 2");
+  // Single-row editorial proof strip (city-wide, no Mirpur 1 & 2 in hero)
+  assert.ok(!heroBlock.includes("Mirpur 1 &amp; 2"), "Light hero proof strip must not include Mirpur 1 & 2");
+  assert.ok(heroBlock.includes("24/7 Priority SLA"), "Light hero proof strip must show 24/7 Priority SLA");
   assert.ok(heroBlock.includes("7 Trades"), "Light hero proof strip must show 7 Trades");
   assert.ok(heroBlock.includes("Flat-Rate Billing"), "Light hero proof strip must show Flat-Rate Billing");
+  assert.ok(
+    heroBlock.includes("Verified electrical, HVAC, and security technicians across Dhaka."),
+    "Light hero subtitle must use city-wide Dhaka phrasing"
+  );
 });
 
 test("Dark Mode hero restores full-bleed looping video with bottom-left editorial anchor", () => {
