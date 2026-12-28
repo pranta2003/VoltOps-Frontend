@@ -1548,13 +1548,13 @@ export function LandingPage() {
         </motion.div>
 
         {/* Expandable Comparison Matrix */}
-        <div className="mt-10 text-center">
+        <div className="mt-7 text-center">
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             type="button"
             onClick={() => setShowMatrix(!showMatrix)}
-            className="inline-flex items-center gap-2 px-6 py-2 rounded-full text-xs font-bold border border-[var(--border)] text-slate-800 dark:text-slate-200 hover:text-[var(--text-primary)] bg-[var(--bg-surface)] backdrop-blur-xl transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 bg-white dark:bg-zinc-900 shadow-xs transition-all"
           >
             {showMatrix ? "Hide Plan Comparison ▲" : "Compare All Plans ▼"}
           </motion.button>
@@ -1600,7 +1600,7 @@ export function LandingPage() {
         )}
 
         {/* Fair Billing Policy + Collapsible Sample Flat-Rate Guide */}
-        <FairBillingPolicy variant="landing" className="mt-14" />
+        <FairBillingPolicy variant="landing" className="mt-12" />
       </section>
 
       {/* ── Section: Regional Coverage Hubs (CONCISE CARDS) ────────────── */}
