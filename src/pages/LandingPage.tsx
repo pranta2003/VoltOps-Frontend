@@ -984,8 +984,10 @@ export function LandingPage() {
             >
               <img
                 src="/images/hero-facility-light.jpg"
-                alt="Commercial facility electrical panel inspection"
-                className="w-full aspect-[4/3] object-cover rounded-2xl border border-slate-200/80 shadow-sm"
+                alt="Certified commercial technician inspecting a building circuit breaker panel"
+                loading="eager"
+                fetchPriority="high"
+                className="w-full aspect-[16/10] sm:aspect-[4/3] object-cover object-center rounded-2xl border border-slate-200/80 shadow-sm"
               />
             </motion.div>
           </div>
