@@ -1055,10 +1055,10 @@ export function LandingPage() {
                 </a>
                 <a
                   href="#how"
-                  className="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-white/85 hover:text-white transition-colors group focus:outline-none focus:ring-2 focus:ring-white/40 rounded"
+                  className="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-white/85 hover:text-white underline underline-offset-4 decoration-transparent hover:decoration-white/70 transition-all duration-200 group focus:outline-none focus:ring-2 focus:ring-white/40 rounded"
                 >
                   <span>How it works</span>
-                  <ArrowRightIcon size={14} className="text-white/60 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                  <ArrowRightIcon size={14} className="text-white/60 group-hover:text-white group-hover:translate-x-1 transition-all duration-200" />
                 </a>
               </motion.div>
             </div>
