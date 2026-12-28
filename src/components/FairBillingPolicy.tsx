@@ -23,12 +23,33 @@ interface FairBillingPolicyProps {
 
 const POLICY_ICONS = [FileTextIcon, ShieldCheckIcon, CheckCircleIcon];
 
+const CONCISE_FAIR_BILLING_CARDS: readonly FairBillingPolicyItem[] = [
+  {
+    id: "flat-rate",
+    title: "Flat-Rate Price Book",
+    description:
+      "Fixed BDT labor pricing whether a standard job takes 10 minutes or 2 hours — parts billed at cost.",
+  },
+  {
+    id: "inspection-quote",
+    title: "Inspection + Capped Quote",
+    description:
+      "Complex faults start with a ৳350 inspection and a written capped quote approved before work begins.",
+  },
+  {
+    id: "free-rework",
+    title: "7-Day Free Rework",
+    description:
+      "Zero extra labor cost if the same fault returns within 7 days of completion.",
+  },
+];
+
 export function FairBillingPolicy({
   variant = "landing",
   defaultGuideOpen = false,
   className = "",
 }: FairBillingPolicyProps) {
-  const [policies, setPolicies] = useState<FairBillingPolicyItem[]>(FAIR_BILLING_POLICIES);
+  const [policies, setPolicies] = useState<FairBillingPolicyItem[]>([...CONCISE_FAIR_BILLING_CARDS]);
   const [tasks, setTasks] = useState<PriceBookTask[]>(SAMPLE_FLAT_RATE_GUIDE);
   const [guideOpen, setGuideOpen] = useState(defaultGuideOpen);
   const [showAllTasks, setShowAllTasks] = useState(false);
