@@ -74,7 +74,10 @@ export function FairBillingPolicy({
   const displayedTasks = showAllTasks ? tasks : tasks.slice(0, 7);
 
   return (
-    <div id={isLanding ? "fair-billing" : undefined} className={`space-y-6 ${className}`}>
+    <div
+      id={isLanding ? "fair-billing" : undefined}
+      className={`space-y-6 ${isLanding ? "max-w-6xl mx-auto" : ""} ${className}`}
+    >
       {/* Header */}
       <div
         className={
