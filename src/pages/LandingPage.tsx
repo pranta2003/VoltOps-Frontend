@@ -1016,15 +1016,6 @@ export function LandingPage() {
                 aria-hidden="true"
                 className="absolute -left-px top-0 w-[2px] h-10 bg-emerald-400/90 rounded-full"
               />
-              {/* Understated 2-Word Live Eyebrow */}
-              <motion.div
-                variants={heroItemVariants}
-                className="inline-flex items-center gap-2 mb-3 text-[11px] font-medium uppercase tracking-[0.22em] text-emerald-300/90"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
-                <span>DHAKA DISPATCH</span>
-              </motion.div>
-
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
