@@ -217,3 +217,20 @@ test("Light Mode hero uses concise CourtSide-style copy and sleek LightHeroVisua
   assert.ok(lightHero.includes("৳350") && lightHero.includes("visit fee") && lightHero.includes("Dispatch"), "Mockup must show ৳350 visit fee and Dispatch CTA");
   assert.ok(lightHero.includes("Technician assigned ·"), "Mockup must show floating Technician assigned confirmation badge");
 });
+
+test("Dark Mode hero preserves background video and removes the 4-item bottom info pill bar", () => {
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  const headerStart = landing.indexOf("<header");
+  const headerEnd = landing.indexOf("</header>");
+  assert.ok(headerStart !== -1 && headerEnd > headerStart, "LandingPage must contain <header>...</header>");
+  const heroBlock = landing.slice(headerStart, headerEnd);
+
+  assert.ok(heroBlock.includes("/videos/hero-background.mp4"), "Dark Mode hero must preserve background video");
+  assert.ok(!heroBlock.includes("Fair Flat-Rate Billing"), "Dark Mode hero must remove 4-item bottom info pill bar");
+  assert.ok(!heroBlock.includes("Pay-As-You-Go:"), "Dark Mode hero must remove Pay-As-You-Go bottom pill");
+  assert.ok(!heroBlock.includes("Explore Platform"), "Dark Mode hero scroll cue must be minimal without text clutter");
+  assert.ok(
+    heroBlock.includes("Verified technicians across Mirpur &amp; Dhaka in seconds."),
+    "Dark Mode hero must use concise single-line subtitle"
+  );
+});
