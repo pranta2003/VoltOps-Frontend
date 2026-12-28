@@ -994,7 +994,7 @@ export function LandingPage() {
             >
               <img
                 src="/images/hero-facility-light.jpg"
-                alt="Certified commercial technician inspecting a building circuit breaker panel"
+                alt="Modern commercial glass office corridor maintained by VoltOps facility engineers"
                 loading="eager"
                 fetchPriority="high"
                 className="w-full aspect-[16/11] object-cover object-center rounded-2xl shadow-sm ring-1 ring-black/5"
