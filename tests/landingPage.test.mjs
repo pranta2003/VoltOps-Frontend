@@ -229,9 +229,12 @@ test("Dark Mode hero restores full-bleed looping video with bottom-left editoria
   assert.ok(heroBlock.includes("hidden dark:flex items-end"), "Dark Mode hero must use bottom-left editorial anchor");
   assert.ok(heroBlock.includes("border-l border-white/15"), "Dark Mode hero must render architectural vertical left rail");
   assert.ok(heroBlock.includes("w-[2px] h-10 bg-emerald-400/90"), "Dark Mode left rail must include emerald accent bar");
-  assert.ok(heroBlock.includes("DHAKA DISPATCH"), "Dark Mode hero must show understated DHAKA DISPATCH eyebrow");
-  assert.ok(heroBlock.includes("Facility ops, handled."), "Dark Mode hero must show sharp 3-word headline");
-  assert.ok(heroBlock.includes("Verified technicians across Dhaka, on demand."), "Dark Mode hero must show balanced single-line subtitle");
+  assert.ok(!heroBlock.includes("DHAKA DISPATCH"), "Dark Mode hero must not render DHAKA DISPATCH eyebrow");
+  assert.ok(heroBlock.includes("Commercial Maintenance On Demand"), "Dark Mode hero must render executive headline");
+  assert.ok(
+    heroBlock.includes("Certified technicians across seven essential trades."),
+    "Dark Mode hero must render single-line seven trades subtitle"
+  );
   assert.ok(heroBlock.includes("Scroll to explore"), "Dark Mode hero must show understated bottom-right scroll indicator");
 });
 
@@ -288,6 +291,16 @@ test("Pricing cards use compact max-w-6xl grid, proportional sizing, and native 
   assert.ok(pkgStart !== -1 && pkgEnd > pkgStart, "LandingPage must contain #packages section");
   const pkgBlock = landing.slice(pkgStart, pkgEnd);
 
+  assert.ok(pkgBlock.includes("COVERAGE PLANS"), "Plans section must render minimal COVERAGE PLANS eyebrow");
+  assert.ok(pkgBlock.includes("Simple, transparent coverage"), "Plans section must render minimal headline");
+  assert.ok(
+    pkgBlock.includes("Pay per job or lock in monthly care across all 7 trades."),
+    "Plans section must render concise single-line subtitle"
+  );
+  assert.ok(
+    !pkgBlock.includes("Fair Billing &amp; Physical Arrival SLA"),
+    "Plans section must not render duplicate Fair Billing & Physical Arrival SLA banner box"
+  );
   assert.ok(pkgBlock.includes("max-w-6xl mx-auto"), "Plans section must use max-w-6xl editorial width");
   assert.ok(pkgBlock.includes("gap-4 lg:gap-5"), "Plans grid must use compact gap-4 lg:gap-5");
   assert.equal(

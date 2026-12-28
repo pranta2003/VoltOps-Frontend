@@ -17,7 +17,6 @@ import {
   ShieldCheckIcon,
   ServerIcon,
   WrenchIcon,
-  ClockIcon,
   CalendarIcon,
   CheckCircleIcon,
   MapPinIcon,
@@ -1011,26 +1010,17 @@ export function LandingPage() {
           className="relative z-10 hidden dark:flex items-end min-h-[82vh] sm:min-h-[92vh] max-h-[940px] w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 pb-12 sm:pb-14 lg:pb-20"
         >
           <div className="w-full flex flex-col sm:flex-row sm:items-end justify-between gap-8">
-            <div className="relative max-w-xl text-left border-l border-white/15 pl-5 sm:pl-6">
+            <div className="relative max-w-2xl text-left border-l border-white/15 pl-5 sm:pl-6">
               <span
                 aria-hidden="true"
                 className="absolute -left-px top-0 w-[2px] h-10 bg-emerald-400/90 rounded-full"
               />
-              {/* Understated 2-Word Live Eyebrow */}
-              <motion.div
-                variants={heroItemVariants}
-                className="inline-flex items-center gap-2 mb-3 text-[11px] font-medium uppercase tracking-[0.22em] text-emerald-300/90"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
-                <span>DHAKA DISPATCH</span>
-              </motion.div>
-
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
-                className="font-editorial font-semibold text-4xl sm:text-5xl lg:text-[58px] tracking-[-0.035em] leading-[1.05] text-white"
+                className="font-editorial font-semibold text-4xl sm:text-5xl lg:text-[54px] tracking-[-0.035em] leading-[1.06] text-white text-balance"
               >
-                Facility ops, handled.
+                Commercial Maintenance On Demand
               </motion.h1>
 
               {/* Supporting Text */}
@@ -1038,7 +1028,7 @@ export function LandingPage() {
                 variants={heroItemVariants}
                 className="text-base md:text-lg font-normal text-white/75 max-w-lg leading-relaxed mt-3"
               >
-                Verified technicians across Dhaka, on demand.
+                Certified technicians across seven essential trades.
               </motion.p>
 
               {/* CTA Buttons */}
@@ -1269,32 +1259,18 @@ export function LandingPage() {
           whileInView="visible"
           viewport={{ once: true, margin: "-40px" }}
           variants={sectionContainerVariants}
-          className="text-center max-w-2xl mx-auto space-y-2 mb-6"
+          className="text-center max-w-2xl mx-auto space-y-2 mb-9"
         >
           <span className="text-xs font-bold uppercase tracking-wider text-[#10b981] dark:text-[#34d399]">
-            Hybrid Pricing &amp; Fair Billing
+            COVERAGE PLANS
           </span>
           <h2 className="text-3xl sm:text-4xl font-space font-bold tracking-tight text-[var(--text-primary)]">
-            Choose your facility{" "}
-            <span className="font-serif-italic font-normal">
-              coverage model
-            </span>
+            Simple, transparent coverage
           </h2>
           <p className="text-sm text-slate-700 dark:text-slate-300">
-            Start with ৳0/mo Pay-As-You-Go, save with Office Care Monthly AMC, or lock in 24/7 Priority SLA — all 7 trades included.
+            Pay per job or lock in monthly care across all 7 trades.
           </p>
         </motion.div>
-
-        {/* Hybrid Billing & SLA Clarification Banner */}
-        <div
-          className="max-w-3xl mx-auto mb-7 px-3.5 py-2.5 rounded-xl border border-slate-300 border-l-4 border-l-emerald-500 dark:border-white/10 dark:border-l-emerald-500 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none text-xs flex items-center gap-2.5"
-        >
-          <ClockIcon size={16} className="shrink-0 text-[#10b981]" />
-          <div className="text-slate-800 dark:text-slate-200">
-            <strong className="text-slate-900 dark:text-white">Fair Billing &amp; Physical Arrival SLA:</strong>{" "}
-            Transparent flat-rate tasks across every tier, with a guaranteed 30–40 min physical technician arrival SLA on Plan C.
-          </div>
-        </div>
 
         {/* 4 Hybrid Plan Cards — Compact Equal-Height Grid with Baseline-Aligned CTAs */}
         <motion.div
