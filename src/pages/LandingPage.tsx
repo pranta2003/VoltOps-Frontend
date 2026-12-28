@@ -957,11 +957,11 @@ export function LandingPage() {
               {/* CTA Buttons */}
               <motion.div
                 variants={heroItemVariants}
-                className="flex flex-wrap items-center gap-5 pt-2"
+                className="flex flex-wrap items-center gap-3 pt-1"
               >
                 <a
                   href="#packages"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm bg-emerald-700 text-white hover:bg-emerald-800 transition-colors group focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg font-medium text-sm bg-[#0B1210] text-white hover:bg-[#192823] transition-colors group focus:outline-none focus:ring-2 focus:ring-[#0B1210] focus:ring-offset-2"
                 >
                   <span>Choose a plan</span>
                   <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
