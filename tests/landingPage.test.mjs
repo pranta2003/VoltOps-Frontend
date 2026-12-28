@@ -211,18 +211,20 @@ test("Light Mode hero uses international editorial split, Instrument Sans typogr
   assert.ok(heroBlock.includes("Flat-Rate Billing"), "Light hero proof strip must show Flat-Rate Billing");
 });
 
-test("Dark Mode hero uses Farmora-inspired 50/50 editorial split and removes background video", () => {
+test("Dark Mode hero restores full-bleed looping video with bottom-left editorial anchor", () => {
   const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
   const headerStart = landing.indexOf("<header");
   const headerEnd = landing.indexOf("</header>");
   assert.ok(headerStart !== -1 && headerEnd > headerStart, "LandingPage must contain <header>...</header>");
   const heroBlock = landing.slice(headerStart, headerEnd);
 
-  assert.ok(!heroBlock.includes("/videos/hero-background.mp4"), "Dark Mode hero must remove sci-fi background video");
-  assert.ok(!heroBlock.includes("<video"), "Hero header must not mount any <video> element");
-  assert.ok(heroBlock.includes("bg-[#111917]"), "Dark Mode hero must use matte #111917 deep-forest charcoal left panel");
-  assert.ok(heroBlock.includes("dark:grid lg:grid-cols-2"), "Dark Mode hero must use 50/50 split grid");
-  assert.ok(heroBlock.includes("/images/hero-facility-dark.jpg"), "Dark Mode hero must render /images/hero-facility-dark.jpg full-bleed on right half");
+  assert.ok(heroBlock.includes("<video"), "Dark Mode hero must mount the looping <video> element");
+  assert.ok(heroBlock.includes("/videos/hero-background.mp4"), "Dark Mode hero must restore original /videos/hero-background.mp4");
+  assert.ok(heroBlock.includes('poster="/images/hero-video-poster.jpg"'), "Dark Mode video must include original poster");
+  assert.ok(heroBlock.includes("hidden dark:flex items-end"), "Dark Mode hero must use bottom-left editorial anchor");
+  assert.ok(heroBlock.includes("Facility ops, handled."), "Dark Mode hero must show sharp 3-word headline");
+  assert.ok(heroBlock.includes("Verified commercial technicians across Dhaka, on demand."), "Dark Mode hero must show concise 7-word subtitle");
+  assert.ok(heroBlock.includes("Scroll to explore"), "Dark Mode hero must show understated bottom-right scroll indicator");
 });
 
 test("Hero V2 photography assets are valid JPEGs and obsolete LightHeroVisual is removed", () => {
