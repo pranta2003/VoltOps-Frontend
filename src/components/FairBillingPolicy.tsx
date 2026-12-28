@@ -93,13 +93,13 @@ export function FairBillingPolicy({
   return (
     <div
       id={isLanding ? "fair-billing" : undefined}
-      className={`space-y-6 ${isLanding ? "max-w-6xl mx-auto" : ""} ${className}`}
+      className={`space-y-5 ${isLanding ? "max-w-6xl mx-auto" : ""} ${className}`}
     >
       {/* Header */}
       <div
         className={
           isLanding
-            ? "text-center max-w-2xl mx-auto space-y-2"
+            ? "text-center max-w-2xl mx-auto space-y-1.5"
             : "flex flex-col sm:flex-row sm:items-center justify-between gap-2"
         }
       >
@@ -110,7 +110,7 @@ export function FairBillingPolicy({
           <h3
             className={
               isLanding
-                ? "text-2xl sm:text-3xl font-space font-bold tracking-tight text-slate-900 dark:text-white mt-1"
+                ? "text-xl sm:text-2xl font-space font-bold tracking-tight text-slate-900 dark:text-white mt-0.5"
                 : "text-base sm:text-lg font-heading font-bold tracking-tight text-slate-950 dark:text-white mt-0.5"
             }
           >
@@ -158,11 +158,11 @@ export function FairBillingPolicy({
 
       {/* Sample Flat-Rate Guide Trigger (Landing variant) */}
       {isLanding && (
-        <div className="text-center pt-1">
+        <div className="text-center">
           <button
             type="button"
             onClick={() => setGuideOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-bold border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-xs transition-all"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-xs transition-all"
           >
             <span>
               {guideOpen
