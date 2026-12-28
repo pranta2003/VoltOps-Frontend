@@ -506,3 +506,93 @@ export function getCoveragePlanPricing(planId?: string | null): CoveragePlanPric
 export function formatBdt(amount: number): string {
   return `৳${amount.toLocaleString("en-BD", { maximumFractionDigits: 0 })}`;
 }
+
+export type RateCardTradeFilter =
+  | "All"
+  | "Electrical"
+  | "HVAC"
+  | "CCTV"
+  | "Network"
+  | "IT"
+  | "Plumbing"
+  | "Facility";
+
+export const RATE_CARD_TRADE_TABS: readonly RateCardTradeFilter[] = [
+  "All",
+  "Electrical",
+  "HVAC",
+  "CCTV",
+  "Network",
+  "IT",
+  "Plumbing",
+  "Facility",
+];
+
+/**
+ * Map verbose canonical trade names to crisp 1-word rate card display badges.
+ */
+export function getTradeShortLabel(category: string): Exclude<RateCardTradeFilter, "All"> {
+  const lower = String(category || "").toLowerCase();
+  if (lower.includes("electrical") || lower.includes("power")) return "Electrical";
+  if (lower.includes("hvac") || lower.includes("cooling") || lower.includes("ac,") || lower === "ac") return "HVAC";
+  if (lower.includes("cctv") || lower.includes("security")) return "CCTV";
+  if (lower.includes("network") || lower.includes("internet") || lower.includes("hardware")) return "Network";
+  if (lower.includes("software") || lower.startsWith("it ") || lower === "it") return "IT";
+  if (lower.includes("plumb") || lower.includes("water")) return "Plumbing";
+  return "Facility";
+}
+
+const RATE_CARD_TITLE_RULES: readonly [RegExp, string][] = [
+  [/63a|mcb.*breaker|distribution breaker/i, "Breaker replacement (up to 63A)"],
+  [/thermal.*lug|db.*thermal|busbar|lug.*check/i, "DB thermal & lug check"],
+  [/generator.*diagnos|genset.*service|generator.*service/i, "Generator diagnostic service"],
+  [/ats.*contactor|ats.*relay|changeover/i, "ATS contactor & relay check"],
+  [/jet[-\s]?wash|split.*cassette.*ac|split ac.*servic/i, "Split AC jet-wash service"],
+  [/ac.*capacitor|compressor.*capacitor|capacitor.*replace/i, "AC capacitor replacement"],
+  [/gas.*top|refrigerant|ac.*pressure/i, "AC gas top-up & pressure test"],
+  [/ip camera|nvr.*fault|cctv.*fault|re-termination/i, "CCTV fault & cable termination"],
+  [/access control|biometric|mag[-\s]?lock/i, "Access control & mag-lock service"],
+  [/switch.*port|patch.*cable|link.*test/i, "Switch port & patch cable termination"],
+  [/router|wifi|access point|ap.*config/i, "Commercial Wi-Fi / router recovery"],
+  [/workstation|pos.*os|driver.*recovery/i, "Workstation / POS OS recovery"],
+  [/printer|scanner|peripheral/i, "Office printer & peripheral setup"],
+  [/booster.*pump|check.*valve|mechanical.*seal/i, "Booster pump seal & valve service"],
+  [/leak.*repair|pipe.*joint|drain.*unblock/i, "Commercial pipe leak & drain repair"],
+  [/auto[-\s]?door|shutter.*track|door.*sensor/i, "Auto-door & shutter calibration"],
+];
+
+/**
+ * Format verbose API price-book task names into crisp, scannable rate card titles,
+ * safely falling back to the raw API title for any unrecognized task.
+ */
+export function formatRateCardTaskTitle(taskName: string): string {
+  const cleaned = String(taskName || "").trim();
+  if (!cleaned) return "";
+  for (const [pattern, shortTitle] of RATE_CARD_TITLE_RULES) {
+    if (pattern.test(cleaned)) {
+      return shortTitle;
+    }
+  }
+  return cleaned;
+}
+
+/**
+ * Select 1 flagship task per trade (up to 7 distinct trades in canonical tab order)
+ * for the default collapsed "All" rate card preview.
+ */
+export function selectFlagshipTasksPerTrade(tasks: readonly PriceBookTask[]): PriceBookTask[] {
+  const byTrade = new Map<Exclude<RateCardTradeFilter, "All">, PriceBookTask>();
+  for (const task of tasks) {
+    const label = getTradeShortLabel(task.category);
+    if (!byTrade.has(label)) {
+      byTrade.set(label, task);
+    }
+  }
+  const ordered: PriceBookTask[] = [];
+  for (const tab of RATE_CARD_TRADE_TABS) {
+    if (tab === "All") continue;
+    const match = byTrade.get(tab);
+    if (match) ordered.push(match);
+  }
+  return ordered;
+}

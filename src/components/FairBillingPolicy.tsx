@@ -1,8 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   SAMPLE_FLAT_RATE_GUIDE,
   FairBillingPolicyItem,
   PriceBookTask,
+  RateCardTradeFilter,
+  RATE_CARD_TRADE_TABS,
+  getTradeShortLabel,
+  formatRateCardTaskTitle,
+  selectFlagshipTasksPerTrade,
   fetchPricingCatalog,
   fetchPriceBook,
   formatBdt,
@@ -21,6 +26,23 @@ interface FairBillingPolicyProps {
 }
 
 const POLICY_ICONS = [FileTextIcon, ShieldCheckIcon, CheckCircleIcon];
+
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      className={`w-3.5 h-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 7.5L10 12.5L15 7.5" />
+    </svg>
+  );
+}
 
 const CONCISE_FAIR_BILLING_CARDS: readonly FairBillingPolicyItem[] = [
   {
@@ -55,6 +77,7 @@ export function FairBillingPolicy({
   const [tasks, setTasks] = useState<PriceBookTask[]>(SAMPLE_FLAT_RATE_GUIDE);
   const [guideOpen, setGuideOpen] = useState(defaultGuideOpen);
   const [showAllTasks, setShowAllTasks] = useState(false);
+  const [activeTrade, setActiveTrade] = useState<RateCardTradeFilter>("All");
 
   useEffect(() => {
     let active = true;
@@ -91,7 +114,17 @@ export function FairBillingPolicy({
   }, [guideOpen]);
 
   const isLanding = variant === "landing";
-  const displayedTasks = showAllTasks ? tasks : tasks.slice(0, 7);
+
+  const flagshipTasks = useMemo(() => selectFlagshipTasksPerTrade(tasks), [tasks]);
+
+  const displayedTasks = useMemo(() => {
+    if (activeTrade !== "All") {
+      return tasks.filter((task) => getTradeShortLabel(task.category) === activeTrade);
+    }
+    return showAllTasks ? tasks : flagshipTasks;
+  }, [activeTrade, showAllTasks, tasks, flagshipTasks]);
+
+  const canExpandAll = activeTrade === "All" && tasks.length > flagshipTasks.length;
 
   return (
     <div
@@ -124,9 +157,11 @@ export function FairBillingPolicy({
           <button
             type="button"
             onClick={() => setGuideOpen((prev) => !prev)}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 hover:border-emerald-500 transition-colors"
+            aria-expanded={guideOpen}
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors"
           >
-            <span>{guideOpen ? "Hide Flat-Rate Guide ▲" : "Sample Flat-Rate Guide ▼"}</span>
+            <span>{guideOpen ? "Hide rate card" : "Standard rate card"}</span>
+            <ChevronIcon open={guideOpen} />
           </button>
         )}
       </div>
@@ -159,89 +194,130 @@ export function FairBillingPolicy({
         })}
       </div>
 
-      {/* Sample Flat-Rate Guide Trigger (Landing variant) */}
+      {/* Standard Rate Card Trigger (Landing variant) */}
       {isLanding && (
         <div className="text-center">
           <button
             type="button"
             onClick={() => setGuideOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-xs transition-all"
+            aria-expanded={guideOpen}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-white/15 bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 shadow-xs transition-all"
           >
-            <span>
-              {guideOpen
-                ? "Hide Sample Flat-Rate Guide ▲"
-                : "View Sample Flat-Rate Guide (BDT) ▼"}
-            </span>
+            <span>{guideOpen ? "Hide rate card" : "Standard rate card"}</span>
+            <ChevronIcon open={guideOpen} />
           </button>
         </div>
       )}
 
-      {/* Collapsible Sample Flat-Rate Guide Table */}
+      {/* Collapsible Standard Rate Card */}
       {guideOpen && (
-        <div className="rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none overflow-hidden animate-fade-in">
-          <div className="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950/60 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white">
-                Sample Flat-Rate Guide (BDT)
+        <div className="max-w-5xl mx-auto rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-sm dark:shadow-none overflow-hidden animate-fade-in">
+          <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200/90 dark:border-white/10 bg-slate-50/70 dark:bg-zinc-950/50 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-sm font-semibold tracking-tight text-slate-950 dark:text-white">
+                Standard Rate Card
               </h4>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                Fixed standard labor rates across all 7 canonical trades — zero hourly padding.
-              </p>
+              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/25">
+                Office Care · 10% off
+              </span>
             </div>
-            <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
-              Office Care Saves 10%
-            </span>
+
+            {/* Horizontal Trade Category Filter Bar */}
+            <div
+              role="tablist"
+              aria-label="Filter rate card by service trade"
+              className="flex items-center gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1"
+            >
+              {RATE_CARD_TRADE_TABS.map((tab) => {
+                const isActive = activeTrade === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      setActiveTrade(tab);
+                      if (tab !== "All") setShowAllTasks(false);
+                    }}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                      isActive
+                        ? "bg-slate-900 text-white dark:bg-emerald-500 dark:text-zinc-950 shadow-xs"
+                        : "bg-white dark:bg-zinc-900 text-slate-600 dark:text-slate-300 border border-slate-200/90 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/25 hover:text-slate-950 dark:hover:text-white"
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-[13px]">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-white/10 bg-slate-100/70 dark:bg-zinc-950/40 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                  <th className="py-2.5 px-4 whitespace-nowrap">Service Trade</th>
-                  <th className="py-2.5 px-4">Standard Commercial Task</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap">Standard Rate</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap text-emerald-700 dark:text-emerald-400">
-                    Office Care (-10%)
+                <tr className="border-b border-slate-200/90 dark:border-white/10 bg-slate-50/50 dark:bg-zinc-950/30 text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th className="py-2.5 pl-4 sm:pl-6 pr-3">Task</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Standard</th>
+                  <th className="py-2.5 pl-3 pr-4 sm:pr-6 text-right whitespace-nowrap text-emerald-700 dark:text-emerald-400">
+                    Office Care
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-white/10">
-                {displayedTasks.map((task) => (
-                  <tr
-                    key={task.id}
-                    className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors"
-                  >
-                    <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-zinc-100 whitespace-nowrap">
-                      {task.category}
-                    </td>
-                    <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300">
-                      {task.taskName}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white whitespace-nowrap">
-                      {formatBdt(task.standardRateBdt)}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                      {formatBdt(task.officeCareRateBdt)}
+              <tbody className="divide-y divide-slate-200/75 dark:divide-white/[0.07]">
+                {displayedTasks.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className="py-6 px-4 sm:px-6 text-center text-xs text-slate-500 dark:text-slate-400"
+                    >
+                      No standard tasks listed under {activeTrade}.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  displayedTasks.map((task) => {
+                    const tradeLabel = getTradeShortLabel(task.category);
+                    const displayTitle = formatRateCardTaskTitle(task.taskName);
+                    return (
+                      <tr
+                        key={task.id}
+                        className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors"
+                      >
+                        <td className="py-3 pl-4 sm:pl-6 pr-3">
+                          <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1 min-w-0">
+                            <span className="shrink-0 inline-flex items-center justify-center min-w-[64px] px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
+                              {tradeLabel}
+                            </span>
+                            <span className="font-medium text-slate-900 dark:text-zinc-100 leading-snug">
+                              {displayTitle}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200 whitespace-nowrap align-middle">
+                          {formatBdt(task.standardRateBdt)}
+                        </td>
+                        <td className="py-3 pl-3 pr-4 sm:pr-6 text-right font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 whitespace-nowrap align-middle">
+                          {formatBdt(task.officeCareRateBdt)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
 
-          <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+          <div className="px-4 sm:px-6 py-2.5 border-t border-slate-200/90 dark:border-white/10 bg-slate-50/70 dark:bg-zinc-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
             <span>
-              Parts billed separately upon approval · Unknown faults start with ৳350 inspection + capped quote.
+              Parts billed at cost · ৳350 inspection for complex faults.
             </span>
-            {tasks.length > 7 && (
+            {canExpandAll && (
               <button
                 type="button"
                 onClick={() => setShowAllTasks((prev) => !prev)}
-                className="shrink-0 font-bold text-emerald-700 dark:text-emerald-400 hover:underline text-left sm:text-right"
+                className="shrink-0 font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline text-left sm:text-right transition-colors"
               >
-                {showAllTasks
-                  ? "Show 7 Sample Tasks"
-                  : `Show All ${tasks.length} Price Book Tasks`}
+                {showAllTasks ? "Show less" : `View all ${tasks.length}`}
               </button>
             )}
           </div>
