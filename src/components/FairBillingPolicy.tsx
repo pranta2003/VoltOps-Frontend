@@ -143,7 +143,7 @@ export function FairBillingPolicy({
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 group-hover:bg-emerald-500 group-hover:text-zinc-950 group-hover:scale-105 transition-all duration-200 shrink-0">
                   <Icon size={18} />
                 </div>
-                <h4 className="text-sm sm:text-[15px] font-bold font-heading text-slate-950 dark:text-white tracking-tight">
+                <h4 className="text-sm sm:text-[15px] font-bold font-heading text-slate-950 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors tracking-tight">
                   {policy.title}
                 </h4>
               </div>
