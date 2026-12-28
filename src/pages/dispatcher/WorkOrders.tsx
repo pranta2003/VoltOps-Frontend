@@ -6,16 +6,19 @@ import { FC, useState, useEffect, useCallback, useMemo, useId, useRef } from "re
 import { Layout } from "../../components/Layout";
 import { WorkOrder, ServiceCategory, PriorityLevel, WorkOrderStatus } from "../../types";
 import { CANONICAL_SERVICE_CATEGORIES } from "../../types";
-import { TechnicianRecommendation } from "../../types/dispatcher";
+import {
+  TechnicianAvailabilityItem,
+  TechnicianAvailabilityResponse,
+} from "../../types/dispatcher";
 import { dispatcherService, formatWorkOrderCode } from "../../services/dispatcherService";
+import { LIVE_AVAILABILITY_ZONES, extractZoneFromAddress } from "../../config/operationalReach";
+import { ZoneTradeMatchPanel } from "../../components/dispatcher/ZoneTradeMatchPanel";
 import {
   SearchIcon,
   XIcon,
   ChevronDownIcon,
-  WrenchIcon,
-  CheckIcon,
   AlertTriangleIcon,
-  EyeIcon,
+  MapPinIcon,
 } from "../../components/Icons";
 
 export const WorkOrders: FC = () => {
@@ -32,13 +35,13 @@ export const WorkOrders: FC = () => {
   // Inspect Drawer / Modal State
   const [inspectOrder, setInspectOrder] = useState<WorkOrder | null>(null);
 
-  // Assignment Modal State
+  // Assignment Modal State (Zone + Trade Live Availability)
   const [assignOrder, setAssignOrder] = useState<WorkOrder | null>(null);
-  const [matchingTechs, setMatchingTechs] = useState<TechnicianRecommendation[]>([]);
+  const [assignZone, setAssignZone] = useState<string>(LIVE_AVAILABILITY_ZONES[0]);
+  const [zoneAvailability, setZoneAvailability] = useState<TechnicianAvailabilityResponse | null>(null);
   const [isLoadingMatches, setIsLoadingMatches] = useState(false);
-  const [selectedTech, setSelectedTech] = useState<TechnicianRecommendation | null>(null);
-  const [dispatchNotes, setDispatchNotes] = useState("");
-  const [isAssigning, setIsAssigning] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
+  const [assigningTechId, setAssigningTechId] = useState<string | null>(null);
   const [assignSuccess, setAssignSuccess] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isStale, setIsStale] = useState(false);
@@ -77,61 +80,75 @@ export const WorkOrders: FC = () => {
     setInspectOrder(wo);
   };
 
-  const handleOpenAssign = async (wo: WorkOrder, e: React.MouseEvent<HTMLButtonElement>) => {
-    lastFocusedTriggerRef.current = e.currentTarget;
-    setAssignOrder(wo);
-    setSelectedTech(null);
-    setDispatchNotes("");
-    setAssignSuccess(null);
+  const loadAssignAvailability = useCallback(async (wo: WorkOrder, targetZone: string) => {
     setIsLoadingMatches(true);
-
+    setAvailabilityError(null);
     try {
-      const matchRes = await dispatcherService.getMatchingTechnicians(wo.id);
-      setMatchingTechs(matchRes.data);
-    } catch {
-      setMatchingTechs([]);
+      const res = await dispatcherService.getTechnicianAvailability({
+        zone: targetZone,
+        trade: wo.category,
+      });
+      setZoneAvailability(res.data);
+    } catch (err: any) {
+      setZoneAvailability(null);
+      setAvailabilityError(err?.message || "Failed to load zone availability.");
     } finally {
       setIsLoadingMatches(false);
     }
+  }, []);
+
+  const handleOpenAssign = async (wo: WorkOrder, e: React.MouseEvent<HTMLButtonElement>) => {
+    lastFocusedTriggerRef.current = e.currentTarget;
+    const resolvedZone =
+      extractZoneFromAddress(wo.facilityAddress, wo.zone) || LIVE_AVAILABILITY_ZONES[0];
+    setAssignOrder(wo);
+    setAssignZone(resolvedZone);
+    setZoneAvailability(null);
+    setAvailabilityError(null);
+    setAssigningTechId(null);
+    setAssignSuccess(null);
+    await loadAssignAvailability(wo, resolvedZone);
   };
 
   const handleCloseModals = () => {
     setInspectOrder(null);
     setAssignOrder(null);
-    setSelectedTech(null);
     setAssignSuccess(null);
+    setAvailabilityError(null);
     if (lastFocusedTriggerRef.current) {
       lastFocusedTriggerRef.current.focus();
     }
   };
 
-  const handleExecuteAssignment = async () => {
-    if (!assignOrder || !selectedTech) return;
-    setIsAssigning(true);
+  const handleQuickAssign = async (tech: TechnicianAvailabilityItem, notes?: string) => {
+    if (!assignOrder || assigningTechId) return;
+    setAssigningTechId(tech.id);
+    setAvailabilityError(null);
 
     try {
       const res = await dispatcherService.assignTechnician({
         workOrderId: assignOrder.id,
-        technicianId: selectedTech.technicianId,
-        dispatcherNotes: dispatchNotes.trim() || undefined,
+        technicianId: tech.id,
+        dispatcherNotes: notes,
       });
 
       if (res.success) {
         const orderLabel = formatWorkOrderCode(assignOrder);
         setAssignSuccess(
           res.isOffline
-            ? `[Local Demo] Assigned ${selectedTech.technicianName} to ${orderLabel} (Simulated locally; will not persist to server).`
-            : `Assigned ${selectedTech.technicianName} to ${orderLabel}.`
+            ? `[Local Demo] Assigned ${tech.name} to ${orderLabel}.`
+            : `Assigned ${tech.name} to ${orderLabel}.`
         );
+        await loadAssignAvailability(assignOrder, assignZone);
+        await fetchOrders();
         setTimeout(() => {
           handleCloseModals();
-          fetchOrders();
         }, 1200);
       }
     } catch (err: any) {
-      alert(`Assignment failed: ${err.message}`);
+      setAvailabilityError(err?.message || "Assignment failed.");
     } finally {
-      setIsAssigning(false);
+      setAssigningTechId(null);
     }
   };
 
@@ -459,6 +476,12 @@ export const WorkOrders: FC = () => {
                           <div className="text-[11px] text-slate-600 dark:text-zinc-400 truncate" title={wo.assetName}>
                             {wo.assetName}
                           </div>
+                          {extractZoneFromAddress(wo.facilityAddress, wo.zone) && (
+                            <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-white/10">
+                              <MapPinIcon size={10} className="text-emerald-600 dark:text-emerald-400" />
+                              {extractZoneFromAddress(wo.facilityAddress, wo.zone)}
+                            </span>
+                          )}
                         </div>
 
                         {/* Bottom: Assigned Technician */}
@@ -507,7 +530,10 @@ export const WorkOrders: FC = () => {
           aria-labelledby={inspectModalHeadingId}
           className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-fade-in"
         >
-          <div className="w-full max-w-md h-full bg-white dark:bg-zinc-900 border-l border-slate-300 dark:border-white/10 shadow-2xl flex flex-col justify-between overflow-y-auto">
+          <div
+            data-lenis-prevent
+            className="w-full max-w-md h-full bg-white dark:bg-zinc-900 border-l border-slate-300 dark:border-white/10 shadow-2xl flex flex-col justify-between overflow-y-auto"
+          >
             {/* Drawer Header: WO-XXXX + Status Badge */}
             <div className="p-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -640,7 +666,7 @@ export const WorkOrders: FC = () => {
         </div>
       )}
 
-      {/* ── Technician Matching & Assignment Modal (Phase 5) ─────────────── */}
+      {/* ── Zone & Trade Technician Assignment Modal ─────────────────────── */}
       {assignOrder && (
         <div
           role="dialog"
@@ -648,7 +674,10 @@ export const WorkOrders: FC = () => {
           aria-labelledby={assignModalHeadingId}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
         >
-          <div className="w-full max-w-2xl rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div
+            data-lenis-prevent
+            className="w-full max-w-2xl rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+          >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
               <h3 id={assignModalHeadingId} className="text-base font-bold text-slate-950 dark:text-zinc-50">
@@ -673,91 +702,34 @@ export const WorkOrders: FC = () => {
               </div>
             </div>
 
-            {assignSuccess ? (
-              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-center font-bold text-sm">
+            {assignSuccess && (
+              <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-center font-bold text-xs">
                 ✓ {assignSuccess}
               </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">
-                  Eligible Technicians
-                </div>
-
-                {isLoadingMatches ? (
-                  <div className="py-8 text-center text-xs text-slate-600 dark:text-zinc-400">
-                    Evaluating candidate passports and branch locations...
-                  </div>
-                ) : matchingTechs.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-rose-600 dark:text-rose-400 font-medium">
-                    No available certified technicians found for {assignOrder.category}.
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {matchingTechs.map((candidate) => (
-                      <div
-                        key={candidate.technicianId}
-                        onClick={() => setSelectedTech(candidate)}
-                        className={`p-3 rounded-xl border cursor-pointer transition-all ${
-                          selectedTech?.technicianId === candidate.technicianId
-                            ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 ring-1 ring-emerald-500"
-                            : "border-slate-300 bg-white hover:border-slate-400 dark:border-white/10 dark:bg-zinc-900 dark:hover:border-white/20"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-xs text-slate-950 dark:text-zinc-50">
-                                {candidate.technicianName}
-                              </span>
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 tabular-nums">
-                                {Math.round(candidate.matchScore ?? 0)}/100
-                              </span>
-                              <span className="text-[11px] text-slate-600 dark:text-zinc-400 tabular-nums">
-                                ~{candidate.etaMinutes}m
-                              </span>
-                            </div>
-                            <div className="text-[11px] text-slate-600 dark:text-zinc-400 truncate">
-                              {`${candidate.branch || "Dhaka Hub"} · ${candidate.activeJobCount ?? 0} active · ${
-                                candidate.eligibilityFactors?.licenseVerifiedAndActive === false
-                                  ? "Pending License"
-                                  : "Licensed"
-                              }`}
-                            </div>
-                          </div>
-
-                          <div className="shrink-0">
-                            {selectedTech?.technicianId === candidate.technicianId ? (
-                              <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center">
-                                <CheckIcon size={12} />
-                              </span>
-                            ) : (
-                              <span className="w-5 h-5 rounded-full border border-slate-300 dark:border-white/20 flex items-center justify-center text-slate-400" />
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Dispatcher Notes */}
-                {selectedTech && (
-                  <div className="space-y-1 pt-2">
-                    <label htmlFor="assign-dispatch-notes" className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
-                      Dispatch Instructions (Optional):
-                    </label>
-                    <textarea
-                      id="assign-dispatch-notes"
-                      rows={2}
-                      value={dispatchNotes}
-                      onChange={(e) => setDispatchNotes(e.target.value)}
-                      placeholder="e.g. Bring diagnostic fiber loopback tester and OTDR equipment."
-                      className="w-full text-xs p-2.5 rounded-lg bg-slate-100/80 border border-slate-300 text-slate-950 placeholder:text-slate-500 focus:bg-white focus:border-emerald-600 dark:bg-zinc-950 dark:border-white/10 dark:text-zinc-50"
-                    />
-                  </div>
-                )}
-              </div>
             )}
+
+            <ZoneTradeMatchPanel
+              zone={assignZone}
+              trade={assignOrder.category}
+              availability={zoneAvailability}
+              isLoading={isLoadingMatches}
+              error={availabilityError}
+              onRetry={() => loadAssignAvailability(assignOrder, assignZone)}
+              onAssign={assignSuccess ? undefined : handleQuickAssign}
+              assigningTechId={assigningTechId}
+              zoneOptions={Array.from(
+                new Set([
+                  ...LIVE_AVAILABILITY_ZONES,
+                  ...(extractZoneFromAddress(assignOrder.facilityAddress, assignOrder.zone)
+                    ? [extractZoneFromAddress(assignOrder.facilityAddress, assignOrder.zone)!]
+                    : []),
+                ])
+              )}
+              onZoneChange={(nextZone) => {
+                setAssignZone(nextZone);
+                loadAssignAvailability(assignOrder, nextZone);
+              }}
+            />
 
             {/* Modal Actions */}
             <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-2">
@@ -766,18 +738,8 @@ export const WorkOrders: FC = () => {
                 onClick={handleCloseModals}
                 className="px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50"
               >
-                Cancel
+                Close
               </button>
-              {selectedTech && !assignSuccess && (
-                <button
-                  type="button"
-                  onClick={handleExecuteAssignment}
-                  disabled={isAssigning}
-                  className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-sm disabled:opacity-50"
-                >
-                  {isAssigning ? "Dispatching..." : `Confirm Dispatch: ${selectedTech.technicianName}`}
-                </button>
-              )}
             </div>
           </div>
         </div>

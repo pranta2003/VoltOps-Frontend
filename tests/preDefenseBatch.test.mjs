@@ -64,7 +64,7 @@ test("5. Assign Technician modals use minimal scannable layout without bloated e
     assert.ok(!src.includes("Ranked by Arithmetic Score"));
     assert.ok(!src.includes("Human Confirmation Required"));
     assert.ok(!src.includes("candidate.explanation"));
-    assert.ok(src.includes("Eligible Technicians"));
+    assert.ok(src.includes("ZoneTradeMatchPanel"));
   }
 });
 

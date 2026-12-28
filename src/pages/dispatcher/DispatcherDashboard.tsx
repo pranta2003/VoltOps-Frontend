@@ -6,13 +6,21 @@ import { FC, useState, useEffect, useCallback, useId } from "react";
 import { Link } from "react-router-dom";
 import { Layout } from "../../components/Layout";
 import { WorkOrder, ServiceRequest } from "../../types";
-import { DispatcherMetrics, TechnicianRecommendation, DispatchEventLog } from "../../types/dispatcher";
+import {
+  DispatcherMetrics,
+  DispatchEventLog,
+  TechnicianAvailabilityItem,
+  TechnicianAvailabilityResponse,
+} from "../../types/dispatcher";
 import { dispatcherService, formatWorkOrderCode, formatServiceRequestCode } from "../../services/dispatcherService";
+import { LIVE_AVAILABILITY_ZONES, extractZoneFromAddress } from "../../config/operationalReach";
 import { stripLegacyLaborTag, cleanPartsDisplay } from "../../utils/completionReport";
 import { useAuth } from "../../context/AuthContext";
 import { DonutChart } from "../../components/charts/DonutChart";
 import { HorizontalBarChart } from "../../components/charts/HorizontalBarChart";
 import { MetricCard } from "../../components/MetricCard";
+import { ZoneTradeMatchPanel } from "../../components/dispatcher/ZoneTradeMatchPanel";
+import { LiveZoneAvailabilityBoard } from "../../components/dispatcher/LiveZoneAvailabilityBoard";
 import {
   WrenchIcon,
   AlertTriangleIcon,
@@ -44,14 +52,15 @@ export const DispatcherDashboard: FC = () => {
   const [reviewActionSuccess, setReviewActionSuccess] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
-  // Assignment Modal State
+  // Assignment Modal State (Zone + Trade Live Availability)
   const [selectedWorkOrder, setSelectedWorkOrder] = useState<WorkOrder | null>(null);
-  const [matchingTechs, setMatchingTechs] = useState<TechnicianRecommendation[]>([]);
+  const [assignZone, setAssignZone] = useState<string>(LIVE_AVAILABILITY_ZONES[0]);
+  const [zoneAvailability, setZoneAvailability] = useState<TechnicianAvailabilityResponse | null>(null);
   const [isLoadingMatches, setIsLoadingMatches] = useState(false);
-  const [selectedTech, setSelectedTech] = useState<TechnicianRecommendation | null>(null);
-  const [dispatchNotes, setDispatchNotes] = useState("");
-  const [isAssigning, setIsAssigning] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
+  const [assigningTechId, setAssigningTechId] = useState<string | null>(null);
   const [assignmentSuccess, setAssignmentSuccess] = useState<string | null>(null);
+  const [availabilityRefreshKey, setAvailabilityRefreshKey] = useState(0);
 
   const assignModalHeadingId = useId();
 
@@ -96,52 +105,66 @@ export const DispatcherDashboard: FC = () => {
     loadDashboardData();
   }, [loadDashboardData]);
 
-  const handleOpenAssignModal = async (order: WorkOrder) => {
-    setSelectedWorkOrder(order);
-    setSelectedTech(null);
-    setDispatchNotes("");
-    setAssignmentSuccess(null);
+  const loadModalAvailability = useCallback(async (order: WorkOrder, targetZone: string) => {
     setIsLoadingMatches(true);
-
+    setAvailabilityError(null);
     try {
-      const matchRes = await dispatcherService.getMatchingTechnicians(order.id);
-      setMatchingTechs(matchRes.data);
-    } catch {
-      setMatchingTechs([]);
+      const availRes = await dispatcherService.getTechnicianAvailability({
+        zone: targetZone,
+        trade: order.category,
+      });
+      setZoneAvailability(availRes.data);
+    } catch (err: any) {
+      setZoneAvailability(null);
+      setAvailabilityError(err?.message || "Failed to load zone availability.");
     } finally {
       setIsLoadingMatches(false);
     }
+  }, []);
+
+  const handleOpenAssignModal = async (order: WorkOrder) => {
+    const resolvedZone =
+      extractZoneFromAddress(order.facilityAddress, order.zone) || LIVE_AVAILABILITY_ZONES[0];
+    setSelectedWorkOrder(order);
+    setAssignZone(resolvedZone);
+    setZoneAvailability(null);
+    setAvailabilityError(null);
+    setAssigningTechId(null);
+    setAssignmentSuccess(null);
+    await loadModalAvailability(order, resolvedZone);
   };
 
-  const handleConfirmAssignment = async () => {
-    if (!selectedWorkOrder || !selectedTech) return;
-    setIsAssigning(true);
+  const handleQuickAssign = async (tech: TechnicianAvailabilityItem, notes?: string) => {
+    if (!selectedWorkOrder || assigningTechId) return;
+    setAssigningTechId(tech.id);
+    setAvailabilityError(null);
 
     try {
       const res = await dispatcherService.assignTechnician({
         workOrderId: selectedWorkOrder.id,
-        technicianId: selectedTech.technicianId,
-        dispatcherNotes: dispatchNotes.trim() || undefined,
+        technicianId: tech.id,
+        dispatcherNotes: notes,
       });
 
       if (res.success) {
         const orderLabel = formatWorkOrderCode(selectedWorkOrder);
         setAssignmentSuccess(
           res.isOffline
-            ? `[Local Demo] Dispatched ${selectedTech.technicianName} to ${orderLabel} (Simulated locally; will not persist to server).`
-            : `Dispatched ${selectedTech.technicianName} to ${orderLabel}.`
+            ? `[Local Demo] Dispatched ${tech.name} to ${orderLabel}.`
+            : `Dispatched ${tech.name} to ${orderLabel}.`
         );
+        setAvailabilityRefreshKey((k) => k + 1);
+        await loadModalAvailability(selectedWorkOrder, assignZone);
+        await loadDashboardData();
         setTimeout(() => {
           setSelectedWorkOrder(null);
-          setSelectedTech(null);
           setAssignmentSuccess(null);
-          loadDashboardData();
         }, 1200);
       }
     } catch (err: any) {
-      alert(`Assignment failed: ${err.message}`);
+      setAvailabilityError(err?.message || "Assignment failed.");
     } finally {
-      setIsAssigning(false);
+      setAssigningTechId(null);
     }
   };
 
@@ -328,6 +351,8 @@ export const DispatcherDashboard: FC = () => {
             className="text-xs py-1.5 px-3 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 dark:bg-zinc-900 dark:border-white/10 dark:text-zinc-50"
           >
             <option value="ALL">All Hubs (Dhaka Division)</option>
+            <option value="Mirpur 1">Mirpur 1</option>
+            <option value="Mirpur 2">Mirpur 2</option>
             <option value="EPZ">EPZ Industrial Core (DEPZ)</option>
             <option value="Gazipur">Gazipur Industrial Zone</option>
             <option value="Tejgaon">Tejgaon Commercial Hub</option>
@@ -393,6 +418,9 @@ export const DispatcherDashboard: FC = () => {
             />
           )}
         </div>
+
+        {/* ── Live Zone Availability Board (Mirpur 1 / Mirpur 2 + 7 Trades) ── */}
+        <LiveZoneAvailabilityBoard refreshKey={availabilityRefreshKey} />
 
         {/* ── Pending Completion Reviews Area ────────────────────────────── */}
         {pendingReviews.length > 0 && (
@@ -674,7 +702,7 @@ export const DispatcherDashboard: FC = () => {
         </div>
       </div>
 
-      {/* ── 5. Safe Technician Matching & Assignment Modal (Human Confirmed) ─ */}
+      {/* ── 5. Zone & Trade Technician Assignment Modal (Human Confirmed) ─ */}
       {selectedWorkOrder && (
         <div
           role="dialog"
@@ -682,7 +710,10 @@ export const DispatcherDashboard: FC = () => {
           aria-labelledby={assignModalHeadingId}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
         >
-          <div className="w-full max-w-2xl rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div
+            data-lenis-prevent
+            className="w-full max-w-2xl rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+          >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
               <h3 id={assignModalHeadingId} className="text-base font-bold text-slate-950 dark:text-zinc-50">
@@ -698,7 +729,7 @@ export const DispatcherDashboard: FC = () => {
             </div>
 
             {/* Compact Summary */}
-            <div className="p-3 rounded-xl border border-slate-300 bg-slate-50 dark:bg-zinc-950 dark:border-white/10 text-xs space-y-0.5">
+            <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 dark:bg-zinc-950 dark:border-white/10 text-xs space-y-0.5">
               <div className="font-semibold text-slate-950 dark:text-zinc-50">
                 {(selectedWorkOrder.customerName || "Customer Facility")} · {selectedWorkOrder.category}
               </div>
@@ -707,91 +738,34 @@ export const DispatcherDashboard: FC = () => {
               </div>
             </div>
 
-            {assignmentSuccess ? (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300 text-center font-bold text-sm">
+            {assignmentSuccess && (
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300 text-center font-bold text-xs">
                 ✓ {assignmentSuccess}
               </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">
-                  Eligible Technicians
-                </div>
-
-                {isLoadingMatches ? (
-                  <div className="py-8 text-center text-xs text-slate-600 dark:text-zinc-400">
-                    Evaluating candidate passports and branch locations...
-                  </div>
-                ) : matchingTechs.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-[#8a1858] dark:text-[#e879b9] font-bold">
-                    No available certified technicians found for {selectedWorkOrder.category}.
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {matchingTechs.map((candidate) => (
-                      <div
-                        key={candidate.technicianId}
-                        onClick={() => setSelectedTech(candidate)}
-                        className={`p-3 rounded-xl border cursor-pointer transition-all ${
-                          selectedTech?.technicianId === candidate.technicianId
-                            ? "border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/20 ring-1 ring-emerald-500"
-                            : "border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 hover:border-slate-400 dark:hover:border-zinc-700"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-xs text-slate-950 dark:text-zinc-50">
-                                {candidate.technicianName}
-                              </span>
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20 tabular-nums">
-                                {Math.round(candidate.matchScore ?? 0)}/100
-                              </span>
-                              <span className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium tabular-nums">
-                                ~{candidate.etaMinutes}m
-                              </span>
-                            </div>
-                            <div className="text-[11px] text-slate-600 dark:text-zinc-400 font-medium truncate">
-                              {`${candidate.branch || "Dhaka Hub"} · ${candidate.activeJobCount ?? 0} active · ${
-                                candidate.eligibilityFactors?.licenseVerifiedAndActive === false
-                                  ? "Pending License"
-                                  : "Licensed"
-                              }`}
-                            </div>
-                          </div>
-
-                          <div className="shrink-0">
-                            {selectedTech?.technicianId === candidate.technicianId ? (
-                              <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center">
-                                <CheckIcon size={12} />
-                              </span>
-                            ) : (
-                              <span className="w-5 h-5 rounded-full border border-slate-300 dark:border-white/10 flex items-center justify-center text-slate-400" />
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Dispatcher Notes */}
-                {selectedTech && (
-                  <div className="space-y-1 pt-2">
-                    <label htmlFor="dispatch-notes" className="text-xs font-bold text-slate-800 dark:text-zinc-200">
-                      Dispatch Instructions (Optional):
-                    </label>
-                    <textarea
-                      id="dispatch-notes"
-                      rows={2}
-                      value={dispatchNotes}
-                      onChange={(e) => setDispatchNotes(e.target.value)}
-                      placeholder="e.g. Check substation gate 2 security badge; bring 10G-SR transceivers."
-                      className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-slate-100/80 text-slate-950 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 dark:bg-zinc-950 dark:border-white/10 dark:text-zinc-50"
-                    />
-                  </div>
-                )}
-              </div>
             )}
+
+            <ZoneTradeMatchPanel
+              zone={assignZone}
+              trade={selectedWorkOrder.category}
+              availability={zoneAvailability}
+              isLoading={isLoadingMatches}
+              error={availabilityError}
+              onRetry={() => loadModalAvailability(selectedWorkOrder, assignZone)}
+              onAssign={assignmentSuccess ? undefined : handleQuickAssign}
+              assigningTechId={assigningTechId}
+              zoneOptions={Array.from(
+                new Set([
+                  ...LIVE_AVAILABILITY_ZONES,
+                  ...(extractZoneFromAddress(selectedWorkOrder.facilityAddress, selectedWorkOrder.zone)
+                    ? [extractZoneFromAddress(selectedWorkOrder.facilityAddress, selectedWorkOrder.zone)!]
+                    : []),
+                ])
+              )}
+              onZoneChange={(nextZone) => {
+                setAssignZone(nextZone);
+                loadModalAvailability(selectedWorkOrder, nextZone);
+              }}
+            />
 
             {/* Modal Actions */}
             <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-2">
@@ -800,18 +774,8 @@ export const DispatcherDashboard: FC = () => {
                 onClick={() => setSelectedWorkOrder(null)}
                 className="px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-800 hover:text-slate-950 hover:bg-slate-100 dark:border-white/10 dark:bg-zinc-800 dark:text-zinc-200 transition-colors btn-press shadow-xs"
               >
-                Cancel
+                Close
               </button>
-              {selectedTech && !assignmentSuccess && (
-                <button
-                  type="button"
-                  onClick={handleConfirmAssignment}
-                  disabled={isAssigning}
-                  className="px-4 py-1.5 rounded-lg text-xs font-bold bg-[#10b981] text-[#06090e] hover:bg-[#059669] transition-all shadow-sm btn-press disabled:opacity-50"
-                >
-                  {isAssigning ? "Dispatching..." : `Confirm Dispatch: ${selectedTech.technicianName}`}
-                </button>
-              )}
             </div>
           </div>
         </div>
@@ -824,7 +788,10 @@ export const DispatcherDashboard: FC = () => {
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
         >
-          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 shadow-2xl space-y-4 text-slate-950 dark:text-zinc-50">
+          <div
+            data-lenis-prevent
+            className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 p-5 shadow-2xl space-y-4 text-slate-950 dark:text-zinc-50"
+          >
             {/* Header */}
             <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-3">
               <div className="min-w-0">
