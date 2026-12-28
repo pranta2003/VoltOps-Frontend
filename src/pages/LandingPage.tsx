@@ -920,6 +920,10 @@ export function LandingPage() {
               style={{ objectPosition: "50% 25%" }}
             />
           </video>
+
+          {/* Directional bottom-left vignette only — upper & center-right 75% stays vivid */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050807]/85 via-[#050807]/25 to-[#050807]/30" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_58%_52%_at_16%_88%,rgba(5,8,7,0.72)_0%,transparent_72%)]" />
         </div>
 
         {/* ── LIGHT MODE: AGRICHAIN-INSPIRED EDITORIAL SPLIT HERO ── */}
