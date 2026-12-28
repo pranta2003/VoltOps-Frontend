@@ -943,7 +943,16 @@ export function LandingPage() {
         >
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center text-left">
             {/* Left Column (lg:col-span-6, left-aligned) */}
-            <div className="lg:col-span-6 space-y-6">
+            <div className="lg:col-span-6 space-y-5">
+              {/* Minimal Subtle Eyebrow */}
+              <motion.div
+                variants={heroItemVariants}
+                className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] uppercase text-emerald-800"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                <span>LIVE COMMERCIAL DISPATCH</span>
+              </motion.div>
+
               {/* Editorial Headline */}
               <motion.h1
                 variants={heroItemVariants}
