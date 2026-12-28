@@ -225,3 +225,27 @@ test("Dark Mode hero uses Farmora-inspired 50/50 editorial split and removes bac
   assert.ok(heroBlock.includes("dark:grid lg:grid-cols-2"), "Dark Mode hero must use 50/50 split grid");
   assert.ok(heroBlock.includes("/images/hero-facility-dark.jpg"), "Dark Mode hero must render /images/hero-facility-dark.jpg full-bleed on right half");
 });
+
+test("Hero V2 photography assets are valid JPEGs and obsolete LightHeroVisual is removed", () => {
+  assert.equal(
+    fs.existsSync(path.join(root, "src/components/landing/LightHeroVisual.tsx")),
+    false,
+    "Coded browser mockup LightHeroVisual.tsx must be deleted"
+  );
+
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
+  assert.ok(!landing.includes("LightHeroVisual"), "LandingPage must not reference LightHeroVisual");
+
+  for (const rel of [
+    "public/images/hero-facility-light.jpg",
+    "public/images/hero-facility-dark.jpg",
+  ]) {
+    const full = path.join(root, rel);
+    assert.ok(fs.existsSync(full), `Missing hero image: ${rel}`);
+    const buf = fs.readFileSync(full);
+    assert.ok(buf.length > 50_000, `${rel} must be a real high-res image (>50KB)`);
+    assert.equal(buf[0], 0xff, `${rel} must start with JPEG SOI marker`);
+    assert.equal(buf[1], 0xd8, `${rel} must have JPEG SOI marker`);
+    assert.equal(buf[2], 0xff, `${rel} must have JPEG marker prefix`);
+  }
+});
