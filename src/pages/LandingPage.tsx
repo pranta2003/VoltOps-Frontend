@@ -6,7 +6,6 @@ import { useAuth } from "../context/AuthContext";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { SpotlightCard } from "../components/landing/SpotlightCard";
 import { AnimatedCounter } from "../components/landing/AnimatedCounter";
-import { LightHeroVisual } from "../components/landing/LightHeroVisual";
 import { DottedSkylineCanvas } from "../components/landing/DottedSkylineCanvas";
 import { FairBillingPolicy } from "../components/FairBillingPolicy";
 import { COVERAGE_PLANS } from "../config/coveragePricing";
@@ -996,12 +995,16 @@ export function LandingPage() {
               </motion.div>
             </div>
 
-            {/* Right Column (lg:col-span-7) — VoltOps Live Dispatch App Preview */}
+            {/* Right Column — Real Commercial Facility Photograph */}
             <motion.div
               variants={heroItemVariants}
               className="lg:col-span-7 flex justify-center lg:justify-end pt-4 lg:pt-0"
             >
-              <LightHeroVisual shouldReduceMotion={shouldReduceMotion ?? false} />
+              <img
+                src="/images/hero-facility-light.jpg"
+                alt="Commercial facility electrical panel inspection"
+                className="w-full aspect-[4/3] object-cover rounded-2xl border border-slate-200/80 shadow-sm"
+              />
             </motion.div>
           </div>
         </motion.div>
