@@ -1022,17 +1022,15 @@ export function LandingPage() {
               {/* CTA Buttons */}
               <motion.div
                 variants={heroItemVariants}
-                className="flex flex-wrap items-center justify-center gap-4 pt-7"
+                className="flex flex-wrap items-center gap-6 pt-8"
               >
-                <motion.a
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                <a
                   href="#packages"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-sm bg-emerald-500 text-zinc-950 shadow-[0_8px_28px_-6px_rgba(16,185,129,0.5)] hover:bg-emerald-400 transition-all group focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-zinc-950"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm bg-emerald-500 text-[#0b1311] hover:bg-emerald-400 transition-colors group focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-[#111917]"
                 >
                   <span>Choose a plan</span>
                   <ArrowRightIcon size={15} className="group-hover:translate-x-0.5 transition-transform" />
-                </motion.a>
+                </a>
                 <a
                   href="#how"
                   className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full font-semibold text-sm border border-white/20 text-white/95 bg-zinc-950/35 hover:bg-white/15 backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-white/40 focus:ring-offset-2 focus:ring-offset-zinc-950"
