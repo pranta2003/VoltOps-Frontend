@@ -1266,10 +1266,7 @@ export function LandingPage() {
             COVERAGE PLANS
           </span>
           <h2 className="text-3xl sm:text-4xl font-space font-bold tracking-tight text-[var(--text-primary)]">
-            Choose your facility{" "}
-            <span className="font-serif-italic font-normal">
-              coverage model
-            </span>
+            Simple, transparent coverage
           </h2>
           <p className="text-sm text-slate-700 dark:text-slate-300">
             Start with ৳0/mo Pay-As-You-Go, save with Office Care Monthly AMC, or lock in 24/7 Priority SLA — all 7 trades included.
