@@ -1008,7 +1008,7 @@ export function LandingPage() {
           variants={heroContainerVariants}
           initial="hidden"
           animate="visible"
-          className="relative z-10 hidden dark:flex items-end min-h-[92vh] max-h-[940px] w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 pb-14 lg:pb-20"
+          className="relative z-10 hidden dark:flex items-end min-h-[82vh] sm:min-h-[92vh] max-h-[940px] w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-28 pb-12 sm:pb-14 lg:pb-20"
         >
           <div className="w-full flex flex-col sm:flex-row sm:items-end justify-between gap-8">
             <div className="max-w-xl text-left">
