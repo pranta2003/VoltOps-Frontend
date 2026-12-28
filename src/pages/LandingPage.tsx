@@ -1016,9 +1016,10 @@ export function LandingPage() {
           {/* Editorial Headline */}
           <motion.h1
             variants={heroItemVariants}
-            className="font-heading font-extrabold text-4xl sm:text-6xl lg:text-[64px] tracking-tight leading-[1.08] text-white max-w-4xl mx-auto drop-shadow-md"
+            className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[58px] tracking-tight leading-[1.06] text-white max-w-3xl mx-auto drop-shadow-[0_2px_18px_rgba(0,0,0,0.45)]"
           >
-            One partner for every commercial facility repair.
+            Facility repairs,{" "}
+            <span className="text-emerald-400">dispatched fast.</span>
           </motion.h1>
 
           {/* Supporting Text */}
