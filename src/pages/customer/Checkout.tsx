@@ -724,60 +724,42 @@ export function Checkout() {
                 Order Summary
               </h2>
 
-              <div className="border-b border-[var(--border)] pb-4 space-y-2 text-xs">
+              <div className="space-y-2.5 text-xs text-[var(--text-secondary)]">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[var(--text-primary)]">
-                    {planPricing.name} ({planPricing.code})
+                    {planPricing.name}
                   </span>
                   <span className="font-mono font-bold text-[var(--text-primary)]">
                     {formatBdt(baseAmount)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                  <span>{isPayAsYouGo ? "Billing: Pay Per Job" : `Schedule: ${billingPeriod}`}</span>
-                  <span>{planPricing.includedVisitsLabel}</span>
-                </div>
-                {isPayAsYouGo ? (
-                  <div className="flex items-center justify-between text-[11px] text-teal-700 dark:text-teal-400">
-                    <span>Inspection / Visit Fee:</span>
-                    <span className="font-bold">৳350 / job (+ Flat-Rate)</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between text-[11px] text-emerald-600 dark:text-emerald-400">
-                      <span>Commitment:</span>
-                      <span className="font-bold">{planPricing.arrivalSlaLabel}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                      <span>Preventive Checkups:</span>
-                      <span className="font-semibold">{planPricing.preventiveCheckupsLabel}</span>
-                    </div>
-                    {planPricing.flatRateDiscountPct > 0 && (
-                      <div className="flex items-center justify-between text-[11px] text-emerald-600 dark:text-emerald-400">
-                        <span>Member Benefit:</span>
-                        <span className="font-bold">{planPricing.flatRateDiscountLabel}</span>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
 
-              {/* Price Calculation */}
-              <div className="space-y-2 text-xs text-[var(--text-secondary)]">
-                <div className="flex items-center justify-between">
-                  <span>Subtotal</span>
-                  <span className="font-mono">{formatBdt(baseAmount)}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>VAT / Regulatory Fee (5%)</span>
-                  <span className="font-mono">{formatBdt(vatAmount)}</span>
-                </div>
-                <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between font-bold text-sm text-[var(--text-primary)]">
-                  <span>{isPayAsYouGo ? "Total Due Today" : "Total Amount"}</span>
+                {!isPayAsYouGo && (
+                  <div className="flex items-center justify-between">
+                    <span>Subtotal ({billingPeriod})</span>
+                    <span className="font-mono">{formatBdt(baseAmount)}</span>
+                  </div>
+                )}
+
+                {vatAmount > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span>VAT (5%)</span>
+                    <span className="font-mono">{formatBdt(vatAmount)}</span>
+                  </div>
+                )}
+
+                <div className="pt-2.5 border-t border-[var(--border)] flex items-center justify-between font-bold text-sm text-[var(--text-primary)]">
+                  <span>Total Due Today</span>
                   <span className="font-mono text-base text-emerald-600 dark:text-emerald-400">
                     {formatBdt(totalAmount)}
                   </span>
                 </div>
+
+                {isPayAsYouGo && (
+                  <p className="text-[11px] text-[var(--text-muted)] pt-0.5">
+                    ৳350 visit fee applies per job.
+                  </p>
+                )}
               </div>
             </div>
 
