@@ -26,6 +26,16 @@ export function DemonstrationReceiptModal({
     minute: "2-digit",
   });
 
+  const statusLabel =
+    purchase.paymentStatus === "ACTIVE_FREE" || purchase.totalAmount === 0
+      ? "Active"
+      : "Paid";
+
+  const isPreviewReceipt =
+    purchase.paymentMethod === "DEMO_PAYMENT" ||
+    purchase.paymentStatus === "DEMO_PAID" ||
+    purchase.paymentStatus === "ACTIVE_FREE";
+
   return (
     <div data-lenis-prevent className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
       <div
@@ -53,15 +63,12 @@ export function DemonstrationReceiptModal({
                 <h3 className="font-heading font-extrabold text-lg text-[var(--text-primary)]">
                   VoltOps
                 </h3>
-                <p className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">
-                  Commercial Facility Coordination
-                </p>
               </div>
             </div>
 
             <div className="text-right">
-              <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold font-mono bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                {purchase.paymentStatus}
+              <span className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                {statusLabel}
               </span>
               <div className="text-[10px] text-[var(--text-muted)] mt-1 font-mono">
                 {purchase.receiptId}
