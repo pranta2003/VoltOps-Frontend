@@ -25,6 +25,7 @@ const DispatcherDashboard = lazy(() => import("./pages/dispatcher/DispatcherDash
 const ServiceRequests = lazy(() => import("./pages/dispatcher/ServiceRequests").then((m) => ({ default: m.ServiceRequests })));
 const WorkOrders = lazy(() => import("./pages/dispatcher/WorkOrders").then((m) => ({ default: m.WorkOrders })));
 const TechnicianRoster = lazy(() => import("./pages/dispatcher/TechnicianRoster").then((m) => ({ default: m.TechnicianRoster })));
+const ZoneAvailability = lazy(() => import("./pages/dispatcher/ZoneAvailability").then((m) => ({ default: m.ZoneAvailability })));
 const DispatcherSchedule = lazy(() => import("./pages/dispatcher/DispatcherSchedule").then((m) => ({ default: m.DispatcherSchedule })));
 const DispatchAuditLog = lazy(() => import("./pages/dispatcher/DispatchAuditLog").then((m) => ({ default: m.DispatchAuditLog })));
 
@@ -189,6 +190,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={["DISPATCHER"]}>
                     <TechnicianRoster />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/dispatcher/availability"
+                element={
+                  <ProtectedRoute allowedRoles={["DISPATCHER"]}>
+                    <ZoneAvailability />
                   </ProtectedRoute>
                 }
               />
