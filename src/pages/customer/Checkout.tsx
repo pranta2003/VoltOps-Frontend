@@ -492,24 +492,14 @@ export function Checkout() {
           </Link>
         </div>
 
-        {/* Page Title & Status */}
-        <div className="border-b border-[var(--border)] pb-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-[var(--text-primary)]">
-                Confirm Coverage Plan
-              </h1>
-              <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-                Establish commercial maintenance coverage and physical arrival SLA for your facility.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 flex items-center gap-1.5">
-                <span>Plan Selection Verified</span>
-              </span>
-            </div>
-          </div>
+        {/* Page Title */}
+        <div className="border-b border-[var(--border)] pb-4">
+          <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-[var(--text-primary)]">
+            Confirm Coverage Plan
+          </h1>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+            Choose your plan and confirm facility details.
+          </p>
         </div>
 
         {/* Main Grid: Plan & Details (Left) + Order Summary & Payment (Right) */}
