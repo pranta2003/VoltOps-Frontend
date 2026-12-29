@@ -67,12 +67,10 @@ export const ZoneTradeMatchPanel: FC<ZoneTradeMatchPanelProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 tabular-nums">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 tabular-nums">
             {availableCount} Available
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 tabular-nums">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 tabular-nums">
             {busyCount} Busy
           </span>
         </div>
@@ -162,8 +160,7 @@ export const ZoneTradeMatchPanel: FC<ZoneTradeMatchPanelProps> = ({
                             <span className="text-xs font-bold text-slate-950 dark:text-zinc-50 truncate">
                               {tech.name}
                             </span>
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
                               Available
                             </span>
                             {isRecommended && available.length > 1 && (
@@ -221,8 +218,7 @@ export const ZoneTradeMatchPanel: FC<ZoneTradeMatchPanelProps> = ({
                           <span className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">
                             {tech.name}
                           </span>
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 font-mono tabular-nums">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 font-mono tabular-nums">
                             {woCode ? `Busy · ${woCode}` : "Busy"}
                           </span>
                         </div>

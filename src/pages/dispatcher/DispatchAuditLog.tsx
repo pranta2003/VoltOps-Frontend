@@ -6,9 +6,9 @@ import { extractApiErrorMessage } from "../../utils/apiError";
 import {
   filterAuditNoise,
   formatAuditActionLabel,
+  formatAuditSentence,
   formatAuditTimestamp,
   getAuditActionBadgeClass,
-  getAuditSeverityBadgeClass,
   resolveAuditActor,
   resolveAuditSummary,
   resolveAuditTarget,
@@ -16,10 +16,8 @@ import {
 import {
   SearchIcon,
   XIcon,
-  DownloadIcon,
   AlertTriangleIcon,
   ChevronDownIcon,
-  EyeIcon,
 } from "../../components/Icons";
 
 export function DispatchAuditLog() {
@@ -30,7 +28,6 @@ export function DispatchAuditLog() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedAction, setSelectedAction] = useState<string>("ALL");
-  const [selectedSeverity, setSelectedSeverity] = useState<string>("ALL");
   const [inspectEvent, setInspectEvent] = useState<DispatchEventLog | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -68,22 +65,6 @@ export function DispatchAuditLog() {
     navigator.clipboard.writeText(id);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
-  };
-
-  const handleExportJson = () => {
-    const payload = {
-      exportTimestamp: new Date().toISOString(),
-      source: "VoltOps Dispatcher Operations Audit Trail",
-      recordCount: filteredEvents.length,
-      records: filteredEvents,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `voltops-dispatch-audit-${new Date().toISOString().split("T")[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const visibleEvents = useMemo(() => filterAuditNoise(events), [events]);
@@ -125,13 +106,9 @@ export function DispatchAuditLog() {
         return false;
       }
 
-      if (selectedSeverity !== "ALL" && ev.severity !== selectedSeverity) {
-        return false;
-      }
-
       return true;
     });
-  }, [visibleEvents, searchQuery, selectedAction, selectedSeverity]);
+  }, [visibleEvents, searchQuery, selectedAction]);
 
   const inspectActor = inspectEvent ? resolveAuditActor(inspectEvent) : "";
   const inspectTarget = inspectEvent ? resolveAuditTarget(inspectEvent) : "";
@@ -141,22 +118,11 @@ export function DispatchAuditLog() {
     <Layout
       title="Audit Log"
       action={
-        <div className="flex items-center gap-2">
-          {!isOffline && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20">
-              Live API
-            </span>
-          )}
-
-          <button
-            type="button"
-            onClick={handleExportJson}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50 hover:border-slate-400 dark:hover:border-white/20 active:scale-95 transition-all shadow-xs"
-          >
-            <DownloadIcon size={13} />
-            <span>Export JSON</span>
-          </button>
-        </div>
+        !isOffline ? (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20">
+            Live API
+          </span>
+        ) : undefined
       }
     >
       <div className="space-y-4 pb-24">
@@ -223,24 +189,6 @@ export function DispatchAuditLog() {
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-zinc-400 pointer-events-none"
               />
             </div>
-
-            <div className="relative">
-              <select
-                value={selectedSeverity}
-                onChange={(e) => setSelectedSeverity(e.target.value)}
-                aria-label="Filter by severity"
-                className="text-xs py-2 pl-3 pr-8 rounded-lg bg-slate-100/80 border border-slate-300 text-slate-950 font-medium focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 dark:bg-zinc-950 dark:border-white/10 dark:text-zinc-50 appearance-none"
-              >
-                <option value="ALL">All severities</option>
-                <option value="CRITICAL">Critical</option>
-                <option value="WARNING">Warning</option>
-                <option value="INFO">Info</option>
-              </select>
-              <ChevronDownIcon
-                size={13}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-zinc-400 pointer-events-none"
-              />
-            </div>
           </div>
         </div>
 
@@ -254,58 +202,34 @@ export function DispatchAuditLog() {
             No audit events match current filters.
           </div>
         ) : (
-          <div className="bg-white border border-slate-300 border-t-4 border-t-emerald-500 rounded-xl shadow-md overflow-hidden dark:bg-zinc-900 dark:border-white/5 dark:border-t-white/5 dark:shadow-none divide-y divide-slate-200 dark:divide-white/5">
+          <div className="bg-white border border-slate-300 border-t-4 border-t-emerald-500 rounded-xl shadow-md overflow-hidden dark:bg-zinc-900 dark:border-white/5 dark:border-t-white/5 dark:shadow-none divide-y divide-slate-200/80 dark:divide-white/5">
             {filteredEvents.map((ev) => {
-              const actor = resolveAuditActor(ev);
-              const target = resolveAuditTarget(ev);
-              const summary = resolveAuditSummary(ev);
               const formattedTime = formatAuditTimestamp(ev.timestamp || ev.createdAt);
               const actionLabel = formatAuditActionLabel(ev.action);
+              const sentence = formatAuditSentence(ev);
 
               return (
                 <div
                   key={ev.id}
                   onClick={() => setInspectEvent(ev)}
-                  className="px-4 py-3 odd:bg-white even:bg-slate-50/70 hover:bg-emerald-50/40 dark:odd:bg-zinc-900 dark:even:bg-zinc-900 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer text-xs"
+                  className="px-4 py-3 hover:bg-emerald-50/40 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer text-xs"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="tabular-nums text-[11px] text-slate-500 dark:text-zinc-400 font-medium shrink-0">
-                          {formattedTime}
-                        </span>
-                        <span className="text-slate-300 dark:text-zinc-700" aria-hidden="true">·</span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${getAuditActionBadgeClass(
-                            ev.action,
-                            ev.severity
-                          )}`}
-                        >
-                          {actionLabel}
-                        </span>
-                        {(actor || target) && (
-                          <>
-                            <span className="text-slate-300 dark:text-zinc-700" aria-hidden="true">·</span>
-                            <span className="text-xs text-slate-800 dark:text-zinc-200 truncate">
-                              {actor && <span className="font-semibold text-slate-950 dark:text-zinc-50">{actor}</span>}
-                              {actor && target && (
-                                <span className="mx-1.5 text-slate-400 dark:text-zinc-500">→</span>
-                              )}
-                              {target && (
-                                <span className="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                                  {target}
-                                </span>
-                              )}
-                            </span>
-                          </>
-                        )}
-                      </div>
-
-                      {summary && (
-                        <p className="text-xs text-slate-600 dark:text-zinc-400 truncate">
-                          {summary}
-                        </p>
-                      )}
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 min-w-0 flex-1">
+                      <span className="tabular-nums text-[11px] text-slate-500 dark:text-zinc-400 font-medium shrink-0 sm:w-[110px]">
+                        {formattedTime}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${getAuditActionBadgeClass(
+                          ev.action,
+                          ev.severity
+                        )}`}
+                      >
+                        {actionLabel}
+                      </span>
+                      <span className="text-xs text-slate-800 dark:text-zinc-200 truncate min-w-0 flex-1">
+                        {sentence}
+                      </span>
                     </div>
 
                     <button
@@ -314,10 +238,9 @@ export function DispatchAuditLog() {
                         e.stopPropagation();
                         setInspectEvent(ev);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 hover:text-slate-950 dark:hover:text-zinc-50 hover:bg-slate-100 dark:hover:bg-zinc-700 transition-all shrink-0"
+                      className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors shrink-0"
                     >
-                      <EyeIcon size={12} />
-                      <span>View</span>
+                      Details
                     </button>
                   </div>
                 </div>
@@ -361,60 +284,54 @@ export function DispatchAuditLog() {
 
             {/* Content */}
             <div className="p-4 space-y-3.5 flex-1 text-xs">
-              <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950">
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getAuditActionBadgeClass(
-                    inspectEvent.action,
-                    inspectEvent.severity
-                  )}`}
-                >
-                  {formatAuditActionLabel(inspectEvent.action)}
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getAuditSeverityBadgeClass(
-                    inspectEvent.severity
-                  )}`}
-                >
-                  {inspectEvent.severity}
-                </span>
-              </div>
-
-              {(inspectActor || inspectTarget || inspectSummary) && (
-                <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 space-y-3 text-xs">
-                  {inspectActor && (
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
-                        Actor
-                      </span>
-                      <span className="font-semibold text-slate-950 dark:text-zinc-50 mt-0.5 block">
-                        {inspectActor}
-                      </span>
-                    </div>
-                  )}
-
-                  {inspectTarget && (
-                    <div className={inspectActor ? "pt-2.5 border-t border-slate-200 dark:border-white/5" : ""}>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
-                        Target
-                      </span>
-                      <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5 block">
-                        {inspectTarget}
-                      </span>
-                    </div>
-                  )}
-
-                  {inspectSummary && (
-                    <div className={inspectActor || inspectTarget ? "pt-2.5 border-t border-slate-200 dark:border-white/5" : ""}>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
-                        Summary
-                      </span>
-                      <p className="text-slate-700 dark:text-zinc-300 mt-0.5 leading-relaxed">
-                        {inspectSummary}
-                      </p>
-                    </div>
-                  )}
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 space-y-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                    Action
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getAuditActionBadgeClass(
+                      inspectEvent.action,
+                      inspectEvent.severity
+                    )}`}
+                  >
+                    {formatAuditActionLabel(inspectEvent.action)}
+                  </span>
                 </div>
-              )}
+
+                {inspectActor && (
+                  <div className="pt-2.5 border-t border-slate-200 dark:border-white/5 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                      Person
+                    </span>
+                    <span className="font-semibold text-slate-950 dark:text-zinc-50 text-right">
+                      {inspectActor}
+                    </span>
+                  </div>
+                )}
+
+                {inspectTarget && (
+                  <div className="pt-2.5 border-t border-slate-200 dark:border-white/5 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                      Reference
+                    </span>
+                    <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 text-right">
+                      {inspectTarget}
+                    </span>
+                  </div>
+                )}
+
+                {inspectSummary && (
+                  <div className="pt-2.5 border-t border-slate-200 dark:border-white/5 space-y-1">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">
+                      Details
+                    </span>
+                    <p className="text-slate-800 dark:text-zinc-200 leading-relaxed">
+                      {inspectSummary}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Footer */}
