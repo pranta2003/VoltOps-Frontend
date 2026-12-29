@@ -277,8 +277,8 @@ export function TechnicianDashboard() {
           </div>
         )}
 
-        {/* ── Status Metric Cards (Restrained Operational Typography) ────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        {/* ── Assigned Workload Summary ───────────────────────────────────── */}
+        <div className="grid grid-cols-1 gap-3.5">
           <Link to="/technician/jobs" className="block transition-transform hover:-translate-y-0.5">
             <MetricCard
               label="Assigned Workload"
@@ -286,44 +286,6 @@ export function TechnicianDashboard() {
               subtext={`${jobs.filter((j) => j.status === "TRAVELLING").length} En Route · ${jobs.filter((j) => j.status === "ASSIGNED").length} Dispatched`}
               icon={WrenchIcon}
               trend={{ direction: "up", label: "Today's Schedule" }}
-            />
-          </Link>
-
-          <div className="transition-transform hover:-translate-y-0.5">
-            <MetricCard
-              label="Transit SLA"
-              value={(() => {
-                if (!enRouteJob) return "On Standby";
-                if (enRouteJob.isSlaBreached) return "Expired";
-                const remaining =
-                  typeof enRouteJob.arrivalSlaRemainingMinutes === "number"
-                    ? enRouteJob.arrivalSlaRemainingMinutes
-                    : (enRouteJob as any).slaDeadline
-                    ? Math.max(0, Math.round((new Date((enRouteJob as any).slaDeadline).getTime() - Date.now()) / 60000))
-                    : null;
-                return remaining !== null && !Number.isNaN(remaining) ? `${remaining}m left` : "Active";
-              })()}
-              subtext={
-                enRouteJob
-                  ? `Target: 30–40m · ${enRouteJob.assetName}`
-                  : "No Active Transit Alarm"
-              }
-              icon={ClockIcon}
-              alert={!!enRouteJob && (enRouteJob.isSlaBreached || (enRouteJob.arrivalSlaRemainingMinutes ?? 0) <= 5)}
-              trend={{
-                direction: enRouteJob ? (enRouteJob.isSlaBreached ? "down" : "neutral") : "neutral",
-                label: enRouteJob ? (enRouteJob.isSlaBreached ? "SLA Breached" : "Arrival Active") : "Standby",
-              }}
-            />
-          </div>
-
-          <Link to="/technician/skills" className="block transition-transform hover:-translate-y-0.5">
-            <MetricCard
-              label="Passport Status"
-              value="Certified"
-              subtext="DOE Master Electrician · Active"
-              icon={ShieldCheckIcon}
-              trend={{ direction: "neutral", label: "Tier 1 Active" }}
             />
           </Link>
         </div>
