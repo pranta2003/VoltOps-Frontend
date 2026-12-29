@@ -202,58 +202,34 @@ export function DispatchAuditLog() {
             No audit events match current filters.
           </div>
         ) : (
-          <div className="bg-white border border-slate-300 border-t-4 border-t-emerald-500 rounded-xl shadow-md overflow-hidden dark:bg-zinc-900 dark:border-white/5 dark:border-t-white/5 dark:shadow-none divide-y divide-slate-200 dark:divide-white/5">
+          <div className="bg-white border border-slate-300 border-t-4 border-t-emerald-500 rounded-xl shadow-md overflow-hidden dark:bg-zinc-900 dark:border-white/5 dark:border-t-white/5 dark:shadow-none divide-y divide-slate-200/80 dark:divide-white/5">
             {filteredEvents.map((ev) => {
-              const actor = resolveAuditActor(ev);
-              const target = resolveAuditTarget(ev);
-              const summary = resolveAuditSummary(ev);
               const formattedTime = formatAuditTimestamp(ev.timestamp || ev.createdAt);
               const actionLabel = formatAuditActionLabel(ev.action);
+              const sentence = formatAuditSentence(ev);
 
               return (
                 <div
                   key={ev.id}
                   onClick={() => setInspectEvent(ev)}
-                  className="px-4 py-3 odd:bg-white even:bg-slate-50/70 hover:bg-emerald-50/40 dark:odd:bg-zinc-900 dark:even:bg-zinc-900 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer text-xs"
+                  className="px-4 py-3 hover:bg-emerald-50/40 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer text-xs"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="tabular-nums text-[11px] text-slate-500 dark:text-zinc-400 font-medium shrink-0">
-                          {formattedTime}
-                        </span>
-                        <span className="text-slate-300 dark:text-zinc-700" aria-hidden="true">·</span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${getAuditActionBadgeClass(
-                            ev.action,
-                            ev.severity
-                          )}`}
-                        >
-                          {actionLabel}
-                        </span>
-                        {(actor || target) && (
-                          <>
-                            <span className="text-slate-300 dark:text-zinc-700" aria-hidden="true">·</span>
-                            <span className="text-xs text-slate-800 dark:text-zinc-200 truncate">
-                              {actor && <span className="font-semibold text-slate-950 dark:text-zinc-50">{actor}</span>}
-                              {actor && target && (
-                                <span className="mx-1.5 text-slate-400 dark:text-zinc-500">→</span>
-                              )}
-                              {target && (
-                                <span className="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                                  {target}
-                                </span>
-                              )}
-                            </span>
-                          </>
-                        )}
-                      </div>
-
-                      {summary && (
-                        <p className="text-xs text-slate-600 dark:text-zinc-400 truncate">
-                          {summary}
-                        </p>
-                      )}
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 min-w-0 flex-1">
+                      <span className="tabular-nums text-[11px] text-slate-500 dark:text-zinc-400 font-medium shrink-0 sm:w-[110px]">
+                        {formattedTime}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${getAuditActionBadgeClass(
+                          ev.action,
+                          ev.severity
+                        )}`}
+                      >
+                        {actionLabel}
+                      </span>
+                      <span className="text-xs text-slate-800 dark:text-zinc-200 truncate min-w-0 flex-1">
+                        {sentence}
+                      </span>
                     </div>
 
                     <button
@@ -262,10 +238,9 @@ export function DispatchAuditLog() {
                         e.stopPropagation();
                         setInspectEvent(ev);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 hover:text-slate-950 dark:hover:text-zinc-50 hover:bg-slate-100 dark:hover:bg-zinc-700 transition-all shrink-0"
+                      className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors shrink-0"
                     >
-                      <EyeIcon size={12} />
-                      <span>View</span>
+                      Details
                     </button>
                   </div>
                 </div>
