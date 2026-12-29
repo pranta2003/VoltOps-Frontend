@@ -127,6 +127,14 @@ All forms, work orders, technician skill passports, schedules, matching rules, a
 
 ## 7. Design & Engineering Standards
 
+### Permanent Anti-AI-Slop & Minimal UI Rule (All Agents & Contributors)
+- **ANTI-AI-SLOP & MINIMAL COPY RULE**:
+  1. Never repeat the same fact twice on one screen (e.g., do not repeat price/visit fee/rework policy in a plan card, a callout box, an order summary, AND a bullet box).
+  2. Every card must follow strict word budgets: Feature cards = Icon + Title + 1 short line (`<= 8` words), zero repeated badges. Info/Policy cards = Title (`<= 4` words) + 1 plain-English sentence (`<= 14` words).
+  3. Use plain everyday English—ban robotic/internal jargon (`canonical trades`, `unbounded`, `triage breakdown`, `dispatcher intake & work order generation`, `5% Prototype Rate`, `ACTIVE_FREE`, `COMMERCIAL FACILITY COORDINATION`).
+  4. Never render raw database CUIDs/UUIDs (e.g., `cmy87hi4a0009xorh2zff5r0p`) in UI headings or badges—always format a human-readable short code (e.g., `#5R0P` or `REQ-5R0P`).
+  5. Never dump large multi-card monitoring grids onto the main Dashboard overview—give heavy operational views their own dedicated sidebar route and keep the overview clean.
+
 - **Internal Dashboards**:
   - Must adhere to a clean, structured, enterprise B2B aesthetic.
   - Primary brand tokens: `#1F4B5B` (`bg-brand`), hover `#153742` (`bg-brand-dark`), accent `#3D7186`.
