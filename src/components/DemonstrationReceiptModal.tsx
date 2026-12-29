@@ -1,7 +1,7 @@
 import React from "react";
 import { CustomerPurchase } from "../types";
 import { formatBdt } from "../config/coveragePricing";
-import { XIcon, PrinterIcon, ShieldCheckIcon, CheckCircleIcon } from "./Icons";
+import { XIcon, PrinterIcon, CheckCircleIcon } from "./Icons";
 
 interface DemonstrationReceiptModalProps {
   purchase: CustomerPurchase;
@@ -76,13 +76,11 @@ export function DemonstrationReceiptModal({
             </div>
           </div>
 
-          {/* Honest Demonstration Disclaimer */}
-          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-800 dark:text-amber-300 flex items-center gap-2">
-            <ShieldCheckIcon size={14} className="shrink-0 text-amber-600" />
-            <span>
-              <strong>Demonstration Receipt:</strong> Simulated subscription checkout in Local Preview Mode. No real funds were charged.
-            </span>
-          </div>
+          {isPreviewReceipt && (
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Preview mode — no payment charged.
+            </p>
+          )}
         </div>
 
         {/* Customer & Transaction Metadata */}
