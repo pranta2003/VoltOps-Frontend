@@ -21,8 +21,6 @@ import {
   CreditCardIcon,
   ArrowRightIcon,
   BuildingIcon,
-  ClockIcon,
-  ZapIcon,
   PhoneIcon,
   MailIcon,
   LockIcon,
@@ -889,50 +887,17 @@ export function Checkout() {
                   </div>
                 </div>
               ) : isPayAsYouGo ? (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-2xl border border-teal-500/30 bg-teal-500/[0.06] space-y-2.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-teal-800 dark:text-teal-300">
-                        Instant Pay-As-You-Go Activation
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/15 text-teal-800 dark:text-teal-300">
-                        NO MONTHLY FEE
-                      </span>
-                    </div>
-                    <ul className="space-y-1.5 text-[11px] text-[var(--text-secondary)]">
-                      <li className="flex items-center gap-2">
-                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
-                        <span>৳0/mo subscription — no upfront payment gateway required</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
-                        <span>৳350 inspection/visit fee + Standard Flat-Rate task pricing</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
-                        <span>Unbounded pay-per-job requests across all 7 trades (08:00–17:00)</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
-                        <span>Includes 7-Day Free Rework guarantee on every completed repair</span>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleActivatePayAsYouGo}
-                    disabled={directActivating}
-                    className="w-full py-3.5 px-4 rounded-xl text-xs font-bold text-white bg-[#1F4B5B] hover:bg-[#153742] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99] disabled:opacity-50"
-                  >
-                    <CheckCircleIcon size={15} />
-                    <span>
-                      {directActivating
-                        ? "Activating Pay-As-You-Go..."
-                        : "Activate Pay-As-You-Go (৳0/mo — Pay Per Job)"}
-                    </span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleActivatePayAsYouGo}
+                  disabled={directActivating}
+                  className="w-full py-3.5 px-4 rounded-xl text-xs font-bold text-white bg-[#1F4B5B] hover:bg-[#153742] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99] disabled:opacity-50"
+                >
+                  <CheckCircleIcon size={15} />
+                  <span>
+                    {directActivating ? "Activating..." : "Activate Pay-As-You-Go"}
+                  </span>
+                </button>
               ) : (
                 <div className="space-y-3">
                   <div role="radiogroup" aria-label="Bangladeshi Payment Methods" className="space-y-2.5">
