@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   filterAuditNoise,
   formatAuditActionLabel,
+  formatAuditSentence,
   formatAuditTimestamp,
   isHiddenAuditNoise,
   resolveAuditActor,
@@ -68,6 +69,33 @@ test("2. Audit log formatting converts enum codes, filters MESSAGE_RECEIVED nois
   assert.equal(formatAuditActionLabel("STAFF_REPORT_SUBMITTED"), "Staff Report");
   assert.equal(formatAuditActionLabel("VERIFICATION_STATUS_CHANGED"), "Credential Review");
   assert.equal(formatAuditActionLabel("CUSTOM_TECH_CHECK"), "Custom Tech Check");
+  assert.equal(formatAuditActionLabel("SUBSCRIPTION_ACTIVATED_PAYG"), "Plan Activated");
+  assert.equal(formatAuditActionLabel("TECH_DISPATCHED"), "Assigned");
+  assert.equal(formatAuditActionLabel("SERVICE_REQUEST_NEW"), "New Request");
+
+  // Strip technical jargon and internal entities from summaries and targets
+  assert.equal(resolveAuditTarget({ targetEntity: "CustomerSubscription" }), "");
+  assert.equal(
+    resolveAuditSummary({
+      summary: "Activated PLAN_A (Pay-As-You-Go, ৳0/mo) via zero_fee_direct (Ref: PAYG-17985123)",
+    }),
+    "Activated Pay-As-You-Go (৳0/mo)"
+  );
+  assert.equal(
+    formatAuditSentence({
+      actorName: "ramin",
+      action: "SUBSCRIPTION_ACTIVATED_PAYG",
+      targetEntity: "CustomerSubscription",
+      summary: "Activated PLAN_A (Pay-As-You-Go, ৳0/mo) via zero_fee_direct (Ref: PAYG-17985123)",
+    }),
+    "ramin activated Pay-As-You-Go (৳0/mo)"
+  );
+
+  // DispatchAuditLog removes Export JSON and All severities clutter
+  const dispatchAudit = readSrc("src/pages/dispatcher/DispatchAuditLog.tsx");
+  assert.equal(dispatchAudit.includes("Export JSON"), false, "DispatchAuditLog must not render Export JSON");
+  assert.equal(dispatchAudit.includes("All severities"), false, "DispatchAuditLog must not render All severities filter");
+  assert.ok(dispatchAudit.includes("formatAuditSentence"), "DispatchAuditLog must use 1-line plain-English sentences");
 
   assert.equal(isHiddenAuditNoise({ action: "MESSAGE_RECEIVED" }), true);
   assert.equal(isHiddenAuditNoise({ action: "STATUS_CHANGED", type: "MESSAGE_RECEIVED" }), true);
