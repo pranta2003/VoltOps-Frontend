@@ -206,6 +206,23 @@ export function formatServiceRequestCode(req: {
 }
 
 /**
+ * Format any raw database CUID/UUID or request ID into a concise UI reference badge (e.g. #5R0P).
+ */
+export function formatShortRequestRef(id: string): string {
+  const cleaned = String(id || "").trim();
+  if (!cleaned) return "#REQ";
+  const segments = cleaned.split(/[-_]/).filter(Boolean);
+  if (segments.length > 1) {
+    const tail = segments[segments.length - 1];
+    if (tail.length <= 6) {
+      return `#${tail.toUpperCase()}`;
+    }
+  }
+  const alnum = cleaned.replace(/[^a-zA-Z0-9]/g, "");
+  return `#${alnum.slice(-4).toUpperCase()}`;
+}
+
+/**
  * Normalize a ServiceRequest payload from either Prisma/backend nested shape or flat local baseline.
  */
 export function normalizeServiceRequest(raw: any): ServiceRequest {
