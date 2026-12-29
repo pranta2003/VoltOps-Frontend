@@ -1127,18 +1127,6 @@ export function LandingPage() {
                     <TradeIcon size={22} />
                   </div>
 
-                  {/* SLA Badge */}
-                  <span
-                    className="inline-flex items-center gap-1 text-[10px] font-bold font-mono px-3 py-0.5 rounded-full uppercase tracking-wider border shadow-xs mx-auto"
-                    style={{
-                      borderColor: `${trade.accentColor}40`,
-                      color: trade.accentColor,
-                      backgroundColor: `${trade.accentColor}12`,
-                    }}
-                  >
-                    {trade.slaBadge}
-                  </span>
-
                   {/* Title */}
                   <h3 className="text-base sm:text-lg font-bold font-service-title text-[var(--text-primary)]">
                     {trade.title}
