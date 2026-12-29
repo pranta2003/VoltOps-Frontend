@@ -808,7 +808,7 @@ export const ServiceRequests: FC = () => {
                   disabled={isSubmitting}
                   className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-sm disabled:opacity-50"
                 >
-                  {isSubmitting ? "Converting..." : "Generate Work Order & Dispatch"}
+                  {isSubmitting ? "Creating..." : "Create Work Order"}
                 </button>
               )}
             </div>
