@@ -7,7 +7,6 @@ import { customerService } from "../../services/customerService";
 import { operationalStore } from "../../services/operationalStore";
 import { clearPendingPlan } from "../../utils/pendingPlan";
 import { extractApiErrorMessage } from "../../utils/apiError";
-import api from "../../api/axios";
 import {
   CheckCircleIcon,
   ArrowRightIcon,
@@ -233,7 +232,11 @@ export function CustomerInvoices() {
         {/* Compact Billing Summary Strip (Outstanding Balance + Active Plan) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* Card 1: Outstanding Balance */}
-          <div className="p-4 rounded-xl border border-slate-300 dark:border-white/5 bg-white dark:bg-zinc-900 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-sm flex items-center justify-between gap-4 border-l-4 border-l-rose-500">
+          <div
+            className={`p-4 rounded-xl border border-slate-300 dark:border-white/5 bg-white dark:bg-zinc-900 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-sm flex items-center justify-between gap-4 border-l-4 ${
+              dueInvoicesCount > 0 ? "border-l-rose-500" : "border-l-emerald-500"
+            }`}
+          >
             <div>
               <span className="text-slate-600 dark:text-zinc-400 text-[11px] font-semibold block">
                 Outstanding Balance
@@ -242,7 +245,13 @@ export function CustomerInvoices() {
                 {formatBDT(outstandingBalance)}
               </div>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-transparent shrink-0">
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                dueInvoicesCount > 0
+                  ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-transparent"
+                  : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-[#10b981] dark:border-transparent"
+              }`}
+            >
               {dueInvoicesCount > 0 ? `${dueInvoicesCount} Due` : "Settled"}
             </span>
           </div>
