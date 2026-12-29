@@ -6,9 +6,9 @@ import { extractApiErrorMessage } from "../../utils/apiError";
 import {
   filterAuditNoise,
   formatAuditActionLabel,
+  formatAuditSentence,
   formatAuditTimestamp,
   getAuditActionBadgeClass,
-  getAuditSeverityBadgeClass,
   resolveAuditActor,
   resolveAuditSummary,
   resolveAuditTarget,
@@ -16,10 +16,8 @@ import {
 import {
   SearchIcon,
   XIcon,
-  DownloadIcon,
   AlertTriangleIcon,
   ChevronDownIcon,
-  EyeIcon,
 } from "../../components/Icons";
 
 export function DispatchAuditLog() {
@@ -30,7 +28,6 @@ export function DispatchAuditLog() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedAction, setSelectedAction] = useState<string>("ALL");
-  const [selectedSeverity, setSelectedSeverity] = useState<string>("ALL");
   const [inspectEvent, setInspectEvent] = useState<DispatchEventLog | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -68,22 +65,6 @@ export function DispatchAuditLog() {
     navigator.clipboard.writeText(id);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
-  };
-
-  const handleExportJson = () => {
-    const payload = {
-      exportTimestamp: new Date().toISOString(),
-      source: "VoltOps Dispatcher Operations Audit Trail",
-      recordCount: filteredEvents.length,
-      records: filteredEvents,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `voltops-dispatch-audit-${new Date().toISOString().split("T")[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const visibleEvents = useMemo(() => filterAuditNoise(events), [events]);
@@ -125,13 +106,9 @@ export function DispatchAuditLog() {
         return false;
       }
 
-      if (selectedSeverity !== "ALL" && ev.severity !== selectedSeverity) {
-        return false;
-      }
-
       return true;
     });
-  }, [visibleEvents, searchQuery, selectedAction, selectedSeverity]);
+  }, [visibleEvents, searchQuery, selectedAction]);
 
   const inspectActor = inspectEvent ? resolveAuditActor(inspectEvent) : "";
   const inspectTarget = inspectEvent ? resolveAuditTarget(inspectEvent) : "";
@@ -141,22 +118,11 @@ export function DispatchAuditLog() {
     <Layout
       title="Audit Log"
       action={
-        <div className="flex items-center gap-2">
-          {!isOffline && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20">
-              Live API
-            </span>
-          )}
-
-          <button
-            type="button"
-            onClick={handleExportJson}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-zinc-50 hover:border-slate-400 dark:hover:border-white/20 active:scale-95 transition-all shadow-xs"
-          >
-            <DownloadIcon size={13} />
-            <span>Export JSON</span>
-          </button>
-        </div>
+        !isOffline ? (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20">
+            Live API
+          </span>
+        ) : undefined
       }
     >
       <div className="space-y-4 pb-24">
@@ -217,24 +183,6 @@ export function DispatchAuditLog() {
                     {formatAuditActionLabel(act)}
                   </option>
                 ))}
-              </select>
-              <ChevronDownIcon
-                size={13}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-zinc-400 pointer-events-none"
-              />
-            </div>
-
-            <div className="relative">
-              <select
-                value={selectedSeverity}
-                onChange={(e) => setSelectedSeverity(e.target.value)}
-                aria-label="Filter by severity"
-                className="text-xs py-2 pl-3 pr-8 rounded-lg bg-slate-100/80 border border-slate-300 text-slate-950 font-medium focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 dark:bg-zinc-950 dark:border-white/10 dark:text-zinc-50 appearance-none"
-              >
-                <option value="ALL">All severities</option>
-                <option value="CRITICAL">Critical</option>
-                <option value="WARNING">Warning</option>
-                <option value="INFO">Info</option>
               </select>
               <ChevronDownIcon
                 size={13}
