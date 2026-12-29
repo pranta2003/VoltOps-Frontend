@@ -455,24 +455,54 @@ export function CustomerInvoices() {
       </div>
 
       {payModalOpen && selectedInvoice && (
-        <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pay Invoice"
+          className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
               <div>
-                <h3 className="font-heading font-bold text-sm text-slate-950 dark:text-zinc-50">
-                  Pay Invoice {selectedInvoice.id}
+                <h3 className="font-heading font-bold text-base text-slate-950 dark:text-zinc-50">
+                  Pay Invoice
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400">
-                  Amount Due: {formatBDT(selectedInvoice.totalAmount)}
+                <p className="text-xs font-mono text-slate-500 dark:text-zinc-400">
+                  {getDisplayInvoiceRef(selectedInvoice)} · {getDisplayWorkOrderRef(selectedInvoice)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPayModalOpen(false)}
-                className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-zinc-400"
+                aria-label="Close payment modal"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-950 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors"
               >
-                Close
+                <XIcon size={16} />
               </button>
+            </div>
+
+            {/* Concise Itemized Breakdown */}
+            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950 space-y-1.5 text-xs">
+              {selectedInvoice.items.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-2 text-slate-700 dark:text-zinc-300">
+                  <span className="truncate">{item.description}</span>
+                  <span className="font-mono font-semibold tabular-nums shrink-0">
+                    {formatBDT(item.totalPrice)}
+                  </span>
+                </div>
+              ))}
+              {selectedInvoice.taxAmount > 0 && (
+                <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-zinc-400">
+                  <span>VAT ({(selectedInvoice.taxRate * 100).toFixed(0)}%)</span>
+                  <span className="font-mono tabular-nums">{formatBDT(selectedInvoice.taxAmount)}</span>
+                </div>
+              )}
+              <div className="pt-2 mt-1 border-t border-slate-200 dark:border-white/10 flex items-center justify-between font-bold text-sm text-slate-950 dark:text-zinc-50">
+                <span>Total Due</span>
+                <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                  {formatBDT(selectedInvoice.totalAmount)}
+                </span>
+              </div>
             </div>
 
             {payError && (
@@ -481,56 +511,79 @@ export function CustomerInvoices() {
               </div>
             )}
 
+            {/* 4 Payment Gateway Tabs */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-              {(["bKash", "Nagad", "Rocket", "SSLCommerz"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setPayMethod(m)}
-                  className={`py-2 px-2 rounded-lg border font-semibold transition-all ${
-                    payMethod === m
-                      ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
-                      : "border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300"
-                  }`}
-                >
-                  {m}
-                </button>
-              ))}
+              {(
+                [
+                  { id: "bKash", activeClass: "border-[#E2136E] bg-[#E2136E]/10 text-[#E2136E] dark:text-[#ff5ea8]" },
+                  { id: "Nagad", activeClass: "border-[#F26522] bg-[#F26522]/10 text-[#d94f0f] dark:text-[#ff8a50]" },
+                  { id: "Rocket", activeClass: "border-[#8C3494] bg-[#8C3494]/10 text-[#8C3494] dark:text-[#d57de0]" },
+                  { id: "SSLCommerz", activeClass: "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" },
+                ] as const
+              ).map((gw) => {
+                const isSelected = payMethod === gw.id;
+                return (
+                  <button
+                    key={gw.id}
+                    type="button"
+                    onClick={() => {
+                      setPayMethod(gw.id);
+                      setPayError(null);
+                    }}
+                    className={`py-2 px-2 rounded-xl border font-bold transition-all ${
+                      isSelected
+                        ? `${gw.activeClass} shadow-xs`
+                        : "border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:border-slate-300 dark:hover:border-white/20"
+                    }`}
+                  >
+                    {gw.id}
+                  </button>
+                );
+              })}
             </div>
 
+            {/* Minimal Input per Gateway */}
             {payMethod !== "SSLCommerz" ? (
-              <div className="space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <label className="font-semibold text-slate-700 dark:text-zinc-300">
-                    {payMethod} Transaction ID
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setTxnId(`TXN-${payMethod.toUpperCase()}-9012`)}
-                    className="text-[11px] font-semibold text-emerald-600 hover:underline"
-                  >
-                    Use Demo ID
-                  </button>
-                </div>
+              <div className="space-y-1.5 text-xs">
+                <label
+                  htmlFor="invoice-wallet-input"
+                  className="font-semibold text-slate-700 dark:text-zinc-300 block"
+                >
+                  {payMethod} Mobile Number
+                </label>
                 <input
-                  type="text"
-                  value={txnId}
-                  onChange={(e) => setTxnId(e.target.value)}
-                  placeholder="Enter Transaction ID..."
-                  className="w-full p-2 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 font-mono"
+                  id="invoice-wallet-input"
+                  type="tel"
+                  value={payerReference}
+                  onChange={(e) => setPayerReference(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 font-mono focus:outline-none focus:border-emerald-500"
                 />
               </div>
             ) : (
-              <p className="text-xs text-slate-600 dark:text-zinc-400">
-                You will be redirected to SSLCommerz EasyCheckout to complete payment.
-              </p>
+              <div className="space-y-1.5 text-xs">
+                <label
+                  htmlFor="invoice-ssl-input"
+                  className="font-semibold text-slate-700 dark:text-zinc-300 block"
+                >
+                  Card / Bank Reference (Optional)
+                </label>
+                <input
+                  id="invoice-ssl-input"
+                  type="text"
+                  value={payerReference}
+                  onChange={(e) => setPayerReference(e.target.value)}
+                  placeholder="Visa / Mastercard / Bangla QR"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
             )}
 
-            <div className="pt-2 flex justify-end gap-2">
+            <div className="pt-2 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPayModalOpen(false)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
               >
                 Cancel
               </button>
@@ -538,9 +591,9 @@ export function CustomerInvoices() {
                 type="button"
                 disabled={isPaying}
                 onClick={handleConfirmPayment}
-                className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:hover:bg-[#34d399] dark:text-zinc-950 text-xs font-bold transition-all shadow-sm disabled:opacity-50"
               >
-                {isPaying ? "Processing..." : payMethod === "SSLCommerz" ? "Continue to SSLCommerz" : "Verify & Pay"}
+                {isPaying ? "Processing…" : `Pay ${formatBDT(selectedInvoice.totalAmount)}`}
               </button>
             </div>
           </div>
