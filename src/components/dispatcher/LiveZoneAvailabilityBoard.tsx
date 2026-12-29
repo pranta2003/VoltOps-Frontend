@@ -77,12 +77,9 @@ export const LiveZoneAvailabilityBoard: FC<LiveZoneAvailabilityBoardProps> = ({
       {/* Compact Board Header & Filters */}
       <div className="p-3.5 sm:p-4 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <h2 className="text-xs sm:text-sm font-bold text-slate-950 dark:text-zinc-50">
-              Live Zone Availability
-            </h2>
-          </div>
+          <h2 className="text-xs sm:text-sm font-bold text-slate-950 dark:text-zinc-50">
+            Live Zone Availability
+          </h2>
 
           {!isLoading && availability && (
             <div className="flex items-center gap-1.5 text-[11px] font-bold tabular-nums">
@@ -224,10 +221,9 @@ export const LiveZoneAvailabilityBoard: FC<LiveZoneAvailabilityBoardProps> = ({
                           {card.available.map((tech) => (
                             <span
                               key={tech.id}
-                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-900 border border-emerald-200/90 dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-500/25"
+                              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-900 border border-emerald-200/90 dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-500/25"
                             >
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                              <span>{tech.name}</span>
+                              {tech.name}
                             </span>
                           ))}
                         </div>
@@ -242,9 +238,8 @@ export const LiveZoneAvailabilityBoard: FC<LiveZoneAvailabilityBoardProps> = ({
                           {card.busy.map((tech) => (
                             <span
                               key={tech.id}
-                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-900 border border-amber-200/90 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-500/25"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-900 border border-amber-200/90 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-500/25"
                             >
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                               <span>{tech.name}</span>
                               {tech.activeWorkOrder?.code && (
                                 <span className="font-mono text-[10px] text-amber-700 dark:text-amber-300">
