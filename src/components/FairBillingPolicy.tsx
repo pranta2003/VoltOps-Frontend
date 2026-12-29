@@ -141,7 +141,7 @@ export function FairBillingPolicy({
       >
         <div>
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-            Fair Billing Policy
+            HOW BILLING WORKS
           </span>
           <h3
             className={
@@ -150,7 +150,7 @@ export function FairBillingPolicy({
                 : "text-base sm:text-lg font-heading font-bold tracking-tight text-slate-950 dark:text-white mt-0.5"
             }
           >
-            Transparent pricing before any tool touches your facility
+            Simple, fair pricing
           </h3>
         </div>
         {!isLanding && (
