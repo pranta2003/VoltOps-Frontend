@@ -134,6 +134,7 @@ All forms, work orders, technician skill passports, schedules, matching rules, a
   3. Use plain everyday English—ban robotic/internal jargon (`canonical trades`, `unbounded`, `triage breakdown`, `dispatcher intake & work order generation`, `5% Prototype Rate`, `ACTIVE_FREE`, `COMMERCIAL FACILITY COORDINATION`).
   4. Never render raw database CUIDs/UUIDs (e.g., `cmy87hi4a0009xorh2zff5r0p`) in UI headings or badges—always format a human-readable short code (e.g., `#5R0P` or `REQ-5R0P`).
   5. Never dump large multi-card monitoring grids onto the main Dashboard overview—give heavy operational views their own dedicated sidebar route and keep the overview clean.
+  6. Never place decorative colored status dots (`●` / `w-2 h-2 rounded-full`) inside every pill, badge, or section heading — let clean typography and subtle pill colors communicate status.
 
 - **Internal Dashboards**:
   - Must adhere to a clean, structured, enterprise B2B aesthetic.
