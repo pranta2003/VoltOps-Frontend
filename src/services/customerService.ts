@@ -382,27 +382,233 @@ export const customerService = {
   },
 
   /**
-   * Fetch customer billing invoices from GET /api/customers/invoices
+   * Fetch customer billing invoices from GET /api/invoices (with /customers/invoices fallback)
+   * and gracefully surface completed work orders with extra parts or Pay-As-You-Go fees.
    */
-  async getInvoices(_customerId?: string): Promise<CustomerApiResponse<Invoice[]>> {
+  async getInvoices(customerId?: string): Promise<CustomerApiResponse<Invoice[]>> {
+    const normalizeInvoice = (raw: any, idx: number): Invoice => {
+      const id = String(raw.id || `INV-${1000 + idx}`);
+      const woObj = raw.workOrder || {};
+      const workOrderId = String(raw.workOrderId || woObj.id || "—");
+      const workOrderCode = String(
+        raw.workOrderCode ||
+          woObj.workOrderNumber ||
+          woObj.code ||
+          (workOrderId.startsWith("WO-")
+            ? workOrderId
+            : workOrderId !== "—"
+            ? `WO-${workOrderId.slice(-6).toUpperCase()}`
+            : "—")
+      );
+      const invoiceCode = String(
+        raw.invoiceNumber ||
+          raw.invoiceCode ||
+          (id.startsWith("INV-") ? id : `INV-${id.slice(-6).toUpperCase()}`)
+      );
+
+      const rawStatus = String(raw.status || "UNPAID").toUpperCase();
+      const status: Invoice["status"] =
+        rawStatus === "PAID"
+          ? "PAID"
+          : rawStatus === "PAYMENT_PENDING" || rawStatus === "PENDING"
+          ? "PAYMENT_PENDING"
+          : rawStatus === "CANCELLED"
+          ? "CANCELLED"
+          : "UNPAID";
+
+      const visitFee = Number(raw.visitFee ?? raw.laborFee ?? raw.baseFee ?? 0) || 0;
+      const extraPartsCost =
+        Number(raw.extraPartsCost ?? raw.partsCost ?? raw.materialsCost ?? 0) || 0;
+      const extraPartsDescription = String(
+        raw.extraPartsDescription || raw.partsDescription || ""
+      ).trim();
+
+      const rawItems = Array.isArray(raw.items)
+        ? raw.items
+        : Array.isArray(raw.lineItems)
+        ? raw.lineItems
+        : [];
+
+      let items: Invoice["items"] = rawItems.map((it: any, i: number) => ({
+        id: String(it.id || `${id}-item-${i + 1}`),
+        description: String(it.description || it.label || it.name || "Service charge"),
+        quantity: Number(it.quantity ?? 1) || 1,
+        unitPrice: Number(it.unitPrice ?? it.amount ?? it.totalPrice ?? 0) || 0,
+        totalPrice: Number(it.totalPrice ?? it.amount ?? it.unitPrice ?? 0) || 0,
+      }));
+
+      if (items.length === 0) {
+        if (visitFee > 0) {
+          items.push({
+            id: `${id}-visit`,
+            description: "Visit / Labor Fee",
+            quantity: 1,
+            unitPrice: visitFee,
+            totalPrice: visitFee,
+          });
+        }
+        if (extraPartsCost > 0) {
+          items.push({
+            id: `${id}-parts`,
+            description: extraPartsDescription
+              ? `Extra Parts — ${extraPartsDescription}`
+              : "Extra Parts / Equipment",
+            quantity: 1,
+            unitPrice: extraPartsCost,
+            totalPrice: extraPartsCost,
+          });
+        }
+        if (items.length === 0) {
+          const fallbackAmt = Number(raw.totalAmount ?? raw.amount ?? raw.subtotal ?? 0) || 0;
+          items.push({
+            id: `${id}-base`,
+            description: String(raw.description || "Commercial Service Charge"),
+            quantity: 1,
+            unitPrice: fallbackAmt,
+            totalPrice: fallbackAmt,
+          });
+        }
+      }
+
+      const itemsSum = items.reduce((s, it) => s + it.totalPrice, 0);
+      const subtotal = Number(raw.subtotal ?? itemsSum) || itemsSum;
+      const taxAmount = Number(raw.taxAmount ?? raw.vatAmount ?? 0) || 0;
+      const taxRate =
+        typeof raw.taxRate === "number"
+          ? raw.taxRate
+          : subtotal > 0 && taxAmount > 0
+          ? Number((taxAmount / subtotal).toFixed(4))
+          : 0;
+      const totalAmount =
+        Number(raw.totalAmount ?? raw.amount ?? subtotal + taxAmount) || subtotal + taxAmount;
+
+      const rawDate = raw.billingDate || raw.issuedAt || raw.createdAt || new Date().toISOString();
+      const parsedDate = new Date(rawDate);
+      const billingDate = Number.isNaN(parsedDate.getTime())
+        ? String(rawDate)
+        : parsedDate.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          });
+
+      return {
+        id,
+        invoiceCode,
+        workOrderId,
+        workOrderCode,
+        customerId: String(raw.customerId || customerId || ""),
+        customerName: String(raw.customerName || woObj.customerName || "Commercial Facility"),
+        assetName: String(raw.assetName || woObj.assetName || "Facility Service"),
+        billingDate,
+        dueDate: String(raw.dueDate || billingDate),
+        status,
+        items,
+        subtotal,
+        taxRate,
+        taxAmount,
+        totalAmount,
+        visitFee: visitFee || undefined,
+        extraPartsCost: extraPartsCost || undefined,
+        extraPartsDescription: extraPartsDescription || undefined,
+        paymentMethod: raw.paymentMethod || raw.method || undefined,
+        payerReference: raw.payerReference || undefined,
+        transactionId: raw.transactionId || raw.tranId || undefined,
+        paidAt: raw.paidAt || undefined,
+        paymentNotice: raw.paymentNotice || undefined,
+      };
+    };
+
+    const mergeDerivedWorkOrderInvoices = (existing: Invoice[]): Invoice[] => {
+      const seenWoIds = new Set(existing.map((inv) => inv.workOrderId));
+      const derived: Invoice[] = [];
+      const localOrders = operationalStore.getWorkOrders();
+      for (const wo of localOrders) {
+        if (seenWoIds.has(wo.id)) continue;
+        if (wo.status !== "COMPLETED") continue;
+        const extraCost = Number((wo.completionReport as any)?.extraPartsCost || 0);
+        const isPayg = wo.coveragePlan === "8hr";
+        const visitFee = isPayg ? 350 : 0;
+        if (extraCost <= 0 && visitFee <= 0) continue;
+
+        const items: Invoice["items"] = [];
+        if (visitFee > 0) {
+          items.push({
+            id: `${wo.id}-visit`,
+            description: "Visit / Labor Fee",
+            quantity: 1,
+            unitPrice: visitFee,
+            totalPrice: visitFee,
+          });
+        }
+        if (extraCost > 0) {
+          const partsLabel = wo.completionReport?.materialsUsed?.trim();
+          items.push({
+            id: `${wo.id}-parts`,
+            description: partsLabel ? `Extra Parts — ${partsLabel}` : "Extra Parts / Equipment",
+            quantity: 1,
+            unitPrice: extraCost,
+            totalPrice: extraCost,
+          });
+        }
+        const subtotal = visitFee + extraCost;
+        const woCode = wo.id.startsWith("WO-") ? wo.id : `WO-${wo.id.slice(-6).toUpperCase()}`;
+        derived.push({
+          id: `INV-${wo.id.slice(-6).toUpperCase()}`,
+          invoiceCode: `INV-${wo.id.slice(-6).toUpperCase()}`,
+          workOrderId: wo.id,
+          workOrderCode: woCode,
+          customerId: wo.customerId || customerId || "",
+          customerName: wo.customerName,
+          assetName: wo.assetName,
+          billingDate: new Date(
+            wo.completionReport?.completedAt || wo.createdAt || Date.now()
+          ).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+          dueDate: "Upon Receipt",
+          status: "UNPAID",
+          items,
+          subtotal,
+          taxRate: 0,
+          taxAmount: 0,
+          totalAmount: subtotal,
+          visitFee: visitFee || undefined,
+          extraPartsCost: extraCost || undefined,
+        });
+      }
+      return [...existing, ...derived];
+    };
+
     try {
-      const res = await api.get("/customers/invoices");
-      const rawData = res.data?.data;
+      let res;
+      try {
+        res = await api.get("/invoices");
+      } catch (err: any) {
+        if (err?.response?.status === 404) {
+          res = await api.get("/customers/invoices");
+        } else {
+          throw err;
+        }
+      }
+      const rawData = res.data?.data ?? res.data;
       const list = Array.isArray(rawData)
         ? rawData
         : Array.isArray(rawData?.invoices)
-          ? rawData.invoices
-          : [];
+        ? rawData.invoices
+        : [];
+      const normalized = list.map((row: any, idx: number) => normalizeInvoice(row, idx));
       return {
         success: true,
-        data: list,
+        data: mergeDerivedWorkOrderInvoices(normalized),
         isOffline: false,
         timestamp: new Date().toISOString(),
       };
     } catch {
+      const localStored = operationalStore
+        .getInvoices()
+        .map((row: any, idx: number) => normalizeInvoice(row, idx));
       return {
         success: true,
-        data: [],
+        data: mergeDerivedWorkOrderInvoices(localStored),
         isOffline: true,
         timestamp: new Date().toISOString(),
       };
