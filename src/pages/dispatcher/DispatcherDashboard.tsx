@@ -20,7 +20,6 @@ import { DonutChart } from "../../components/charts/DonutChart";
 import { HorizontalBarChart } from "../../components/charts/HorizontalBarChart";
 import { MetricCard } from "../../components/MetricCard";
 import { ZoneTradeMatchPanel } from "../../components/dispatcher/ZoneTradeMatchPanel";
-import { LiveZoneAvailabilityBoard } from "../../components/dispatcher/LiveZoneAvailabilityBoard";
 import {
   WrenchIcon,
   AlertTriangleIcon,
@@ -60,7 +59,6 @@ export const DispatcherDashboard: FC = () => {
   const [availabilityError, setAvailabilityError] = useState<string | null>(null);
   const [assigningTechId, setAssigningTechId] = useState<string | null>(null);
   const [assignmentSuccess, setAssignmentSuccess] = useState<string | null>(null);
-  const [availabilityRefreshKey, setAvailabilityRefreshKey] = useState(0);
 
   const assignModalHeadingId = useId();
 
@@ -153,7 +151,6 @@ export const DispatcherDashboard: FC = () => {
             ? `[Local Demo] Dispatched ${tech.name} to ${orderLabel}.`
             : `Dispatched ${tech.name} to ${orderLabel}.`
         );
-        setAvailabilityRefreshKey((k) => k + 1);
         await loadModalAvailability(selectedWorkOrder, assignZone);
         await loadDashboardData();
         setTimeout(() => {
@@ -418,9 +415,6 @@ export const DispatcherDashboard: FC = () => {
             />
           )}
         </div>
-
-        {/* ── Live Zone Availability Board (Mirpur 1 / Mirpur 2 + 7 Trades) ── */}
-        <LiveZoneAvailabilityBoard refreshKey={availabilityRefreshKey} />
 
         {/* ── Pending Completion Reviews Area ────────────────────────────── */}
         {pendingReviews.length > 0 && (
