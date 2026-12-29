@@ -222,6 +222,35 @@ export function resolveAuditSummary(record: AuditRecordLike): string {
   return sanitizeAuditText(raw);
 }
 
+/**
+ * Build a crisp 1-line plain-English activity sentence for an audit row.
+ */
+export function formatAuditSentence(record: AuditRecordLike): string {
+  const actor = resolveAuditActor(record);
+  const target = resolveAuditTarget(record);
+  const summary = resolveAuditSummary(record);
+
+  if (summary) {
+    // If summary already starts with the actor's name, avoid repeating it
+    if (actor && !summary.toLowerCase().startsWith(actor.toLowerCase())) {
+      const lowered = summary.charAt(0).toLowerCase() + summary.slice(1);
+      const base = `${actor} ${lowered}`;
+      return target && !base.toLowerCase().includes(target.toLowerCase())
+        ? `${base} (${target})`
+        : base;
+    }
+    return target && !summary.toLowerCase().includes(target.toLowerCase())
+      ? `${summary} · ${target}`
+      : summary;
+  }
+
+  const label = formatAuditActionLabel(record.action).toLowerCase();
+  if (actor && target) return `${actor} · ${label} · ${target}`;
+  if (actor) return `${actor} · ${label}`;
+  if (target) return `${label} · ${target}`;
+  return formatAuditActionLabel(record.action);
+}
+
 export function getAuditActionBadgeClass(action?: string | null, severity?: string | null): string {
   const upper = String(action || "").toUpperCase();
   const sev = String(severity || "").toUpperCase();
