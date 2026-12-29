@@ -2,7 +2,6 @@ import { useState, useEffect, useId } from "react";
 import { Link } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
-import { MetricCard } from "../components/MetricCard";
 import { HorizontalBarChart } from "../components/charts/HorizontalBarChart";
 import { technicianService } from "../services/technicianService";
 import { formatWorkOrderCode } from "../services/dispatcherService";
@@ -11,8 +10,6 @@ import { CompleteJobModal } from "../components/CompleteJobModal";
 import { WorkOrder } from "../types";
 import {
   WrenchIcon,
-  ClockIcon,
-  ShieldCheckIcon,
   ArrowRightIcon,
   AlertTriangleIcon,
   MapPinIcon,
@@ -277,55 +274,47 @@ export function TechnicianDashboard() {
           </div>
         )}
 
-        {/* ── Status Metric Cards (Restrained Operational Typography) ────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <Link to="/technician/jobs" className="block transition-transform hover:-translate-y-0.5">
-            <MetricCard
-              label="Assigned Workload"
-              value={`${activeJobs.length} Active`}
-              subtext={`${jobs.filter((j) => j.status === "TRAVELLING").length} En Route · ${jobs.filter((j) => j.status === "ASSIGNED").length} Dispatched`}
-              icon={WrenchIcon}
-              trend={{ direction: "up", label: "Today's Schedule" }}
-            />
-          </Link>
-
-          <div className="transition-transform hover:-translate-y-0.5">
-            <MetricCard
-              label="Transit SLA"
-              value={(() => {
-                if (!enRouteJob) return "On Standby";
-                if (enRouteJob.isSlaBreached) return "Expired";
-                const remaining =
-                  typeof enRouteJob.arrivalSlaRemainingMinutes === "number"
-                    ? enRouteJob.arrivalSlaRemainingMinutes
-                    : (enRouteJob as any).slaDeadline
-                    ? Math.max(0, Math.round((new Date((enRouteJob as any).slaDeadline).getTime() - Date.now()) / 60000))
-                    : null;
-                return remaining !== null && !Number.isNaN(remaining) ? `${remaining}m left` : "Active";
-              })()}
-              subtext={
-                enRouteJob
-                  ? `Target: 30–40m · ${enRouteJob.assetName}`
-                  : "No Active Transit Alarm"
-              }
-              icon={ClockIcon}
-              alert={!!enRouteJob && (enRouteJob.isSlaBreached || (enRouteJob.arrivalSlaRemainingMinutes ?? 0) <= 5)}
-              trend={{
-                direction: enRouteJob ? (enRouteJob.isSlaBreached ? "down" : "neutral") : "neutral",
-                label: enRouteJob ? (enRouteJob.isSlaBreached ? "SLA Breached" : "Arrival Active") : "Standby",
-              }}
-            />
+        {/* ── Compact Assigned Workload Summary Bar ─────────────────────── */}
+        <div className="px-4 py-3.5 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-xs dark:shadow-none flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
+              <WrenchIcon size={17} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
+                Assigned Workload
+              </span>
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 mt-0.5">
+                <span className="text-lg font-heading font-bold tabular-nums text-slate-950 dark:text-zinc-50">
+                  {activeJobs.length} Active
+                </span>
+                <span className="text-xs text-slate-600 dark:text-zinc-400 tabular-nums">
+                  {jobs.filter((j) => j.status === "TRAVELLING").length} En Route ·{" "}
+                  {jobs.filter((j) => j.status === "ASSIGNED").length} Dispatched ·{" "}
+                  {completedCount} Completed
+                </span>
+              </div>
+            </div>
           </div>
 
-          <Link to="/technician/skills" className="block transition-transform hover:-translate-y-0.5">
-            <MetricCard
-              label="Passport Status"
-              value="Certified"
-              subtext="DOE Master Electrician · Active"
-              icon={ShieldCheckIcon}
-              trend={{ direction: "neutral", label: "Tier 1 Active" }}
-            />
-          </Link>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                activeJobs.length > 0
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/25"
+                  : "bg-slate-100 text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-white/10"
+              }`}
+            >
+              {activeJobs.length > 0 ? "On Duty" : "Standby"}
+            </span>
+            <Link
+              to="/technician/jobs"
+              className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+            >
+              <span>Schedule</span>
+              <ArrowRightIcon size={12} />
+            </Link>
+          </div>
         </div>
 
         {/* ── Active Priority Spotlight Card (Clean, Concise, with Working Action) ─ */}
