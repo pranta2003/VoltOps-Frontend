@@ -236,3 +236,12 @@ test("5. Admin AuditLog clutter, Security Posture card, and all manual Refresh b
   assert.ok(messagesPage.includes("visibilitychange"));
   assert.ok(messagesPage.includes("setInterval(refreshActive, 8000)"));
 });
+
+test("6. TechnicianDashboard removes Transit SLA and Passport Status cards in favor of compact Assigned Workload bar", () => {
+  const techDash = readSrc("src/pages/TechnicianDashboard.tsx");
+  assert.equal(techDash.includes("Transit SLA"), false, "TechnicianDashboard must not render Transit SLA card");
+  assert.equal(techDash.includes("Passport Status"), false, "TechnicianDashboard must not render Passport Status card");
+  assert.equal(techDash.includes("Arrival Active"), false, "TechnicianDashboard must not render Arrival Active");
+  assert.equal(techDash.includes("Tier 1 Active"), false, "TechnicianDashboard must not render Tier 1 Active");
+  assert.ok(techDash.includes("Assigned Workload"), "TechnicianDashboard must render compact Assigned Workload summary bar");
+});
