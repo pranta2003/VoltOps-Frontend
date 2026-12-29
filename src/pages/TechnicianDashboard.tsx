@@ -2,7 +2,6 @@ import { useState, useEffect, useId } from "react";
 import { Link } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
-import { MetricCard } from "../components/MetricCard";
 import { HorizontalBarChart } from "../components/charts/HorizontalBarChart";
 import { technicianService } from "../services/technicianService";
 import { formatWorkOrderCode } from "../services/dispatcherService";
@@ -11,8 +10,6 @@ import { CompleteJobModal } from "../components/CompleteJobModal";
 import { WorkOrder } from "../types";
 import {
   WrenchIcon,
-  ClockIcon,
-  ShieldCheckIcon,
   ArrowRightIcon,
   AlertTriangleIcon,
   MapPinIcon,
