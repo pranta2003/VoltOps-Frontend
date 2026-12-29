@@ -622,20 +622,20 @@ export function Checkout() {
               </div>
             )}
 
-            {/* 3. Facility & Contact Details */}
+            {/* Facility & Contact Details */}
             <div
               className="rounded-xl border border-[var(--border)] p-5 shadow-xs space-y-4"
               style={{ background: "var(--bg-surface)" }}
             >
               <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                3. Facility deployment location
+                Facility details
               </h2>
 
               <div className="space-y-3 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
-                      Facility Name / Company
+                      Facility / Company
                     </label>
                     <div className="relative">
                       <BuildingIcon size={14} className="absolute left-3 top-2.5 text-[var(--text-muted)]" />
@@ -651,7 +651,7 @@ export function Checkout() {
 
                   <div>
                     <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
-                      Facility Manager Name
+                      Contact Name
                     </label>
                     <input
                       type="text"
@@ -666,7 +666,7 @@ export function Checkout() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
-                      Contact Email
+                      Email
                     </label>
                     <div className="relative">
                       <MailIcon size={14} className="absolute left-3 top-2.5 text-[var(--text-muted)]" />
@@ -682,7 +682,7 @@ export function Checkout() {
 
                   <div>
                     <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
-                      Direct Dispatch Hotline Phone
+                      Phone
                     </label>
                     <div className="relative">
                       <PhoneIcon size={14} className="absolute left-3 top-2.5 text-[var(--text-muted)]" />
@@ -699,7 +699,7 @@ export function Checkout() {
 
                 <div>
                   <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
-                    Facility Physical Address
+                    Address
                   </label>
                   <input
                     type="text"
