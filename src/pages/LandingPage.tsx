@@ -1087,7 +1087,7 @@ export function LandingPage() {
           whileInView="visible"
           viewport={{ once: true, margin: "-40px" }}
           variants={sectionContainerVariants}
-          className="flex flex-wrap justify-center gap-6 items-stretch"
+          className="flex flex-wrap justify-center gap-4 lg:gap-5 items-stretch"
         >
           {CORE_SERVICES.map((trade, index) => {
             const TradeIcon = trade.icon;
@@ -1096,9 +1096,9 @@ export function LandingPage() {
                 key={trade.id}
                 delay={index * 0.06}
                 spotlightColor="rgba(16, 185, 129, 0.16)"
-                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 hover:-translate-y-1 p-6 flex flex-col justify-between text-center group transition-all duration-200"
+                className="w-full sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)] rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 hover:-translate-y-1 p-5 sm:p-6 flex flex-col justify-center text-center group transition-all duration-200"
               >
-                <div className="flex flex-col items-center text-center w-full space-y-3">
+                <div className="flex flex-col items-center text-center w-full space-y-2.5">
                   {/* Trade Icon */}
                   <div
                     className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2.5 transition-transform duration-200 group-hover:scale-110"
