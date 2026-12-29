@@ -599,6 +599,100 @@ export function CustomerInvoices() {
           </div>
         </div>
       )}
+
+      {/* Printable Payment Receipt Modal */}
+      {receiptInvoice && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Payment Receipt"
+          className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-zinc-900 p-6 shadow-2xl space-y-5 print:shadow-none print:border-none">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-4">
+              <div>
+                <h3 className="font-heading font-extrabold text-lg text-slate-950 dark:text-zinc-50">
+                  Payment Receipt
+                </h3>
+                <p className="text-xs font-mono text-slate-500 dark:text-zinc-400 mt-0.5">
+                  {getDisplayInvoiceRef(receiptInvoice)} · {getDisplayWorkOrderRef(receiptInvoice)}
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/25">
+                Paid
+              </span>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-zinc-400">Transaction ID</span>
+                <span className="font-mono font-semibold text-slate-950 dark:text-zinc-100">
+                  {receiptInvoice.transactionId || `TXN-${getDisplayInvoiceRef(receiptInvoice)}`}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-zinc-400">Payment Method</span>
+                <span className="font-semibold text-slate-950 dark:text-zinc-100">
+                  {receiptInvoice.paymentMethod || "Online Payment"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-zinc-400">Date</span>
+                <span className="font-medium text-slate-800 dark:text-zinc-200 tabular-nums">
+                  {receiptInvoice.paidAt
+                    ? new Date(receiptInvoice.paidAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })
+                    : receiptInvoice.billingDate}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950 space-y-1.5 text-xs">
+              {receiptInvoice.items.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-2 text-slate-700 dark:text-zinc-300">
+                  <span className="truncate">{item.description}</span>
+                  <span className="font-mono font-semibold tabular-nums shrink-0">
+                    {formatBDT(item.totalPrice)}
+                  </span>
+                </div>
+              ))}
+              {receiptInvoice.taxAmount > 0 && (
+                <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-zinc-400">
+                  <span>VAT ({(receiptInvoice.taxRate * 100).toFixed(0)}%)</span>
+                  <span className="font-mono tabular-nums">{formatBDT(receiptInvoice.taxAmount)}</span>
+                </div>
+              )}
+              <div className="pt-2 mt-1 border-t border-slate-200 dark:border-white/10 flex items-center justify-between font-bold text-sm text-slate-950 dark:text-zinc-50">
+                <span>Total Paid</span>
+                <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                  {formatBDT(receiptInvoice.totalAmount)}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1 print:hidden">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors"
+              >
+                <PrinterIcon size={14} />
+                <span>Print / Save PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setReceiptInvoice(null)}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 text-xs font-bold transition-colors"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }
