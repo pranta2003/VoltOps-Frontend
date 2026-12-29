@@ -139,6 +139,21 @@ export function resolveAuditActor(record: AuditRecordLike): string {
   return String(record.actorName || "").trim();
 }
 
+const INTERNAL_TARGET_ENTITIES = new Set([
+  "customersubscription",
+  "servicerequest",
+  "workorder",
+  "notification",
+]);
+
+function isRawInternalId(value: string): boolean {
+  if (!value) return false;
+  if (value.startsWith("notification_")) return true;
+  if (/^c[a-z0-9]{20,}$/i.test(value)) return true;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return true;
+  return false;
+}
+
 /**
  * Resolve target display label.
  * When `targetLabel` is explicitly present (even if empty/null), honor it strictly
@@ -146,14 +161,41 @@ export function resolveAuditActor(record: AuditRecordLike): string {
  */
 export function resolveAuditTarget(record: AuditRecordLike): string {
   if ("targetLabel" in record) {
-    return String(record.targetLabel || "").trim();
+    const label = String(record.targetLabel || "").trim();
+    if (!label || INTERNAL_TARGET_ENTITIES.has(label.toLowerCase()) || isRawInternalId(label)) {
+      return "";
+    }
+    return label;
   }
   const entity = String(record.targetEntity || record.targetName || "").trim();
-  if (entity) return entity;
+  if (entity && !INTERNAL_TARGET_ENTITIES.has(entity.toLowerCase()) && !isRawInternalId(entity)) {
+    return entity;
+  }
 
   const targetId = String(record.targetId || "").trim();
-  if (!targetId || targetId.startsWith("notification_")) return "";
+  if (!targetId || isRawInternalId(targetId)) return "";
   return targetId;
+}
+
+export function sanitizeAuditText(text: string): string {
+  return text
+    .replace(/\bPLAN_A\s*\(([^)]+)\)/gi, "$1")
+    .replace(/\bPLAN_B\s*\(([^)]+)\)/gi, "$1")
+    .replace(/\bPLAN_C\s*\(([^)]+)\)/gi, "$1")
+    .replace(/\bPLAN_D\s*\(([^)]+)\)/gi, "$1")
+    .replace(/\bPLAN_A\b/g, "Pay-As-You-Go")
+    .replace(/\bPLAN_B\b/g, "Office Care")
+    .replace(/\bPLAN_C\b/g, "24/7 Priority")
+    .replace(/\bPLAN_D\b/g, "Enterprise")
+    .replace(/Pay-As-You-Go,\s*৳0\/mo/gi, "Pay-As-You-Go (৳0/mo)")
+    .replace(/\s*via\s+zero_fee_direct/gi, "")
+    .replace(/\s*via\s+sslcommerz(?:_sandbox)?/gi, "")
+    .replace(/\s*\(Ref:\s*[^)]+\)/gi, "")
+    .replace(/\bCustomerSubscription\b/gi, "")
+    .replace(/\bc[a-z0-9]{20,}\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\(\s*\)/g, "")
+    .trim();
 }
 
 export function resolveAuditSummary(record: AuditRecordLike): string {
@@ -164,10 +206,10 @@ export function resolveAuditSummary(record: AuditRecordLike): string {
     try {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       if (typeof parsed.auditNote === "string" && parsed.auditNote.trim()) {
-        return parsed.auditNote.trim();
+        return sanitizeAuditText(parsed.auditNote.trim());
       }
       if (typeof parsed.summary === "string" && parsed.summary.trim()) {
-        return parsed.summary.trim();
+        return sanitizeAuditText(parsed.summary.trim());
       }
       if (typeof parsed.newStatus === "string") {
         return `Status set to ${formatAuditActionLabel(parsed.newStatus)}`;
@@ -177,7 +219,7 @@ export function resolveAuditSummary(record: AuditRecordLike): string {
     }
   }
 
-  return raw;
+  return sanitizeAuditText(raw);
 }
 
 export function getAuditActionBadgeClass(action?: string | null, severity?: string | null): string {
