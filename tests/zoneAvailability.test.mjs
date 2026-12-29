@@ -500,6 +500,7 @@ test("ZoneTradeMatchPanel.tsx renders Available/Busy badges, WO code, and disabl
   assert.match(panelSrc, /Available/);
   assert.match(panelSrc, /Busy · \$\{woCode\}/);
   assert.match(panelSrc, /disabled[\s\S]*aria-disabled="true"/);
+  assert.doesNotMatch(panelSrc, /w-1\.5 h-1\.5 rounded-full/, "ZoneTradeMatchPanel must not render decorative status dots");
 });
 
 test("LiveZoneAvailabilityBoard.tsx supports Mirpur 1/2 toggle, 7-trade filter, and live refresh", () => {
@@ -510,6 +511,8 @@ test("LiveZoneAvailabilityBoard.tsx supports Mirpur 1/2 toggle, 7-trade filter, 
   assert.match(boardSrc, /All 7 Trades/);
   assert.match(boardSrc, /dispatcherService\.getTechnicianAvailability/);
   assert.match(boardSrc, /ZoneTradeMatchPanel/);
+  assert.doesNotMatch(boardSrc, /w-2 h-2 rounded-full/, "LiveZoneAvailabilityBoard heading must not render decorative dot");
+  assert.doesNotMatch(boardSrc, /w-1\.5 h-1\.5 rounded-full/, "LiveZoneAvailabilityBoard pills must not render decorative dots");
 });
 
 test("Dispatcher portal pages integrate dedicated ZoneAvailability route, dashboard strip, ZoneTradeMatchPanel, and short refs", () => {
