@@ -793,27 +793,28 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             {/* Plan Info & SLA Window */}
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#10b981]/15 dark:text-[#10b981] dark:border-[#10b981]/30 truncate">
-                  {subscription.planName || "No Active Plan"}
-                </span>
+                {subscription.hasActiveSubscription && isPayAsYouGo ? (
+                  <span className="text-sm font-bold text-slate-950 dark:text-white tracking-tight truncate">
+                    Pay-As-You-Go
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#10b981]/15 dark:text-[#10b981] dark:border-[#10b981]/30 truncate">
+                    {subscription.planName || "No Active Plan"}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowFairBillingModal(true)}
                   className="text-[11px] font-semibold text-emerald-700 dark:text-[#10b981] hover:underline shrink-0"
                 >
-                  Fair Billing &rarr;
+                  Rates &rarr;
                 </button>
               </div>
               {subscription.hasActiveSubscription ? (
                 isPayAsYouGo ? (
-                  <>
-                    <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
-                      Pay-As-You-Go
-                    </div>
-                    <div className="text-xs text-slate-600 dark:text-zinc-400 font-medium truncate">
-                      {slaLabel}
-                    </div>
-                  </>
+                  <div className="text-xs text-slate-600 dark:text-zinc-400 font-medium truncate">
+                    {slaLabel}
+                  </div>
                 ) : (
                   <>
                     <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
