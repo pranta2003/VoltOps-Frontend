@@ -1132,22 +1132,10 @@ export function LandingPage() {
                     {trade.title}
                   </h3>
 
-                  {/* Concise 1-Sentence Description */}
-                  <p className="text-xs text-slate-600 dark:text-slate-300 text-center leading-relaxed font-normal min-h-[36px]">
+                  {/* Concise 1-Line Description */}
+                  <p className="text-xs text-slate-600 dark:text-slate-300 text-center leading-relaxed font-normal">
                     {trade.shortDesc}
                   </p>
-
-                  {/* 3 Compact Capability Pills */}
-                  <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2 w-full">
-                    {trade.capabilities.map((cap) => (
-                      <span
-                        key={cap}
-                        className="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800/80 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-white/10 group-hover:border-emerald-500/30 transition-colors"
-                      >
-                        {cap}
-                      </span>
-                    ))}
-                  </div>
                 </div>
               </SpotlightCard>
             );
