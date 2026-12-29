@@ -140,22 +140,26 @@ export function DemonstrationReceiptModal({
               </tr>
             </tbody>
             <tfoot className="bg-[var(--bg-surface-2)] text-xs border-t border-[var(--border)]">
-              <tr>
-                <td colSpan={3} className="py-2 px-3.5 text-right text-[var(--text-muted)]">
-                  Subtotal (Base Plan)
-                </td>
-                <td className="py-2 px-3.5 text-right font-mono">
-                  {formatBdt(purchase.amount)}
-                </td>
-              </tr>
-              <tr>
-                <td colSpan={3} className="py-1.5 px-3.5 text-right text-[var(--text-muted)]">
-                  VAT (5% Prototype Rate)
-                </td>
-                <td className="py-1.5 px-3.5 text-right font-mono text-[var(--text-secondary)]">
-                  {formatBdt(purchase.vatAmount)}
-                </td>
-              </tr>
+              {purchase.totalAmount > 0 && (
+                <>
+                  <tr>
+                    <td colSpan={3} className="py-2 px-3.5 text-right text-[var(--text-muted)]">
+                      Subtotal
+                    </td>
+                    <td className="py-2 px-3.5 text-right font-mono">
+                      {formatBdt(purchase.amount)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td colSpan={3} className="py-1.5 px-3.5 text-right text-[var(--text-muted)]">
+                      VAT (5% Prototype Rate)
+                    </td>
+                    <td className="py-1.5 px-3.5 text-right font-mono text-[var(--text-secondary)]">
+                      {formatBdt(purchase.vatAmount)}
+                    </td>
+                  </tr>
+                </>
+              )}
               <tr className="border-t border-[var(--border)] font-bold text-sm">
                 <td colSpan={3} className="py-2.5 px-3.5 text-right text-[var(--text-primary)]">
                   {purchase.totalAmount === 0 ? "Total Due Today" : "Total Paid"}
