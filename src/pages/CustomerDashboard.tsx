@@ -683,7 +683,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
       case "247-standard":
         return "Office Care AMC · 1 Checkup/mo · 10% off";
       case "8hr":
-        return "৳0/mo · ৳350 inspection + Flat-Rate pricing";
+        return "৳350 visit fee · Pay per job";
       default:
         return "Custom Enterprise SLA";
     }
@@ -805,19 +805,28 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                 </button>
               </div>
               {subscription.hasActiveSubscription ? (
-                <>
-                  <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
-                    {isPayAsYouGo
-                      ? "Pay-Per-Job (No Visit Cap)"
-                      : subscription.includedVisits === null
-                      ? "Negotiated Visit Allowance"
-                      : `${remainingVisits} of ${includedVisits} Visits Remaining`}
-                  </div>
-                  <div className="text-xs text-slate-700 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
-                    <ClockIcon size={12} className="text-[#10b981] shrink-0" />
-                    <span className="truncate">{slaLabel}</span>
-                  </div>
-                </>
+                isPayAsYouGo ? (
+                  <>
+                    <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
+                      Pay-As-You-Go
+                    </div>
+                    <div className="text-xs text-slate-600 dark:text-zinc-400 font-medium truncate">
+                      {slaLabel}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
+                      {subscription.includedVisits === null
+                        ? "Negotiated Visit Allowance"
+                        : `${remainingVisits} of ${includedVisits} Visits Remaining`}
+                    </div>
+                    <div className="text-xs text-slate-700 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
+                      <ClockIcon size={12} className="text-[#10b981] shrink-0" />
+                      <span className="truncate">{slaLabel}</span>
+                    </div>
+                  </>
+                )
               ) : (
                 <>
                   <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
