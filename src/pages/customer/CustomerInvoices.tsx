@@ -16,7 +16,13 @@ import {
 } from "../../components/Icons";
 
 const formatBDT = (amount: number) =>
-  `৳${amount.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `৳${amount.toLocaleString("en-BD", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+
+const isInvoiceUnpaid = (status: Invoice["status"]) =>
+  status === "UNPAID" || status === "PAYMENT_DUE";
+
+const getDisplayInvoiceRef = (inv: Invoice) => inv.invoiceCode || inv.id;
+const getDisplayWorkOrderRef = (inv: Invoice) => inv.workOrderCode || inv.workOrderId;
 
 export function CustomerInvoices() {
   const { user } = useAuth();
@@ -33,8 +39,9 @@ export function CustomerInvoices() {
   const [isPaying, setIsPaying] = useState(false);
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [payMethod, setPayMethod] = useState<"bKash" | "Nagad" | "Rocket" | "SSLCommerz">("bKash");
-  const [txnId, setTxnId] = useState("");
+  const [payerReference, setPayerReference] = useState("");
   const [payError, setPayError] = useState<string | null>(null);
+  const [receiptInvoice, setReceiptInvoice] = useState<Invoice | null>(null);
   const [activePlanName, setActivePlanName] = useState<string>("Loading plan...");
   const [hasActivePlan, setHasActivePlan] = useState<boolean>(false);
 
@@ -113,44 +120,43 @@ export function CustomerInvoices() {
     return unsubscribe;
   }, [user?.id, paymentParam]);
 
-  const handlePayNow = () => {
-    if (!selectedInvoice || isPaying) return;
+  const handlePayNow = (invoice?: Invoice) => {
+    const target = invoice || selectedInvoice;
+    if (!target || isPaying) return;
+    setSelectedInvoice(target);
     setPayError(null);
-    setTxnId("");
+    setPayerReference("");
     setPayModalOpen(true);
   };
 
   const handleConfirmPayment = async () => {
     if (!selectedInvoice || isPaying) return;
+    if (payMethod !== "SSLCommerz" && !payerReference.trim()) {
+      setPayError(`Enter your ${payMethod} wallet number (e.g. 01711000000).`);
+      return;
+    }
     setIsPaying(true);
     setPayError(null);
     try {
-      if (payMethod === "SSLCommerz") {
-        const res = await api.post(`/customers/invoices/${selectedInvoice.id}/sslcommerz/init`);
-        const gatewayUrl = res.data?.gatewayUrl || res.data?.data?.gatewayUrl;
-        if (gatewayUrl) {
-          window.location.href = gatewayUrl;
-          return;
-        }
-      } else {
-        if (!txnId.trim()) {
-          setPayError("Please enter a Transaction ID or click Use Demo ID.");
-          setIsPaying(false);
-          return;
-        }
-        const res = await api.post(`/customers/invoices/${selectedInvoice.id}/pay`, {
-          method: payMethod,
-          transactionId: txnId.trim(),
-        });
-        const updated = res.data?.data || { ...selectedInvoice, status: "PAID" as const };
-        setSelectedInvoice(updated);
-        setPayModalOpen(false);
-        setPaySuccess(true);
-        loadInvoices();
-        setTimeout(() => setPaySuccess(false), 3000);
-      }
+      const refValue =
+        payMethod === "SSLCommerz"
+          ? payerReference.trim() || "SSLCOMMERZ-GATEWAY"
+          : payerReference.trim();
+      const res = await customerService.payInvoice(selectedInvoice, {
+        paymentMethod: payMethod,
+        payerReference: refValue,
+      });
+      const paidInvoice = res.data;
+      setInvoices((prev) =>
+        prev.map((inv) => (inv.id === paidInvoice.id ? paidInvoice : inv))
+      );
+      setSelectedInvoice(paidInvoice);
+      setPayModalOpen(false);
+      setReceiptInvoice(paidInvoice);
+      setPaySuccess(true);
+      setTimeout(() => setPaySuccess(false), 3500);
     } catch (err: any) {
-      setPayError(extractApiErrorMessage(err, "Payment transaction failed."));
+      setPayError(extractApiErrorMessage(err, "Payment failed. Please try again."));
     } finally {
       setIsPaying(false);
     }
@@ -289,6 +295,7 @@ export function CustomerInvoices() {
               <div className="space-y-2">
                 {invoices.map((inv) => {
                   const isSelected = selectedInvoice?.id === inv.id;
+                  const unpaid = isInvoiceUnpaid(inv.status);
                   return (
                     <button
                       key={inv.id}
@@ -301,9 +308,11 @@ export function CustomerInvoices() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono tabular-nums font-bold text-xs text-slate-950 dark:text-zinc-100">{inv.id}</span>
+                        <span className="font-mono tabular-nums font-bold text-xs text-slate-950 dark:text-zinc-100 truncate">
+                          {getDisplayInvoiceRef(inv)}
+                        </span>
                         <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${getStatusBadge(
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${getStatusBadge(
                             inv.status
                           )}`}
                         >
@@ -311,14 +320,20 @@ export function CustomerInvoices() {
                             ? "Paid"
                             : inv.status === "PAYMENT_PENDING"
                             ? "Pending"
-                            : "Due"}
+                            : "Unpaid"}
                         </span>
                       </div>
-                      <div className="mt-2 flex items-center justify-end">
-                        <span className="font-mono font-bold text-xs text-slate-950 dark:text-zinc-100 tabular-nums">
+                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
+                        <span className="truncate">{inv.billingDate}</span>
+                        <span className="font-mono font-bold text-xs text-slate-950 dark:text-zinc-100 tabular-nums shrink-0">
                           {formatBDT(inv.totalAmount)}
                         </span>
                       </div>
+                      {unpaid && (
+                        <div className="mt-1 text-[10px] font-mono text-slate-500 dark:text-zinc-500 truncate">
+                          {getDisplayWorkOrderRef(inv)}
+                        </div>
+                      )}
                     </button>
                   );
                 })}
@@ -331,10 +346,10 @@ export function CustomerInvoices() {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-white/5 pb-5">
                   <div>
                     <h2 className="font-heading font-extrabold text-xl text-slate-950 dark:text-zinc-50 tracking-tight font-mono tabular-nums">
-                      {selectedInvoice.id}
+                      {getDisplayInvoiceRef(selectedInvoice)}
                     </h2>
                     <div className="text-xs text-slate-600 dark:text-zinc-400 mt-0.5 font-medium tabular-nums">
-                      {selectedInvoice.billingDate} · {selectedInvoice.workOrderId}
+                      {selectedInvoice.billingDate} · {getDisplayWorkOrderRef(selectedInvoice)}
                     </div>
                   </div>
 
@@ -348,31 +363,29 @@ export function CustomerInvoices() {
                         ? "Paid"
                         : selectedInvoice.status === "PAYMENT_PENDING"
                         ? "Pending"
-                        : "Due"}
+                        : "Unpaid"}
                     </span>
 
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-white/10 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-950 shadow-xs dark:bg-zinc-950 dark:text-zinc-300 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-all flex items-center gap-1.5"
-                      title="Print invoice or save as PDF"
-                    >
-                      <PrinterIcon size={13} />
-                      <span>Print / PDF</span>
-                    </button>
-
-                    {selectedInvoice.status === "PAYMENT_DUE" && (
+                    {selectedInvoice.status === "PAID" ? (
                       <button
                         type="button"
-                        onClick={handlePayNow}
+                        onClick={() => setReceiptInvoice(selectedInvoice)}
+                        className="px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-all flex items-center gap-1.5"
+                      >
+                        <PrinterIcon size={13} />
+                        <span>Receipt</span>
+                      </button>
+                    ) : isInvoiceUnpaid(selectedInvoice.status) ? (
+                      <button
+                        type="button"
+                        onClick={() => handlePayNow(selectedInvoice)}
                         disabled={isPaying}
                         className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:text-zinc-950 dark:hover:bg-[#34d399] transition-all shadow-sm disabled:opacity-50"
                       >
                         {isPaying ? "Processing…" : "Pay Now"}
                       </button>
-                    )}
-                    {selectedInvoice.status === "PAYMENT_PENDING" && (
-                      <span className="text-[11px] text-cyan-800 dark:text-cyan-400 font-semibold italic">
+                    ) : (
+                      <span className="text-[11px] text-cyan-800 dark:text-cyan-400 font-semibold">
                         Awaiting Confirmation
                       </span>
                     )}
@@ -380,9 +393,9 @@ export function CustomerInvoices() {
                 </div>
 
                 {paySuccess && (
-                  <div className="p-3.5 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-900 dark:bg-cyan-500/10 dark:border-cyan-500/20 dark:text-cyan-300 text-xs font-semibold flex items-center gap-2 animate-fade-in">
+                  <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2 animate-fade-in">
                     <CheckCircleIcon size={16} />
-                    <span>Payment initiated. Awaiting confirmation.</span>
+                    <span>Payment confirmed. Invoice marked as Paid.</span>
                   </div>
                 )}
 
