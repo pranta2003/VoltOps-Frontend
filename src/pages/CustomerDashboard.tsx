@@ -745,12 +745,12 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
           {/* Card 1: Visit Allowance Gauge / Pay-As-You-Go Card */}
           <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md flex items-center gap-5 border-l-4 border-l-emerald-500">
             {subscription.hasActiveSubscription && isPayAsYouGo ? (
-              <div className="w-20 h-20 shrink-0 rounded-2xl bg-teal-50 dark:bg-teal-500/15 border border-teal-200 dark:border-teal-500/30 flex flex-col items-center justify-center text-center">
-                <span className="text-lg font-extrabold font-mono text-teal-800 dark:text-teal-300 leading-none">
+              <div className="w-16 h-16 shrink-0 rounded-2xl bg-teal-50 dark:bg-teal-500/15 border border-teal-200 dark:border-teal-500/30 flex flex-col items-center justify-center text-center">
+                <span className="text-base font-extrabold font-mono text-teal-800 dark:text-teal-300 leading-none">
                   ৳0
                 </span>
-                <span className="text-[9px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 mt-1">
-                  / mo
+                <span className="text-[10px] font-semibold text-teal-700 dark:text-teal-400 mt-0.5">
+                  /mo
                 </span>
               </div>
             ) : (
