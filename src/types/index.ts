@@ -230,6 +230,15 @@ export interface Invoice {
   taxRate: number; // e.g. 0.05
   taxAmount: number;
   totalAmount: number;
+  invoiceCode?: string;
+  workOrderCode?: string;
+  visitFee?: number;
+  extraPartsCost?: number;
+  extraPartsDescription?: string;
+  paymentMethod?: string;
+  payerReference?: string;
+  transactionId?: string;
+  paidAt?: string;
   paymentNotice?: string;
 }
 
