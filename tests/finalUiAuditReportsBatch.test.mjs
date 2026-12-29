@@ -245,3 +245,22 @@ test("6. TechnicianDashboard removes Transit SLA and Passport Status cards in fa
   assert.equal(techDash.includes("Tier 1 Active"), false, "TechnicianDashboard must not render Tier 1 Active");
   assert.ok(techDash.includes("Assigned Workload"), "TechnicianDashboard must render compact Assigned Workload summary bar");
 });
+
+test("7. CustomerInvoices removes FairBillingPolicy and supports itemized work-order invoices with 4-gateway payment & receipt", () => {
+  const invoicesPage = readSrc("src/pages/customer/CustomerInvoices.tsx");
+  const custSvc = readSrc("src/services/customerService.ts");
+
+  assert.equal(invoicesPage.includes("FairBillingPolicy"), false, "CustomerInvoices must not render FairBillingPolicy");
+  assert.equal(invoicesPage.includes("HOW BILLING WORKS"), false, "CustomerInvoices must not render HOW BILLING WORKS");
+  assert.ok(invoicesPage.includes("Outstanding Balance"), "CustomerInvoices must display Outstanding Balance");
+  assert.ok(invoicesPage.includes("Pay Now"), "CustomerInvoices must render Pay Now action");
+  assert.ok(invoicesPage.includes("Payment Receipt"), "CustomerInvoices must render printable Payment Receipt modal");
+  assert.ok(invoicesPage.includes("Print / Save PDF"), "Payment Receipt modal must provide Print / Save PDF");
+  for (const gw of ['"bKash"', '"Nagad"', '"Rocket"', '"SSLCommerz"']) {
+    assert.ok(invoicesPage.includes(gw), `CustomerInvoices payment modal must support ${gw}`);
+  }
+  assert.ok(custSvc.includes('api.get("/invoices")'), "customerService.getInvoices must call GET /invoices");
+  assert.ok(custSvc.includes("`/invoices/${invoice.id}/pay`"), "customerService.payInvoice must call POST /invoices/:id/pay");
+  assert.ok(custSvc.includes("Visit / Labor Fee"), "customerService must itemize Visit / Labor Fee");
+  assert.ok(custSvc.includes("Extra Parts"), "customerService must itemize Extra Parts");
+});
