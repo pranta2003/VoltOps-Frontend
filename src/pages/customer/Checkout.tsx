@@ -580,7 +580,7 @@ export function Checkout() {
             </div>
 
             {/* 2. Billing Period Selector (Only for Paid AMC / Priority SLA Plans) */}
-            {!isPayAsYouGo ? (
+            {!isPayAsYouGo && (
               <div
                 className="rounded-xl border border-[var(--border)] p-5 shadow-xs space-y-3"
                 style={{ background: "var(--bg-surface)" }}
@@ -619,17 +619,6 @@ export function Checkout() {
                     <div className="text-[11px] text-[var(--text-muted)] mt-0.5">12 months continuous coverage</div>
                   </button>
                 </div>
-              </div>
-            ) : (
-              <div
-                className="rounded-xl border border-teal-500/30 bg-teal-500/[0.06] p-4 text-xs space-y-1.5"
-              >
-                <div className="font-bold text-teal-800 dark:text-teal-300">
-                  Zero Monthly Retainer — Pay Per Job
-                </div>
-                <p className="text-[var(--text-secondary)] leading-relaxed">
-                  Pay-As-You-Go activates immediately at <strong>৳0/mo</strong> with no payment gateway step required today. When you book a job, you pay a <strong>৳350 inspection/visit fee</strong> plus standard Flat-Rate task pricing (with our <strong>7-Day Free Rework</strong> guarantee).
-                </p>
               </div>
             )}
 
