@@ -14,9 +14,14 @@ import {
 import {
   dispatcherService,
   formatServiceRequestCode,
+  formatShortRequestRef,
   formatWorkOrderCode,
 } from "../../services/dispatcherService";
-import { LIVE_AVAILABILITY_ZONES, extractZoneFromAddress } from "../../config/operationalReach";
+import {
+  LIVE_AVAILABILITY_ZONES,
+  extractZoneFromAddress,
+  getShortTradeLabel,
+} from "../../config/operationalReach";
 import { ZoneTradeMatchPanel } from "../../components/dispatcher/ZoneTradeMatchPanel";
 import {
   SearchIcon,
@@ -683,13 +688,13 @@ export const ServiceRequests: FC = () => {
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
-              <div>
-                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  Dispatcher intake & work order generation
-                </span>
+              <div className="flex items-center gap-2.5 min-w-0">
                 <h3 id={modalHeadingId} className="text-base font-bold text-slate-950 dark:text-zinc-50">
-                  Triage breakdown: {triageRequest.id}
+                  Assign Technician
                 </h3>
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-white/10">
+                  {formatShortRequestRef(triageRequest.id)}
+                </span>
               </div>
               <button
                 type="button"
