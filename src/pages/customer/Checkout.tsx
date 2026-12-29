@@ -577,40 +577,6 @@ export function Checkout() {
                   );
                 })}
               </div>
-
-              {/* Selected Plan Details & Included Trade Capabilities */}
-              <div className="pt-4 border-t border-[var(--border)] space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                    <ZapIcon size={14} className="text-emerald-500" />
-                    <span>{isPayAsYouGo ? "Billing Model:" : "Arrival Commitment:"}</span>
-                  </span>
-                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                    {isPayAsYouGo
-                      ? "৳0/mo · ৳350 inspection + Flat-Rate tasks"
-                      : planPricing.arrivalSlaLabel}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                    <ClockIcon size={14} className="text-emerald-500" />
-                    <span>Coverage Schedule:</span>
-                  </span>
-                  <span className="text-[var(--text-secondary)] font-medium">
-                    {planPricing.coverageWindow}
-                  </span>
-                </div>
-                {!isPayAsYouGo && (
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[var(--text-primary)]">
-                      Preventive Checkups &amp; Allowance:
-                    </span>
-                    <span className="text-[var(--text-secondary)] font-medium">
-                      {planPricing.preventiveCheckupsLabel} · {planPricing.includedVisitsLabel}
-                    </span>
-                  </div>
-                )}
-              </div>
             </div>
 
             {/* 2. Billing Period Selector (Only for Paid AMC / Priority SLA Plans) */}
