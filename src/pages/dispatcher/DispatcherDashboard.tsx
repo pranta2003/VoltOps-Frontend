@@ -102,7 +102,7 @@ export const DispatcherDashboard: FC = () => {
           dispatcherService
             .getTechnicianAvailability({ zone: z })
             .then((res) => ({
-              zone: z,
+              zone: z as string,
               available: res.data.summary.availableCount,
               busy: res.data.summary.busyCount,
             }))
