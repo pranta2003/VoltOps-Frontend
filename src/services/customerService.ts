@@ -558,7 +558,7 @@ export const customerService = {
           invoiceCode: `INV-${wo.id.slice(-6).toUpperCase()}`,
           workOrderId: wo.id,
           workOrderCode: woCode,
-          customerId: wo.customerId || customerId || "",
+          customerId: (wo as any).customerId || customerId || "",
           customerName: wo.customerName,
           assetName: wo.assetName,
           billingDate: new Date(
@@ -738,13 +738,6 @@ export const customerService = {
       message: `[Payment Boundary] Payment intent created for ${invoiceId}. Invoices require backend financial confirmation before transition to PAID.`,
       timestamp: new Date().toISOString(),
     };
-  },
-
-  /**
-   * Legacy alias for initiatePayment to preserve backwards compatibility while strictly enforcing semantics.
-   */
-  async payInvoice(invoiceId: string): Promise<CustomerApiResponse<Invoice>> {
-    return this.initiatePayment(invoiceId);
   },
 
   /**
