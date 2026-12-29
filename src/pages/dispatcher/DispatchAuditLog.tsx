@@ -284,60 +284,54 @@ export function DispatchAuditLog() {
 
             {/* Content */}
             <div className="p-4 space-y-3.5 flex-1 text-xs">
-              <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950">
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getAuditActionBadgeClass(
-                    inspectEvent.action,
-                    inspectEvent.severity
-                  )}`}
-                >
-                  {formatAuditActionLabel(inspectEvent.action)}
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getAuditSeverityBadgeClass(
-                    inspectEvent.severity
-                  )}`}
-                >
-                  {inspectEvent.severity}
-                </span>
-              </div>
-
-              {(inspectActor || inspectTarget || inspectSummary) && (
-                <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 space-y-3 text-xs">
-                  {inspectActor && (
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
-                        Actor
-                      </span>
-                      <span className="font-semibold text-slate-950 dark:text-zinc-50 mt-0.5 block">
-                        {inspectActor}
-                      </span>
-                    </div>
-                  )}
-
-                  {inspectTarget && (
-                    <div className={inspectActor ? "pt-2.5 border-t border-slate-200 dark:border-white/5" : ""}>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
-                        Target
-                      </span>
-                      <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5 block">
-                        {inspectTarget}
-                      </span>
-                    </div>
-                  )}
-
-                  {inspectSummary && (
-                    <div className={inspectActor || inspectTarget ? "pt-2.5 border-t border-slate-200 dark:border-white/5" : ""}>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
-                        Summary
-                      </span>
-                      <p className="text-slate-700 dark:text-zinc-300 mt-0.5 leading-relaxed">
-                        {inspectSummary}
-                      </p>
-                    </div>
-                  )}
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 space-y-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                    Action
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getAuditActionBadgeClass(
+                      inspectEvent.action,
+                      inspectEvent.severity
+                    )}`}
+                  >
+                    {formatAuditActionLabel(inspectEvent.action)}
+                  </span>
                 </div>
-              )}
+
+                {inspectActor && (
+                  <div className="pt-2.5 border-t border-slate-200 dark:border-white/5 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                      Person
+                    </span>
+                    <span className="font-semibold text-slate-950 dark:text-zinc-50 text-right">
+                      {inspectActor}
+                    </span>
+                  </div>
+                )}
+
+                {inspectTarget && (
+                  <div className="pt-2.5 border-t border-slate-200 dark:border-white/5 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                      Reference
+                    </span>
+                    <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 text-right">
+                      {inspectTarget}
+                    </span>
+                  </div>
+                )}
+
+                {inspectSummary && (
+                  <div className="pt-2.5 border-t border-slate-200 dark:border-white/5 space-y-1">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 block">
+                      Details
+                    </span>
+                    <p className="text-slate-800 dark:text-zinc-200 leading-relaxed">
+                      {inspectSummary}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Footer */}
