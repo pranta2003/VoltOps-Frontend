@@ -1,7 +1,7 @@
 import React from "react";
 import { CustomerPurchase } from "../types";
 import { formatBdt } from "../config/coveragePricing";
-import { XIcon, PrinterIcon, ShieldCheckIcon, CheckCircleIcon } from "./Icons";
+import { XIcon, PrinterIcon, CheckCircleIcon } from "./Icons";
 
 interface DemonstrationReceiptModalProps {
   purchase: CustomerPurchase;
@@ -25,6 +25,16 @@ export function DemonstrationReceiptModal({
     hour: "2-digit",
     minute: "2-digit",
   });
+
+  const statusLabel =
+    purchase.paymentStatus === "ACTIVE_FREE" || purchase.totalAmount === 0
+      ? "Active"
+      : "Paid";
+
+  const isPreviewReceipt =
+    purchase.paymentMethod === "DEMO_PAYMENT" ||
+    purchase.paymentStatus === "DEMO_PAID" ||
+    purchase.paymentStatus === "ACTIVE_FREE";
 
   return (
     <div data-lenis-prevent className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
@@ -53,15 +63,12 @@ export function DemonstrationReceiptModal({
                 <h3 className="font-heading font-extrabold text-lg text-[var(--text-primary)]">
                   VoltOps
                 </h3>
-                <p className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-muted)]">
-                  Commercial Facility Coordination
-                </p>
               </div>
             </div>
 
             <div className="text-right">
-              <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold font-mono bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                {purchase.paymentStatus}
+              <span className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                {statusLabel}
               </span>
               <div className="text-[10px] text-[var(--text-muted)] mt-1 font-mono">
                 {purchase.receiptId}
@@ -69,13 +76,11 @@ export function DemonstrationReceiptModal({
             </div>
           </div>
 
-          {/* Honest Demonstration Disclaimer */}
-          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-800 dark:text-amber-300 flex items-center gap-2">
-            <ShieldCheckIcon size={14} className="shrink-0 text-amber-600" />
-            <span>
-              <strong>Demonstration Receipt:</strong> Simulated subscription checkout in Local Preview Mode. No real funds were charged.
-            </span>
-          </div>
+          {isPreviewReceipt && (
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Preview mode — no payment charged.
+            </p>
+          )}
         </div>
 
         {/* Customer & Transaction Metadata */}
@@ -135,22 +140,26 @@ export function DemonstrationReceiptModal({
               </tr>
             </tbody>
             <tfoot className="bg-[var(--bg-surface-2)] text-xs border-t border-[var(--border)]">
-              <tr>
-                <td colSpan={3} className="py-2 px-3.5 text-right text-[var(--text-muted)]">
-                  Subtotal (Base Plan)
-                </td>
-                <td className="py-2 px-3.5 text-right font-mono">
-                  {formatBdt(purchase.amount)}
-                </td>
-              </tr>
-              <tr>
-                <td colSpan={3} className="py-1.5 px-3.5 text-right text-[var(--text-muted)]">
-                  VAT (5% Prototype Rate)
-                </td>
-                <td className="py-1.5 px-3.5 text-right font-mono text-[var(--text-secondary)]">
-                  {formatBdt(purchase.vatAmount)}
-                </td>
-              </tr>
+              {purchase.totalAmount > 0 && (
+                <>
+                  <tr>
+                    <td colSpan={3} className="py-2 px-3.5 text-right text-[var(--text-muted)]">
+                      Subtotal
+                    </td>
+                    <td className="py-2 px-3.5 text-right font-mono">
+                      {formatBdt(purchase.amount)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td colSpan={3} className="py-1.5 px-3.5 text-right text-[var(--text-muted)]">
+                      VAT (5%)
+                    </td>
+                    <td className="py-1.5 px-3.5 text-right font-mono text-[var(--text-secondary)]">
+                      {formatBdt(purchase.vatAmount)}
+                    </td>
+                  </tr>
+                </>
+              )}
               <tr className="border-t border-[var(--border)] font-bold text-sm">
                 <td colSpan={3} className="py-2.5 px-3.5 text-right text-[var(--text-primary)]">
                   {purchase.totalAmount === 0 ? "Total Due Today" : "Total Paid"}

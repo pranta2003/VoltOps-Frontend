@@ -18,6 +18,7 @@ import {
   XIcon,
   ZapIcon,
   MessageSquareIcon,
+  MapPinIcon,
 } from "./Icons";
 
 interface LayoutProps {
@@ -95,6 +96,7 @@ export function Layout({ children, title, subtitle, action }: LayoutProps) {
           { label: "Dashboard", path: "/dispatcher", icon: RadioIcon },
           { label: "Service Requests", path: "/dispatcher/requests", icon: AlertTriangleIcon },
           { label: "Work Orders", path: "/dispatcher/work-orders", icon: WrenchIcon },
+          { label: "Zone Availability", path: "/dispatcher/availability", icon: MapPinIcon },
           { label: "Technicians", path: "/dispatcher/technicians", icon: ShieldCheckIcon },
           { label: "Schedule", path: "/dispatcher/schedule", icon: ClockIcon },
           { label: "Leave Requests", path: "/dispatcher/leave", icon: ClockIcon },

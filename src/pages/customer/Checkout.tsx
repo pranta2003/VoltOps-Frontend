@@ -21,8 +21,6 @@ import {
   CreditCardIcon,
   ArrowRightIcon,
   BuildingIcon,
-  ClockIcon,
-  ZapIcon,
   PhoneIcon,
   MailIcon,
   LockIcon,
@@ -492,24 +490,14 @@ export function Checkout() {
           </Link>
         </div>
 
-        {/* Page Title & Status */}
-        <div className="border-b border-[var(--border)] pb-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-[var(--text-primary)]">
-                Confirm Coverage Plan
-              </h1>
-              <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-                Establish commercial maintenance coverage and physical arrival SLA for your facility.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 flex items-center gap-1.5">
-                <span>Plan Selection Verified</span>
-              </span>
-            </div>
-          </div>
+        {/* Page Title */}
+        <div className="border-b border-[var(--border)] pb-4">
+          <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-[var(--text-primary)]">
+            Confirm Coverage Plan
+          </h1>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+            Choose your plan and confirm facility details.
+          </p>
         </div>
 
         {/* Main Grid: Plan & Details (Left) + Order Summary & Payment (Right) */}
@@ -587,44 +575,10 @@ export function Checkout() {
                   );
                 })}
               </div>
-
-              {/* Selected Plan Details & Included Trade Capabilities */}
-              <div className="pt-4 border-t border-[var(--border)] space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                    <ZapIcon size={14} className="text-emerald-500" />
-                    <span>{isPayAsYouGo ? "Billing Model:" : "Arrival Commitment:"}</span>
-                  </span>
-                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                    {isPayAsYouGo
-                      ? "৳0/mo · ৳350 inspection + Flat-Rate tasks"
-                      : planPricing.arrivalSlaLabel}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                    <ClockIcon size={14} className="text-emerald-500" />
-                    <span>Coverage Schedule:</span>
-                  </span>
-                  <span className="text-[var(--text-secondary)] font-medium">
-                    {planPricing.coverageWindow}
-                  </span>
-                </div>
-                {!isPayAsYouGo && (
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[var(--text-primary)]">
-                      Preventive Checkups &amp; Allowance:
-                    </span>
-                    <span className="text-[var(--text-secondary)] font-medium">
-                      {planPricing.preventiveCheckupsLabel} · {planPricing.includedVisitsLabel}
-                    </span>
-                  </div>
-                )}
-              </div>
             </div>
 
             {/* 2. Billing Period Selector (Only for Paid AMC / Priority SLA Plans) */}
-            {!isPayAsYouGo ? (
+            {!isPayAsYouGo && (
               <div
                 className="rounded-xl border border-[var(--border)] p-5 shadow-xs space-y-3"
                 style={{ background: "var(--bg-surface)" }}
@@ -664,33 +618,22 @@ export function Checkout() {
                   </button>
                 </div>
               </div>
-            ) : (
-              <div
-                className="rounded-xl border border-teal-500/30 bg-teal-500/[0.06] p-4 text-xs space-y-1.5"
-              >
-                <div className="font-bold text-teal-800 dark:text-teal-300">
-                  Zero Monthly Retainer — Pay Per Job
-                </div>
-                <p className="text-[var(--text-secondary)] leading-relaxed">
-                  Pay-As-You-Go activates immediately at <strong>৳0/mo</strong> with no payment gateway step required today. When you book a job, you pay a <strong>৳350 inspection/visit fee</strong> plus standard Flat-Rate task pricing (with our <strong>7-Day Free Rework</strong> guarantee).
-                </p>
-              </div>
             )}
 
-            {/* 3. Facility & Contact Details */}
+            {/* Facility & Contact Details */}
             <div
               className="rounded-xl border border-[var(--border)] p-5 shadow-xs space-y-4"
               style={{ background: "var(--bg-surface)" }}
             >
               <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                3. Facility deployment location
+                Facility details
               </h2>
 
               <div className="space-y-3 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
-                      Facility Name / Company
+                      Facility / Company
                     </label>
                     <div className="relative">
                       <BuildingIcon size={14} className="absolute left-3 top-2.5 text-[var(--text-muted)]" />
@@ -706,7 +649,7 @@ export function Checkout() {
 
                   <div>
                     <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
-                      Facility Manager Name
+                      Contact Name
                     </label>
                     <input
                       type="text"
@@ -721,7 +664,7 @@ export function Checkout() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
-                      Contact Email
+                      Email
                     </label>
                     <div className="relative">
                       <MailIcon size={14} className="absolute left-3 top-2.5 text-[var(--text-muted)]" />
@@ -737,7 +680,7 @@ export function Checkout() {
 
                   <div>
                     <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
-                      Direct Dispatch Hotline Phone
+                      Phone
                     </label>
                     <div className="relative">
                       <PhoneIcon size={14} className="absolute left-3 top-2.5 text-[var(--text-muted)]" />
@@ -754,7 +697,7 @@ export function Checkout() {
 
                 <div>
                   <label className="text-[11px] font-semibold text-[var(--text-secondary)] block mb-1">
-                    Facility Physical Address
+                    Address
                   </label>
                   <input
                     type="text"
@@ -779,60 +722,42 @@ export function Checkout() {
                 Order Summary
               </h2>
 
-              <div className="border-b border-[var(--border)] pb-4 space-y-2 text-xs">
+              <div className="space-y-2.5 text-xs text-[var(--text-secondary)]">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[var(--text-primary)]">
-                    {planPricing.name} ({planPricing.code})
+                    {planPricing.name}
                   </span>
                   <span className="font-mono font-bold text-[var(--text-primary)]">
                     {formatBdt(baseAmount)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                  <span>{isPayAsYouGo ? "Billing: Pay Per Job" : `Schedule: ${billingPeriod}`}</span>
-                  <span>{planPricing.includedVisitsLabel}</span>
-                </div>
-                {isPayAsYouGo ? (
-                  <div className="flex items-center justify-between text-[11px] text-teal-700 dark:text-teal-400">
-                    <span>Inspection / Visit Fee:</span>
-                    <span className="font-bold">৳350 / job (+ Flat-Rate)</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between text-[11px] text-emerald-600 dark:text-emerald-400">
-                      <span>Commitment:</span>
-                      <span className="font-bold">{planPricing.arrivalSlaLabel}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                      <span>Preventive Checkups:</span>
-                      <span className="font-semibold">{planPricing.preventiveCheckupsLabel}</span>
-                    </div>
-                    {planPricing.flatRateDiscountPct > 0 && (
-                      <div className="flex items-center justify-between text-[11px] text-emerald-600 dark:text-emerald-400">
-                        <span>Member Benefit:</span>
-                        <span className="font-bold">{planPricing.flatRateDiscountLabel}</span>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
 
-              {/* Price Calculation */}
-              <div className="space-y-2 text-xs text-[var(--text-secondary)]">
-                <div className="flex items-center justify-between">
-                  <span>Subtotal</span>
-                  <span className="font-mono">{formatBdt(baseAmount)}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>VAT / Regulatory Fee (5%)</span>
-                  <span className="font-mono">{formatBdt(vatAmount)}</span>
-                </div>
-                <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between font-bold text-sm text-[var(--text-primary)]">
-                  <span>{isPayAsYouGo ? "Total Due Today" : "Total Amount"}</span>
+                {!isPayAsYouGo && (
+                  <div className="flex items-center justify-between">
+                    <span>Subtotal ({billingPeriod})</span>
+                    <span className="font-mono">{formatBdt(baseAmount)}</span>
+                  </div>
+                )}
+
+                {vatAmount > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span>VAT (5%)</span>
+                    <span className="font-mono">{formatBdt(vatAmount)}</span>
+                  </div>
+                )}
+
+                <div className="pt-2.5 border-t border-[var(--border)] flex items-center justify-between font-bold text-sm text-[var(--text-primary)]">
+                  <span>Total Due Today</span>
                   <span className="font-mono text-base text-emerald-600 dark:text-emerald-400">
                     {formatBdt(totalAmount)}
                   </span>
                 </div>
+
+                {isPayAsYouGo && (
+                  <p className="text-[11px] text-[var(--text-muted)] pt-0.5">
+                    ৳350 visit fee applies per job.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -962,50 +887,17 @@ export function Checkout() {
                   </div>
                 </div>
               ) : isPayAsYouGo ? (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-2xl border border-teal-500/30 bg-teal-500/[0.06] space-y-2.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-teal-800 dark:text-teal-300">
-                        Instant Pay-As-You-Go Activation
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/15 text-teal-800 dark:text-teal-300">
-                        NO MONTHLY FEE
-                      </span>
-                    </div>
-                    <ul className="space-y-1.5 text-[11px] text-[var(--text-secondary)]">
-                      <li className="flex items-center gap-2">
-                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
-                        <span>৳0/mo subscription — no upfront payment gateway required</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
-                        <span>৳350 inspection/visit fee + Standard Flat-Rate task pricing</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
-                        <span>Unbounded pay-per-job requests across all 7 trades (08:00–17:00)</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <CheckIcon size={13} className="text-teal-600 dark:text-teal-400 shrink-0" />
-                        <span>Includes 7-Day Free Rework guarantee on every completed repair</span>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleActivatePayAsYouGo}
-                    disabled={directActivating}
-                    className="w-full py-3.5 px-4 rounded-xl text-xs font-bold text-white bg-[#1F4B5B] hover:bg-[#153742] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99] disabled:opacity-50"
-                  >
-                    <CheckCircleIcon size={15} />
-                    <span>
-                      {directActivating
-                        ? "Activating Pay-As-You-Go..."
-                        : "Activate Pay-As-You-Go (৳0/mo — Pay Per Job)"}
-                    </span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleActivatePayAsYouGo}
+                  disabled={directActivating}
+                  className="w-full py-3.5 px-4 rounded-xl text-xs font-bold text-white bg-[#1F4B5B] hover:bg-[#153742] dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 transition-all flex items-center justify-center gap-2 shadow-md active:scale-[0.99] disabled:opacity-50"
+                >
+                  <CheckCircleIcon size={15} />
+                  <span>
+                    {directActivating ? "Activating..." : "Activate Pay-As-You-Go"}
+                  </span>
+                </button>
               ) : (
                 <div className="space-y-3">
                   <div role="radiogroup" aria-label="Bangladeshi Payment Methods" className="space-y-2.5">

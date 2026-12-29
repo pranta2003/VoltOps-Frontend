@@ -139,9 +139,10 @@ test("FairBillingPolicy component renders all 3 Fair Billing pillars, Standard R
   assert.ok(pricing.includes("Inspection + Upfront Quote"), "Must define Inspection + Upfront Quote");
   assert.ok(pricing.includes("7-Day Free Rework"), "Must define 7-Day Free Rework guarantee");
 
-  // Unbounded PLAN_A display on CustomerDashboard
-  assert.ok(dashboard.includes("Pay-Per-Job (No Visit Cap)"), "CustomerDashboard must render unbounded Pay-Per-Job label for PLAN_A");
-  assert.ok(dashboard.includes("৳0") && dashboard.includes("/ mo"), "CustomerDashboard must show ৳0 / mo badge for Pay-As-You-Go");
+  // Clean Pay-As-You-Go card on CustomerDashboard
+  assert.ok(dashboard.includes("৳350 visit fee · Pay per job"), "CustomerDashboard must render concise Pay-As-You-Go visit fee subtitle");
+  assert.ok(dashboard.includes("৳0") && dashboard.includes("/mo"), "CustomerDashboard must show ৳0 /mo badge for Pay-As-You-Go");
+  assert.ok(dashboard.includes("Rates &rarr;"), "CustomerDashboard must expose concise Rates link");
   assert.ok(dashboard.includes("FairBillingPolicy"), "CustomerDashboard must expose FairBillingPolicy modal");
 });
 
@@ -325,19 +326,26 @@ test("Pricing cards use compact max-w-6xl grid, proportional sizing, and native 
   );
 });
 
-test("FairBillingPolicy cards match native SpotlightCard system, concise copy, and hover animations", () => {
+test("FairBillingPolicy cards match native SpotlightCard system, plain-English copy, and hover animations", () => {
   const fairBilling = fs.readFileSync(
     path.join(root, "src/components/FairBillingPolicy.tsx"),
     "utf8"
   );
+  const landing = fs.readFileSync(path.join(root, "src/pages/LandingPage.tsx"), "utf8");
 
+  assert.ok(fairBilling.includes("HOW BILLING WORKS"), "FairBillingPolicy must show HOW BILLING WORKS eyebrow");
+  assert.ok(fairBilling.includes("Simple, fair pricing"), "FairBillingPolicy must show Simple, fair pricing heading");
   assert.ok(fairBilling.includes("<SpotlightCard"), "FairBillingPolicy must use native SpotlightCard wrapper");
   assert.ok(fairBilling.includes("max-w-6xl mx-auto"), "FairBillingPolicy landing container must match max-w-6xl");
   assert.ok(fairBilling.includes("hover:-translate-y-1"), "FairBillingPolicy cards must use native hover:-translate-y-1 lift");
   assert.ok(fairBilling.includes("group-hover:bg-emerald-500"), "FairBillingPolicy icon box must animate on hover");
-  assert.ok(fairBilling.includes("Flat-Rate Price Book"), "Must render Flat-Rate Price Book card title");
-  assert.ok(fairBilling.includes("Inspection + Capped Quote"), "Must render Inspection + Capped Quote card title");
-  assert.ok(fairBilling.includes("7-Day Free Rework"), "Must render 7-Day Free Rework card title");
+  assert.ok(fairBilling.includes("Fixed job prices"), "Must render Fixed job prices card title");
+  assert.ok(fairBilling.includes("Upfront quote first"), "Must render Upfront quote first card title");
+  assert.ok(fairBilling.includes("7-day free fix"), "Must render 7-day free fix card title");
+
+  // 7 service cards must not repeat SLA badges or bottom capability pills
+  assert.ok(!landing.includes("trade.slaBadge"), "7 service cards must not render repeated slaBadge pills");
+  assert.ok(!landing.includes("trade.capabilities"), "7 service cards must not render redundant bottom capability pills");
 });
 
 test("Standard Rate Card renders interactive trade filter tabs, short labels, 3-column table, and flagship preview", () => {

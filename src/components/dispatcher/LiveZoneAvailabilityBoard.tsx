@@ -188,81 +188,88 @@ export const LiveZoneAvailabilityBoard: FC<LiveZoneAvailabilityBoardProps> = ({
             Loading {selectedZone} availability…
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
-            {tradeCards.map((card) => (
-              <div
-                key={card.category}
-                onClick={() => setSelectedTrade(card.category)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSelectedTrade(card.category);
-                  }
-                }}
-                className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-emerald-400 hover:bg-white dark:border-white/5 dark:bg-zinc-950 dark:hover:border-emerald-500/40 transition-all cursor-pointer space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-white/5">
-                  <span className="text-xs font-bold text-slate-950 dark:text-zinc-100 truncate">
-                    {card.shortLabel}
-                  </span>
-                  <span className="text-[10px] font-bold tabular-nums shrink-0 text-slate-600 dark:text-zinc-400">
-                    <span className="text-emerald-700 dark:text-emerald-400">
-                      {card.available.length} Avail
-                    </span>
-                    {" · "}
-                    <span className="text-amber-700 dark:text-amber-400">
-                      {card.busy.length} Busy
-                    </span>
-                  </span>
-                </div>
+          <div className="overflow-x-auto -mx-3.5 sm:-mx-4">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-zinc-950/40 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                  <th className="py-2.5 pl-4 pr-3 whitespace-nowrap">Trade</th>
+                  <th className="py-2.5 px-3">Available Now</th>
+                  <th className="py-2.5 px-3">Currently Busy</th>
+                  <th className="py-2.5 pl-3 pr-4 text-right whitespace-nowrap">Capacity</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
+                {tradeCards.map((card) => (
+                  <tr
+                    key={card.category}
+                    onClick={() => setSelectedTrade(card.category)}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedTrade(card.category);
+                      }
+                    }}
+                    className="hover:bg-emerald-50/40 dark:hover:bg-white/[0.025] transition-colors cursor-pointer"
+                  >
+                    <td className="py-3 pl-4 pr-3 font-bold text-slate-950 dark:text-zinc-100 whitespace-nowrap align-top">
+                      {card.shortLabel}
+                    </td>
 
-                <div className="space-y-1">
-                  {card.available.map((tech) => (
-                    <div
-                      key={tech.id}
-                      className="flex items-center justify-between gap-2 text-[11px]"
-                    >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
-                        <span className="font-medium text-slate-900 dark:text-zinc-200 truncate">
-                          {tech.name}
-                        </span>
-                      </div>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 shrink-0">
-                        Available
+                    <td className="py-3 px-3 align-top">
+                      {card.available.length === 0 ? (
+                        <span className="text-[11px] text-slate-400 dark:text-zinc-500">—</span>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {card.available.map((tech) => (
+                            <span
+                              key={tech.id}
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-900 border border-emerald-200/90 dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-500/25"
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                              <span>{tech.name}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+
+                    <td className="py-3 px-3 align-top">
+                      {card.busy.length === 0 ? (
+                        <span className="text-[11px] text-slate-400 dark:text-zinc-500">—</span>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {card.busy.map((tech) => (
+                            <span
+                              key={tech.id}
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-900 border border-amber-200/90 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-500/25"
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                              <span>{tech.name}</span>
+                              {tech.activeWorkOrder?.code && (
+                                <span className="font-mono text-[10px] text-amber-700 dark:text-amber-300">
+                                  · {tech.activeWorkOrder.code}
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+
+                    <td className="py-3 pl-3 pr-4 text-right whitespace-nowrap align-top font-mono text-[11px] font-bold tabular-nums">
+                      <span className="text-emerald-700 dark:text-emerald-400">
+                        {card.available.length} free
                       </span>
-                    </div>
-                  ))}
-
-                  {card.busy.map((tech) => (
-                    <div
-                      key={tech.id}
-                      className="flex items-center justify-between gap-2 text-[11px] opacity-85"
-                    >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 shrink-0" />
-                        <span className="font-medium text-slate-700 dark:text-zinc-400 truncate">
-                          {tech.name}
-                        </span>
-                      </div>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 shrink-0 tabular-nums">
-                        {tech.activeWorkOrder?.code
-                          ? `Busy · ${tech.activeWorkOrder.code}`
-                          : "Busy"}
+                      <span className="text-slate-300 dark:text-zinc-700 mx-1">·</span>
+                      <span className="text-amber-700 dark:text-amber-400">
+                        {card.busy.length} busy
                       </span>
-                    </div>
-                  ))}
-
-                  {card.available.length === 0 && card.busy.length === 0 && (
-                    <div className="text-[11px] text-slate-500 dark:text-zinc-500 italic">
-                      No technicians listed
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

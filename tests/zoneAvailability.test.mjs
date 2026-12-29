@@ -512,12 +512,26 @@ test("LiveZoneAvailabilityBoard.tsx supports Mirpur 1/2 toggle, 7-trade filter, 
   assert.match(boardSrc, /ZoneTradeMatchPanel/);
 });
 
-test("Dispatcher portal pages integrate LiveZoneAvailabilityBoard, ZoneTradeMatchPanel, and Mirpur 1/2", () => {
+test("Dispatcher portal pages integrate dedicated ZoneAvailability route, dashboard strip, ZoneTradeMatchPanel, and short refs", () => {
   const dashSrc = readSrc("src/pages/dispatcher/DispatcherDashboard.tsx");
-  assert.match(dashSrc, /<LiveZoneAvailabilityBoard/);
+  assert.doesNotMatch(dashSrc, /<LiveZoneAvailabilityBoard/, "Overview must not embed heavy 7-trade board");
+  assert.match(dashSrc, /\/dispatcher\/availability/);
+  assert.match(dashSrc, /Open Zone Board/);
   assert.match(dashSrc, /<ZoneTradeMatchPanel/);
   assert.match(dashSrc, /Mirpur 1/);
   assert.match(dashSrc, /Mirpur 2/);
+
+  const zonePageSrc = readSrc("src/pages/dispatcher/ZoneAvailability.tsx");
+  assert.match(zonePageSrc, /<LiveZoneAvailabilityBoard/);
+  assert.match(zonePageSrc, /title="Zone Availability"/);
+
+  const appSrc = readSrc("src/App.tsx");
+  assert.match(appSrc, /path="\/dispatcher\/availability"/);
+  assert.match(appSrc, /<ZoneAvailability/);
+
+  const layoutSrc = readSrc("src/components/Layout.tsx");
+  assert.match(layoutSrc, /label:\s*"Zone Availability"/);
+  assert.match(layoutSrc, /path:\s*"\/dispatcher\/availability"/);
 
   const woSrc = readSrc("src/pages/dispatcher/WorkOrders.tsx");
   assert.match(woSrc, /<ZoneTradeMatchPanel/);
@@ -526,6 +540,13 @@ test("Dispatcher portal pages integrate LiveZoneAvailabilityBoard, ZoneTradeMatc
   const srSrc = readSrc("src/pages/dispatcher/ServiceRequests.tsx");
   assert.match(srSrc, /<ZoneTradeMatchPanel/);
   assert.match(srSrc, /dispatcherService\.getTechnicianAvailability/);
+  assert.match(srSrc, /formatShortRequestRef\(triageRequest\.id\)/);
+  assert.match(srSrc, /Assign Technician/);
+  assert.doesNotMatch(srSrc, /Triage breakdown:/);
+  assert.doesNotMatch(srSrc, /Dispatcher intake & work order generation/);
+
+  const svcSrc = readSrc("src/services/dispatcherService.ts");
+  assert.match(svcSrc, /export function formatShortRequestRef\(/);
 
   const rosterSrc = readSrc("src/pages/dispatcher/TechnicianRoster.tsx");
   assert.match(rosterSrc, /"Mirpur 1"/);

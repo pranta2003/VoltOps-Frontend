@@ -51,8 +51,15 @@ test("1. No 'Prototype Demonstration Rates' or 'Sunday demonstration' disclaimer
 
   const checkout = readSrc("src/pages/customer/Checkout.tsx");
   assert.ok(checkout.includes("Subtotal"));
-  assert.ok(checkout.includes("VAT / Regulatory Fee (5%)"));
-  assert.ok(checkout.includes("Total Amount"));
+  assert.ok(checkout.includes("VAT (5%)"));
+  assert.ok(checkout.includes("Total Due Today"));
+  assert.ok(!checkout.includes("Zero Monthly Retainer — Pay Per Job"), "Checkout must not repeat Pay-As-You-Go callout box");
+  assert.ok(!checkout.includes("Instant Pay-As-You-Go Activation"), "Checkout must not render redundant 4-bullet box");
+
+  const receipt = readSrc("src/components/DemonstrationReceiptModal.tsx");
+  assert.ok(!receipt.includes("Commercial Facility Coordination"), "Receipt must not render robotic subtitle");
+  assert.ok(!receipt.includes("5% Prototype Rate"), "Receipt must use clean VAT (5%) label");
+  assert.ok(receipt.includes("Preview mode — no payment charged."), "Receipt must render subtle preview note");
 });
 
 test("2. Audit log formatting converts enum codes, filters MESSAGE_RECEIVED noise, formats timestamps cleanly, and suppresses empty targets", () => {

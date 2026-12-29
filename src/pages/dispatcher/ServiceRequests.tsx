@@ -14,9 +14,14 @@ import {
 import {
   dispatcherService,
   formatServiceRequestCode,
+  formatShortRequestRef,
   formatWorkOrderCode,
 } from "../../services/dispatcherService";
-import { LIVE_AVAILABILITY_ZONES, extractZoneFromAddress } from "../../config/operationalReach";
+import {
+  LIVE_AVAILABILITY_ZONES,
+  extractZoneFromAddress,
+  getShortTradeLabel,
+} from "../../config/operationalReach";
 import { ZoneTradeMatchPanel } from "../../components/dispatcher/ZoneTradeMatchPanel";
 import {
   SearchIcon,
@@ -683,13 +688,13 @@ export const ServiceRequests: FC = () => {
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
-              <div>
-                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  Dispatcher intake & work order generation
-                </span>
+              <div className="flex items-center gap-2.5 min-w-0">
                 <h3 id={modalHeadingId} className="text-base font-bold text-slate-950 dark:text-zinc-50">
-                  Triage breakdown: {triageRequest.id}
+                  Assign Technician
                 </h3>
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-white/10">
+                  {formatShortRequestRef(triageRequest.id)}
+                </span>
               </div>
               <button
                 type="button"
@@ -700,32 +705,22 @@ export const ServiceRequests: FC = () => {
               </button>
             </div>
 
-            {/* Breakdown Snapshot Card */}
-            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 text-xs space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-950 dark:text-zinc-50">{triageRequest.customerName}</span>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
-                  {getPlanLabel(triageRequest.coveragePlan)} ·{" "}
-                  {triageRequest.coveragePlan === "247-priority"
-                    ? "30–40m Arrival SLA"
-                    : triageRequest.coveragePlan === "247-standard"
-                    ? "Office Care (08:00–17:00)"
-                    : triageRequest.coveragePlan === "8hr"
-                    ? "Pay-As-You-Go (08:00–17:00)"
-                    : "Custom Terms (Negotiated)"}
+            {/* Concise 3-Line Request Summary */}
+            <div className="p-3 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-zinc-950 text-xs space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-slate-950 dark:text-zinc-50 truncate">
+                  {triageRequest.customerName}
+                </span>
+                <span className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                  {getPlanLabel(triageRequest.coveragePlan)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-600 dark:text-zinc-400">{triageRequest.facilityAddress}</div>
-              <div className="pt-1.5 border-t border-slate-200 dark:border-white/5">
-                <strong className="text-slate-950 dark:text-zinc-100">Asset:</strong> {triageRequest.assetName} (
-                {triageRequest.category})
+              <div className="text-[11px] text-slate-600 dark:text-zinc-400">
+                {triageZone} · {getShortTradeLabel(triageRequest.category)}
               </div>
-              <div>
-                <strong className="text-slate-950 dark:text-zinc-100">Problem:</strong> {triageRequest.problemTitle}
+              <div className="text-slate-800 dark:text-zinc-200 font-medium truncate">
+                {triageRequest.problemTitle || triageRequest.assetName}
               </div>
-              <p className="text-[11px] text-slate-600 dark:text-zinc-400 italic pt-0.5">
-                "{triageRequest.problemDescription}"
-              </p>
             </div>
 
             {conversionSuccess && (
@@ -813,7 +808,7 @@ export const ServiceRequests: FC = () => {
                   disabled={isSubmitting}
                   className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-sm disabled:opacity-50"
                 >
-                  {isSubmitting ? "Converting..." : "Generate Work Order & Dispatch"}
+                  {isSubmitting ? "Creating..." : "Create Work Order"}
                 </button>
               )}
             </div>

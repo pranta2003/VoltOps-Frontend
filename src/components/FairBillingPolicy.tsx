@@ -48,23 +48,23 @@ const CONCISE_FAIR_BILLING_CARDS: readonly FairBillingPolicyItem[] = [
   {
     id: "flat-rate",
     badge: "Fixed BDT",
-    title: "Flat-Rate Price Book",
+    title: "Fixed job prices",
     description:
-      "Fixed BDT labor pricing whether a standard job takes 10 minutes or 2 hours — parts billed at cost.",
+      "Same set price whether a standard repair takes 15 minutes or 2 hours.",
   },
   {
     id: "inspection-quote",
     badge: "৳350 Cap",
-    title: "Inspection + Capped Quote",
+    title: "Upfront quote first",
     description:
-      "Complex faults start with a ৳350 inspection and a written capped quote approved before work begins.",
+      "৳350 inspection for complex issues. Approve the quote before work starts.",
   },
   {
     id: "free-rework",
     badge: "7-Day Warranty",
-    title: "7-Day Free Rework",
+    title: "7-day free fix",
     description:
-      "Zero extra labor cost if the same fault returns within 7 days of completion.",
+      "If the same issue returns within 7 days, we fix it free.",
   },
 ];
 
@@ -141,7 +141,7 @@ export function FairBillingPolicy({
       >
         <div>
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-            Fair Billing Policy
+            HOW BILLING WORKS
           </span>
           <h3
             className={
@@ -150,7 +150,7 @@ export function FairBillingPolicy({
                 : "text-base sm:text-lg font-heading font-bold tracking-tight text-slate-950 dark:text-white mt-0.5"
             }
           >
-            Transparent pricing before any tool touches your facility
+            Simple, fair pricing
           </h3>
         </div>
         {!isLanding && (

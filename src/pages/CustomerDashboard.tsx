@@ -683,7 +683,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
       case "247-standard":
         return "Office Care AMC · 1 Checkup/mo · 10% off";
       case "8hr":
-        return "৳0/mo · ৳350 inspection + Flat-Rate pricing";
+        return "৳350 visit fee · Pay per job";
       default:
         return "Custom Enterprise SLA";
     }
@@ -745,12 +745,12 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
           {/* Card 1: Visit Allowance Gauge / Pay-As-You-Go Card */}
           <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 border border-slate-300 dark:border-white/5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.10)] dark:shadow-md flex items-center gap-5 border-l-4 border-l-emerald-500">
             {subscription.hasActiveSubscription && isPayAsYouGo ? (
-              <div className="w-20 h-20 shrink-0 rounded-2xl bg-teal-50 dark:bg-teal-500/15 border border-teal-200 dark:border-teal-500/30 flex flex-col items-center justify-center text-center">
-                <span className="text-lg font-extrabold font-mono text-teal-800 dark:text-teal-300 leading-none">
+              <div className="w-16 h-16 shrink-0 rounded-2xl bg-teal-50 dark:bg-teal-500/15 border border-teal-200 dark:border-teal-500/30 flex flex-col items-center justify-center text-center">
+                <span className="text-base font-extrabold font-mono text-teal-800 dark:text-teal-300 leading-none">
                   ৳0
                 </span>
-                <span className="text-[9px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 mt-1">
-                  / mo
+                <span className="text-[10px] font-semibold text-teal-700 dark:text-teal-400 mt-0.5">
+                  /mo
                 </span>
               </div>
             ) : (
@@ -793,31 +793,41 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
             {/* Plan Info & SLA Window */}
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#10b981]/15 dark:text-[#10b981] dark:border-[#10b981]/30 truncate">
-                  {subscription.planName || "No Active Plan"}
-                </span>
+                {subscription.hasActiveSubscription && isPayAsYouGo ? (
+                  <span className="text-sm font-bold text-slate-950 dark:text-white tracking-tight truncate">
+                    Pay-As-You-Go
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#10b981]/15 dark:text-[#10b981] dark:border-[#10b981]/30 truncate">
+                    {subscription.planName || "No Active Plan"}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowFairBillingModal(true)}
                   className="text-[11px] font-semibold text-emerald-700 dark:text-[#10b981] hover:underline shrink-0"
                 >
-                  Fair Billing &rarr;
+                  Rates &rarr;
                 </button>
               </div>
               {subscription.hasActiveSubscription ? (
-                <>
-                  <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
-                    {isPayAsYouGo
-                      ? "Pay-Per-Job (No Visit Cap)"
-                      : subscription.includedVisits === null
-                      ? "Negotiated Visit Allowance"
-                      : `${remainingVisits} of ${includedVisits} Visits Remaining`}
+                isPayAsYouGo ? (
+                  <div className="text-xs text-slate-600 dark:text-zinc-400 font-medium truncate">
+                    {slaLabel}
                   </div>
-                  <div className="text-xs text-slate-700 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
-                    <ClockIcon size={12} className="text-[#10b981] shrink-0" />
-                    <span className="truncate">{slaLabel}</span>
-                  </div>
-                </>
+                ) : (
+                  <>
+                    <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">
+                      {subscription.includedVisits === null
+                        ? "Negotiated Visit Allowance"
+                        : `${remainingVisits} of ${includedVisits} Visits Remaining`}
+                    </div>
+                    <div className="text-xs text-slate-700 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
+                      <ClockIcon size={12} className="text-[#10b981] shrink-0" />
+                      <span className="truncate">{slaLabel}</span>
+                    </div>
+                  </>
+                )
               ) : (
                 <>
                   <div className="text-sm font-bold text-slate-950 dark:text-white tracking-tight">

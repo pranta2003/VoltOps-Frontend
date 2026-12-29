@@ -206,7 +206,6 @@ export const ZoneTradeMatchPanel: FC<ZoneTradeMatchPanelProps> = ({
               <div className="space-y-1.5">
                 {busy.map((tech) => {
                   const woCode = tech.activeWorkOrder?.code;
-                  const woTitle = tech.activeWorkOrder?.title;
                   return (
                     <div
                       key={tech.id}
@@ -218,19 +217,14 @@ export const ZoneTradeMatchPanel: FC<ZoneTradeMatchPanelProps> = ({
                         <span className="w-7 h-7 rounded-full bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 text-[10px] font-bold flex items-center justify-center shrink-0">
                           {getInitials(tech.name)}
                         </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">
-                              {tech.name}
-                            </span>
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 font-mono tabular-nums">
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
-                              {woCode ? `Busy · ${woCode}` : "Busy"}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-slate-600 dark:text-zinc-400 truncate">
-                            {woTitle ? `${woTitle} · ${tech.zone}` : `On active job · ${tech.zone}`}
-                          </div>
+                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                          <span className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">
+                            {tech.name}
+                          </span>
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 font-mono tabular-nums">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
+                            {woCode ? `Busy · ${woCode}` : "Busy"}
+                          </span>
                         </div>
                       </div>
 

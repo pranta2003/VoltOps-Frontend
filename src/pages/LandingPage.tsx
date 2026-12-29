@@ -44,9 +44,7 @@ interface ServiceTrade {
   accentColor: string;
   glowClass: string;
   badge: string;
-  slaBadge: string;
   shortDesc: string;
-  capabilities: string[];
 }
 
 const CORE_SERVICES: ServiceTrade[] = [
@@ -58,9 +56,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#10b981",
     glowClass: "glow-card-emerald",
     badge: "Electrical",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Commercial electrical systems, switchgear, backup power, and distribution panels.",
-    capabilities: ["Generators", "Switchgear", "Panels"],
+    shortDesc: "Switchgear, panels, and backup power repairs.",
   },
   {
     id: "hvac",
@@ -70,9 +66,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#38bdf8",
     glowClass: "glow-card-cyan",
     badge: "AC / HVAC",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Central chillers, cooling towers, refrigerant systems, and air handling units.",
-    capabilities: ["Chillers", "Cooling Plants", "Ventilation"],
+    shortDesc: "Chillers, split units, and airflow servicing.",
   },
   {
     id: "security",
@@ -82,9 +76,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#a855f7",
     glowClass: "glow-card-purple",
     badge: "Security",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Surveillance networks, biometric access control, perimeter sensors, and alarms.",
-    capabilities: ["CCTV Networks", "Biometrics", "Access Gates"],
+    shortDesc: "Cameras, biometric access, and alarm systems.",
   },
   {
     id: "networking",
@@ -94,9 +86,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#10b981",
     glowClass: "glow-card-emerald",
     badge: "Networking",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Enterprise server racks, managed switches, structured cabling, and fiber feeds.",
-    capabilities: ["Server Racks", "Switches", "Fiber Lines"],
+    shortDesc: "Racks, managed switches, and fiber cabling.",
   },
   {
     id: "software",
@@ -106,9 +96,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#6366f1",
     glowClass: "glow-card-indigo",
     badge: "IT Support",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "On-site system recovery, POS hardware, network security, and terminal diagnostics.",
-    capabilities: ["System Recovery", "POS Terminals", "Firewalls"],
+    shortDesc: "Workstations, POS terminals, and system recovery.",
   },
   {
     id: "plumbing",
@@ -118,9 +106,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#06b6d4",
     glowClass: "glow-card-cyan",
     badge: "Plumbing",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Commercial water mains, pressure booster pumps, drainage lines, and valves.",
-    capabilities: ["Booster Pumps", "Water Mains", "Valves & Drains"],
+    shortDesc: "Booster pumps, water mains, and drainage.",
   },
   {
     id: "facility",
@@ -130,9 +116,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#f43f5e",
     glowClass: "glow-card-purple",
     badge: "Facility",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Automatic sliding doors, industrial roll-up shutters, and structural upkeep.",
-    capabilities: ["Auto Doors", "Roll-Up Shutters", "Structural Upkeep"],
+    shortDesc: "Auto doors, roll-up shutters, and upkeep.",
   },
 ];
 
@@ -1103,7 +1087,7 @@ export function LandingPage() {
           whileInView="visible"
           viewport={{ once: true, margin: "-40px" }}
           variants={sectionContainerVariants}
-          className="flex flex-wrap justify-center gap-6 items-stretch"
+          className="flex flex-wrap justify-center gap-4 lg:gap-5 items-stretch"
         >
           {CORE_SERVICES.map((trade, index) => {
             const TradeIcon = trade.icon;
@@ -1112,9 +1096,9 @@ export function LandingPage() {
                 key={trade.id}
                 delay={index * 0.06}
                 spotlightColor="rgba(16, 185, 129, 0.16)"
-                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 hover:-translate-y-1 p-6 flex flex-col justify-between text-center group transition-all duration-200"
+                className="w-full sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)] rounded-2xl border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-md dark:shadow-none hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-emerald-500/40 hover:-translate-y-1 p-5 sm:p-6 flex flex-col justify-center text-center group transition-all duration-200"
               >
-                <div className="flex flex-col items-center text-center w-full space-y-3">
+                <div className="flex flex-col items-center text-center w-full space-y-2.5">
                   {/* Trade Icon */}
                   <div
                     className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto shadow-sm p-2.5 transition-transform duration-200 group-hover:scale-110"
@@ -1127,39 +1111,15 @@ export function LandingPage() {
                     <TradeIcon size={22} />
                   </div>
 
-                  {/* SLA Badge */}
-                  <span
-                    className="inline-flex items-center gap-1 text-[10px] font-bold font-mono px-3 py-0.5 rounded-full uppercase tracking-wider border shadow-xs mx-auto"
-                    style={{
-                      borderColor: `${trade.accentColor}40`,
-                      color: trade.accentColor,
-                      backgroundColor: `${trade.accentColor}12`,
-                    }}
-                  >
-                    {trade.slaBadge}
-                  </span>
-
                   {/* Title */}
                   <h3 className="text-base sm:text-lg font-bold font-service-title text-[var(--text-primary)]">
                     {trade.title}
                   </h3>
 
-                  {/* Concise 1-Sentence Description */}
-                  <p className="text-xs text-slate-600 dark:text-slate-300 text-center leading-relaxed font-normal min-h-[36px]">
+                  {/* Concise 1-Line Description */}
+                  <p className="text-xs text-slate-600 dark:text-slate-300 text-center leading-relaxed font-normal">
                     {trade.shortDesc}
                   </p>
-
-                  {/* 3 Compact Capability Pills */}
-                  <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2 w-full">
-                    {trade.capabilities.map((cap) => (
-                      <span
-                        key={cap}
-                        className="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800/80 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-white/10 group-hover:border-emerald-500/30 transition-colors"
-                      >
-                        {cap}
-                      </span>
-                    ))}
-                  </div>
                 </div>
               </SpotlightCard>
             );

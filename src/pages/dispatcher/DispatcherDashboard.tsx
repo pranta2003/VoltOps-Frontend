@@ -20,7 +20,6 @@ import { DonutChart } from "../../components/charts/DonutChart";
 import { HorizontalBarChart } from "../../components/charts/HorizontalBarChart";
 import { MetricCard } from "../../components/MetricCard";
 import { ZoneTradeMatchPanel } from "../../components/dispatcher/ZoneTradeMatchPanel";
-import { LiveZoneAvailabilityBoard } from "../../components/dispatcher/LiveZoneAvailabilityBoard";
 import {
   WrenchIcon,
   AlertTriangleIcon,
@@ -60,7 +59,11 @@ export const DispatcherDashboard: FC = () => {
   const [availabilityError, setAvailabilityError] = useState<string | null>(null);
   const [assigningTechId, setAssigningTechId] = useState<string | null>(null);
   const [assignmentSuccess, setAssignmentSuccess] = useState<string | null>(null);
-  const [availabilityRefreshKey, setAvailabilityRefreshKey] = useState(0);
+
+  // Compact 1-Row Zone Availability Strip State (Mirpur 1 & Mirpur 2)
+  const [zoneSummary, setZoneSummary] = useState<
+    Array<{ zone: string; available: number; busy: number }>
+  >([]);
 
   const assignModalHeadingId = useId();
 
@@ -93,6 +96,24 @@ export const DispatcherDashboard: FC = () => {
       setRecentEvents(eventsRes.data.slice(0, 4));
       setErrorMessage(null);
       setIsStale(false);
+
+      Promise.all(
+        LIVE_AVAILABILITY_ZONES.map((z) =>
+          dispatcherService
+            .getTechnicianAvailability({ zone: z })
+            .then((res) => ({
+              zone: z as string,
+              available: res.data.summary.availableCount,
+              busy: res.data.summary.busyCount,
+            }))
+            .catch(() => null)
+        )
+      ).then((results) => {
+        const valid = results.filter(
+          (item): item is { zone: string; available: number; busy: number } => item !== null
+        );
+        if (valid.length > 0) setZoneSummary(valid);
+      });
     } catch (err: any) {
       setErrorMessage(err.message || "Failed to load dispatcher telemetry");
       setIsStale(true);
@@ -153,7 +174,6 @@ export const DispatcherDashboard: FC = () => {
             ? `[Local Demo] Dispatched ${tech.name} to ${orderLabel}.`
             : `Dispatched ${tech.name} to ${orderLabel}.`
         );
-        setAvailabilityRefreshKey((k) => k + 1);
         await loadModalAvailability(selectedWorkOrder, assignZone);
         await loadDashboardData();
         setTimeout(() => {
@@ -419,8 +439,38 @@ export const DispatcherDashboard: FC = () => {
           )}
         </div>
 
-        {/* ── Live Zone Availability Board (Mirpur 1 / Mirpur 2 + 7 Trades) ── */}
-        <LiveZoneAvailabilityBoard refreshKey={availabilityRefreshKey} />
+        {/* ── Compact 1-Row Zone Status Strip ────────────────────────────── */}
+        <div className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white shadow-xs dark:bg-zinc-900 dark:border-white/10 dark:shadow-none flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            {(zoneSummary.length > 0
+              ? zoneSummary
+              : LIVE_AVAILABILITY_ZONES.map((z) => ({ zone: z, available: 14, busy: 7 }))
+            ).map((item, idx) => (
+              <div key={item.zone} className="flex items-center gap-2">
+                {idx > 0 && (
+                  <span className="text-slate-300 dark:text-zinc-700 hidden sm:inline" aria-hidden="true">
+                    |
+                  </span>
+                )}
+                <span className="font-bold text-slate-900 dark:text-zinc-100">{item.zone}:</span>
+                <span className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                  {item.available} free
+                </span>
+                <span className="text-slate-400 dark:text-zinc-600">·</span>
+                <span className="font-mono font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                  {item.busy} busy
+                </span>
+              </div>
+            ))}
+          </div>
+          <Link
+            to="/dispatcher/availability"
+            className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400 hover:underline shrink-0"
+          >
+            <span>Open Zone Board</span>
+            <ArrowRightIcon size={12} />
+          </Link>
+        </div>
 
         {/* ── Pending Completion Reviews Area ────────────────────────────── */}
         {pendingReviews.length > 0 && (
