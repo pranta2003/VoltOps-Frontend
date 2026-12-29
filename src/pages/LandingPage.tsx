@@ -44,9 +44,7 @@ interface ServiceTrade {
   accentColor: string;
   glowClass: string;
   badge: string;
-  slaBadge: string;
   shortDesc: string;
-  capabilities: string[];
 }
 
 const CORE_SERVICES: ServiceTrade[] = [
@@ -58,9 +56,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#10b981",
     glowClass: "glow-card-emerald",
     badge: "Electrical",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Commercial electrical systems, switchgear, backup power, and distribution panels.",
-    capabilities: ["Generators", "Switchgear", "Panels"],
+    shortDesc: "Switchgear, panels, and backup power repairs.",
   },
   {
     id: "hvac",
@@ -70,9 +66,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#38bdf8",
     glowClass: "glow-card-cyan",
     badge: "AC / HVAC",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Central chillers, cooling towers, refrigerant systems, and air handling units.",
-    capabilities: ["Chillers", "Cooling Plants", "Ventilation"],
+    shortDesc: "Chillers, split units, and airflow servicing.",
   },
   {
     id: "security",
@@ -82,9 +76,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#a855f7",
     glowClass: "glow-card-purple",
     badge: "Security",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Surveillance networks, biometric access control, perimeter sensors, and alarms.",
-    capabilities: ["CCTV Networks", "Biometrics", "Access Gates"],
+    shortDesc: "Cameras, biometric access, and alarm systems.",
   },
   {
     id: "networking",
@@ -94,9 +86,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#10b981",
     glowClass: "glow-card-emerald",
     badge: "Networking",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Enterprise server racks, managed switches, structured cabling, and fiber feeds.",
-    capabilities: ["Server Racks", "Switches", "Fiber Lines"],
+    shortDesc: "Racks, managed switches, and fiber cabling.",
   },
   {
     id: "software",
@@ -106,9 +96,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#6366f1",
     glowClass: "glow-card-indigo",
     badge: "IT Support",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "On-site system recovery, POS hardware, network security, and terminal diagnostics.",
-    capabilities: ["System Recovery", "POS Terminals", "Firewalls"],
+    shortDesc: "Workstations, POS terminals, and system recovery.",
   },
   {
     id: "plumbing",
@@ -118,9 +106,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#06b6d4",
     glowClass: "glow-card-cyan",
     badge: "Plumbing",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Commercial water mains, pressure booster pumps, drainage lines, and valves.",
-    capabilities: ["Booster Pumps", "Water Mains", "Valves & Drains"],
+    shortDesc: "Booster pumps, water mains, and drainage.",
   },
   {
     id: "facility",
@@ -130,9 +116,7 @@ const CORE_SERVICES: ServiceTrade[] = [
     accentColor: "#f43f5e",
     glowClass: "glow-card-purple",
     badge: "Facility",
-    slaBadge: "30–40 Min SLA",
-    shortDesc: "Automatic sliding doors, industrial roll-up shutters, and structural upkeep.",
-    capabilities: ["Auto Doors", "Roll-Up Shutters", "Structural Upkeep"],
+    shortDesc: "Auto doors, roll-up shutters, and upkeep.",
   },
 ];
 
