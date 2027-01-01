@@ -15,6 +15,13 @@ import {
 import { dispatcherService, formatWorkOrderCode, formatServiceRequestCode } from "../../services/dispatcherService";
 import { LIVE_AVAILABILITY_ZONES, extractZoneFromAddress } from "../../config/operationalReach";
 import { stripLegacyLaborTag, cleanPartsDisplay } from "../../utils/completionReport";
+import {
+  PAYG_TECHNICIAN_FEE,
+  calculateWorkOrderInvoiceTotal,
+  getBillingPlanRuleLabel,
+  isPayAsYouGoPlan,
+  parseNonNegativeBdt,
+} from "../../utils/billing";
 import { useAuth } from "../../context/AuthContext";
 import { DonutChart } from "../../components/charts/DonutChart";
 import { HorizontalBarChart } from "../../components/charts/HorizontalBarChart";
@@ -198,25 +205,45 @@ export const DispatcherDashboard: FC = () => {
 
   const [confirmedExtraPartsDesc, setConfirmedExtraPartsDesc] = useState("");
   const [confirmedExtraPartsCost, setConfirmedExtraPartsCost] = useState<string>("0");
+  const [confirmedLaborFee, setConfirmedLaborFee] = useState<string>(String(PAYG_TECHNICIAN_FEE));
   const [noteForCustomer, setNoteForCustomer] = useState("");
 
   useEffect(() => {
     if (reviewingOrder) {
-      setConfirmedExtraPartsDesc(reviewingOrder.completionReport?.materialsUsed || "");
-      setConfirmedExtraPartsCost(String((reviewingOrder.completionReport as any)?.extraPartsCost || 0));
+      setConfirmedExtraPartsDesc(
+        reviewingOrder.completionReport?.partsUsed ||
+          reviewingOrder.completionReport?.materialsUsed ||
+          ""
+      );
+      setConfirmedExtraPartsCost(
+        String(parseNonNegativeBdt(reviewingOrder.completionReport?.extraPartsCost))
+      );
+      setConfirmedLaborFee(
+        isPayAsYouGoPlan(reviewingOrder.coveragePlan) ? String(PAYG_TECHNICIAN_FEE) : "0"
+      );
       setNoteForCustomer(reviewingOrder.completionReport?.noteForCustomer || "");
     }
   }, [reviewingOrder]);
+
+  const reviewBillPreview = reviewingOrder
+    ? calculateWorkOrderInvoiceTotal({
+        coveragePlan: reviewingOrder.coveragePlan,
+        extraPartsCost: confirmedExtraPartsCost,
+        laborFee: isPayAsYouGoPlan(reviewingOrder.coveragePlan) ? confirmedLaborFee : 0,
+      })
+    : null;
 
   const handleApproveReport = async () => {
     if (!reviewingOrder) return;
     setIsReviewSubmitting(true);
     setReviewError(null);
     try {
+      const isPayg = isPayAsYouGoPlan(reviewingOrder.coveragePlan);
       const res = await dispatcherService.approveCompletionReport(reviewingOrder.id, {
         dispatcherName: user?.name || "Dispatcher",
         extraPartsDescription: confirmedExtraPartsDesc.trim() || undefined,
-        extraPartsCost: Number(confirmedExtraPartsCost) || 0,
+        extraPartsCost: parseNonNegativeBdt(confirmedExtraPartsCost),
+        ...(isPayg ? { laborFee: parseNonNegativeBdt(confirmedLaborFee) } : {}),
         noteForCustomer: noteForCustomer.trim() || undefined,
       });
       if (res.success) {
@@ -892,30 +919,79 @@ export const DispatcherDashboard: FC = () => {
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 space-y-2.5">
-                <div>
-                  <span className="font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-zinc-400 block">
-                    Extra parts
-                  </span>
-                  <p className="text-xs text-slate-900 dark:text-zinc-100 font-medium mt-0.5">
-                    {cleanPartsDisplay(reviewingOrder.completionReport?.materialsUsed) || "None"}
-                  </p>
-                </div>
-
-                <div className="pt-2 border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
-                  <label htmlFor="confirm-extra-cost" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                    Extra Parts Cost (৳ BDT)
-                  </label>
-                  <input
-                    id="confirm-extra-cost"
-                    type="number"
-                    min="0"
-                    value={confirmedExtraPartsCost}
-                    onChange={(e) => setConfirmedExtraPartsCost(e.target.value)}
-                    className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-xs font-mono text-right text-slate-950 dark:text-zinc-50 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  />
-                </div>
+              <div className="p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 space-y-1">
+                <span className="font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-zinc-400 block">
+                  Parts Used
+                </span>
+                <p className="text-xs text-slate-900 dark:text-zinc-100 font-medium">
+                  {cleanPartsDisplay(
+                    reviewingOrder.completionReport?.partsUsed ||
+                      reviewingOrder.completionReport?.materialsUsed
+                  ) || "None"}
+                </p>
               </div>
+
+              {/* Compact Final Bill Preview */}
+              {reviewBillPreview && (
+                <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-500/25 bg-emerald-50/50 dark:bg-zinc-950 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[11px] uppercase tracking-wider text-emerald-800 dark:text-emerald-400">
+                      Final Bill Preview
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] font-medium text-slate-700 dark:text-zinc-300">
+                    {getBillingPlanRuleLabel(reviewingOrder.coveragePlan)}
+                  </p>
+
+                  {reviewBillPreview.isPayAsYouGo && (
+                    <div className="flex items-center justify-between gap-3">
+                      <label
+                        htmlFor="confirm-labor-fee"
+                        className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                      >
+                        Technician Fee (৳)
+                      </label>
+                      <input
+                        id="confirm-labor-fee"
+                        type="number"
+                        min="0"
+                        step="1"
+                        inputMode="numeric"
+                        value={confirmedLaborFee}
+                        onChange={(e) => setConfirmedLaborFee(e.target.value)}
+                        className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-xs font-mono tabular-nums text-right text-slate-950 dark:text-zinc-50 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-3">
+                    <label
+                      htmlFor="confirm-extra-cost"
+                      className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                    >
+                      Extra Parts Cost (৳)
+                    </label>
+                    <input
+                      id="confirm-extra-cost"
+                      type="number"
+                      min="0"
+                      step="1"
+                      inputMode="numeric"
+                      value={confirmedExtraPartsCost}
+                      onChange={(e) => setConfirmedExtraPartsCost(e.target.value)}
+                      className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-zinc-900 text-xs font-mono tabular-nums text-right text-slate-950 dark:text-zinc-50 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    />
+                  </div>
+
+                  <div className="pt-2 border-t border-emerald-200/80 dark:border-white/10 flex items-center justify-between text-xs font-bold text-slate-950 dark:text-zinc-50">
+                    <span>Invoice Total</span>
+                    <span className="font-mono tabular-nums text-sm text-emerald-700 dark:text-emerald-400">
+                      ৳{reviewBillPreview.totalAmount.toLocaleString("en-BD")}
+                    </span>
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label htmlFor="note-for-customer" className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">
