@@ -11,6 +11,7 @@ import {
   WorkOrderCompletionReport,
   CustomerPurchase,
   DispatcherContactSummary,
+  Invoice,
 } from "../types";
 import { customerService } from "../services/customerService";
 import { formatServiceRequestCode } from "../services/dispatcherService";
@@ -26,6 +27,7 @@ import { FairBillingPolicy } from "../components/FairBillingPolicy";
 import { notificationService } from "../services/notificationService";
 import { getMessagesRouteForRole } from "../services/messageService";
 import { extractCompletedWorkCardDetails } from "../utils/completionReport";
+import { calculateWorkOrderInvoiceTotal } from "../utils/billing";
 import {
   ClockIcon,
   CheckCircleIcon,
@@ -99,6 +101,7 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
   const viewParam = searchParams.get("view");
 
   const [requests, setRequests] = useState<CustomerViewRequest[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<CustomerViewRequest | null>(null);
@@ -259,6 +262,13 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
   function loadCustomerData() {
     setIsLoading(true);
     setError(null);
+
+    customerService
+      .getInvoices(user?.id)
+      .then((invRes) => {
+        setInvoices(invRes.data);
+      })
+      .catch(() => {});
 
     customerService.fetchLiveSubscription().then((liveSub) => {
       if (liveSub) {
@@ -470,6 +480,16 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
       setShowHistory(true);
     }
   }, [viewParam]);
+
+  const invoicesByWorkOrder = useMemo(() => {
+    const map = new Map<string, Invoice>();
+    for (const inv of invoices) {
+      if (inv.workOrderId) {
+        map.set(inv.workOrderId, inv);
+      }
+    }
+    return map;
+  }, [invoices]);
 
   // Active / Ongoing Incidents
   const activeRequests = useMemo(() => {
@@ -1147,6 +1167,22 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                     activeRequestObj.completionReport,
                     activeRequestObj.workNotes
                   );
+                  const matchedInvoice = activeRequestObj.workOrderId
+                    ? invoicesByWorkOrder.get(activeRequestObj.workOrderId)
+                    : undefined;
+                  const fallbackBill = calculateWorkOrderInvoiceTotal({
+                    coveragePlan: activeRequestObj.coveragePlan || subscription.planId,
+                    extraPartsCost: completedDetails.extraPartsCost,
+                  });
+                  const isPaidInvoice = matchedInvoice?.status === "PAID";
+                  const balanceDue = matchedInvoice
+                    ? isPaidInvoice
+                      ? 0
+                      : matchedInvoice.totalAmount
+                    : fallbackBill.totalAmount;
+                  const invoiceHref = activeRequestObj.workOrderId
+                    ? `/customer/invoices?workOrderId=${encodeURIComponent(activeRequestObj.workOrderId)}`
+                    : "/customer/invoices";
 
                   return (
                     <div className="bg-emerald-50/80 dark:bg-zinc-900 rounded-xl p-5 space-y-3 border border-emerald-300 dark:border-[#10b981]/35 shadow-sm dark:shadow-md">
@@ -1155,11 +1191,18 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                           <CheckCircleIcon size={15} />
                           <span>Work Completed &amp; Verified</span>
                         </div>
-                        {techName && (
-                          <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
-                            {techName}
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2">
+                          {isPaidInvoice && (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-[#10b981] dark:border-emerald-500/30">
+                              Paid
+                            </span>
+                          )}
+                          {techName && (
+                            <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                              {techName}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       <p className="text-xs text-slate-900 dark:text-zinc-200 font-medium leading-relaxed">
@@ -1173,16 +1216,31 @@ export function CustomerDashboard({ initialView }: CustomerDashboardProps) {
                         </div>
                       )}
 
-                      {completedDetails.extraPartsCost > 0 && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/25">
-                          <span className="text-xs font-bold text-amber-900 dark:text-amber-300 tabular-nums">
-                            Extra parts cost: ৳{completedDetails.extraPartsCost.toLocaleString("en-BD")}
+                      {!isPaidInvoice && balanceDue > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-slate-200 dark:border-white/10">
+                          <span className="text-xs font-bold text-slate-950 dark:text-zinc-100 font-mono tabular-nums">
+                            Balance due: ৳{balanceDue.toLocaleString("en-BD")}
                           </span>
                           <Link
-                            to="/customer/invoices"
-                            className="text-xs font-bold text-emerald-700 dark:text-[#10b981] hover:underline"
+                            to={invoiceHref}
+                            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-[#10b981] dark:hover:bg-[#34d399] dark:text-zinc-950 transition-colors shadow-xs"
                           >
-                            View Invoice &rarr;
+                            <span>Pay Invoice</span>
+                            <span aria-hidden="true">&rarr;</span>
+                          </Link>
+                        </div>
+                      )}
+
+                      {isPaidInvoice && matchedInvoice && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 dark:text-zinc-300">
+                          <span className="font-mono tabular-nums font-semibold">
+                            Settled: ৳{matchedInvoice.totalAmount.toLocaleString("en-BD")}
+                          </span>
+                          <Link
+                            to={invoiceHref}
+                            className="font-semibold text-emerald-700 dark:text-[#10b981] hover:underline"
+                          >
+                            Receipt &rarr;
                           </Link>
                         </div>
                       )}
