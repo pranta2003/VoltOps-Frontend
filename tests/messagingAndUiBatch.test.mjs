@@ -91,9 +91,9 @@ test("4. CustomerDashboard renders extra parts, hides duplicate technician card 
 
   assert.ok(dashboard.includes("extractCompletedWorkCardDetails"));
   assert.ok(dashboard.includes("Parts used:"));
-  assert.ok(dashboard.includes("Extra parts cost:"));
+  assert.ok(dashboard.includes("Balance due: ৳"));
   assert.ok(dashboard.includes("/customer/invoices"));
-  assert.ok(dashboard.includes("View Invoice"));
+  assert.ok(dashboard.includes("Pay Invoice"));
   assert.ok(dashboard.includes("Dispatcher note:"));
   assert.ok(dashboard.includes("Approved by"));
 

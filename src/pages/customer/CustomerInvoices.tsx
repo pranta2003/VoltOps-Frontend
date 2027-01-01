@@ -43,6 +43,9 @@ export function CustomerInvoices() {
   const [receiptInvoice, setReceiptInvoice] = useState<Invoice | null>(null);
   const [activePlanName, setActivePlanName] = useState<string>("Loading plan...");
   const [hasActivePlan, setHasActivePlan] = useState<boolean>(false);
+  const [serverOutstandingBalance, setServerOutstandingBalance] = useState<number | null>(null);
+
+  const workOrderIdParam = searchParams.get("workOrderId");
 
   function loadInvoices() {
     setIsLoading(true);
@@ -51,8 +54,20 @@ export function CustomerInvoices() {
       .getInvoices(user?.id)
       .then((res) => {
         setInvoices(res.data);
+        setServerOutstandingBalance(
+          typeof res.outstandingBalance === "number" ? res.outstandingBalance : null
+        );
         if (res.data.length > 0) {
           setSelectedInvoice((prev) => {
+            if (workOrderIdParam) {
+              const deepLinked = res.data.find(
+                (i) =>
+                  i.workOrderId === workOrderIdParam ||
+                  i.workOrderCode === workOrderIdParam ||
+                  i.id === workOrderIdParam
+              );
+              if (deepLinked) return deepLinked;
+            }
             if (prev) {
               const updated = res.data.find((i) => i.id === prev.id);
               if (updated) return updated;
@@ -117,7 +132,18 @@ export function CustomerInvoices() {
       loadInvoices();
     });
     return unsubscribe;
-  }, [user?.id, paymentParam]);
+  }, [user?.id, paymentParam, workOrderIdParam]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPayModalOpen(false);
+        setReceiptInvoice(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const handlePayNow = (invoice?: Invoice) => {
     const target = invoice || selectedInvoice;
@@ -149,6 +175,11 @@ export function CustomerInvoices() {
       setInvoices((prev) =>
         prev.map((inv) => (inv.id === paidInvoice.id ? paidInvoice : inv))
       );
+      if (typeof res.outstandingBalance === "number") {
+        setServerOutstandingBalance(res.outstandingBalance);
+      } else {
+        setServerOutstandingBalance(null);
+      }
       setSelectedInvoice(paidInvoice);
       setPayModalOpen(false);
       setReceiptInvoice(paidInvoice);
@@ -175,13 +206,16 @@ export function CustomerInvoices() {
 
   // Top Strip Metrics
   const outstandingBalance = useMemo(() => {
+    if (typeof serverOutstandingBalance === "number") {
+      return serverOutstandingBalance;
+    }
     return invoices
-      .filter((inv) => inv.status !== "PAID")
+      .filter((inv) => inv.status !== "PAID" && inv.status !== "CANCELLED")
       .reduce((sum, inv) => sum + inv.totalAmount, 0);
-  }, [invoices]);
+  }, [invoices, serverOutstandingBalance]);
 
   const dueInvoicesCount = useMemo(() => {
-    return invoices.filter((inv) => inv.status !== "PAID").length;
+    return invoices.filter((inv) => inv.status !== "PAID" && inv.status !== "CANCELLED").length;
   }, [invoices]);
 
   return (
@@ -304,7 +338,6 @@ export function CustomerInvoices() {
               <div className="space-y-2">
                 {invoices.map((inv) => {
                   const isSelected = selectedInvoice?.id === inv.id;
-                  const unpaid = isInvoiceUnpaid(inv.status);
                   return (
                     <button
                       key={inv.id}
@@ -333,14 +366,23 @@ export function CustomerInvoices() {
                         </span>
                       </div>
                       <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
-                        <span className="truncate">{inv.billingDate}</span>
+                        <span className="truncate">
+                          {inv.billingDate} · {getDisplayWorkOrderRef(inv)}
+                        </span>
                         <span className="font-mono font-bold text-xs text-slate-950 dark:text-zinc-100 tabular-nums shrink-0">
                           {formatBDT(inv.totalAmount)}
                         </span>
                       </div>
-                      {unpaid && (
-                        <div className="mt-1 text-[10px] font-mono text-slate-500 dark:text-zinc-500 truncate">
-                          {getDisplayWorkOrderRef(inv)}
+                      {inv.items.length > 0 && (
+                        <div className="mt-1.5 space-y-0.5 text-[10px] text-slate-600 dark:text-zinc-400">
+                          {inv.items.slice(0, 2).map((item) => (
+                            <div key={item.id} className="flex items-center justify-between gap-2">
+                              <span className="truncate">{item.description}</span>
+                              <span className="font-mono tabular-nums shrink-0">
+                                {formatBDT(item.totalPrice)}
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       )}
                     </button>

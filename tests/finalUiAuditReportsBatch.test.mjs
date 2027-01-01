@@ -261,6 +261,6 @@ test("7. CustomerInvoices removes FairBillingPolicy and supports itemized work-o
   }
   assert.ok(custSvc.includes('api.get("/invoices")'), "customerService.getInvoices must call GET /invoices");
   assert.ok(custSvc.includes("`/invoices/${invoice.id}/pay`"), "customerService.payInvoice must call POST /invoices/:id/pay");
-  assert.ok(custSvc.includes("Visit / Labor Fee"), "customerService must itemize Visit / Labor Fee");
+  assert.ok(custSvc.includes("Technician Fee"), "customerService must itemize Technician Fee");
   assert.ok(custSvc.includes("Extra Parts"), "customerService must itemize Extra Parts");
 });

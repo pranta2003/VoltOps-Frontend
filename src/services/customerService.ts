@@ -19,6 +19,7 @@ import { getPhysicalArrivalSlaMinutes } from "../types/coverage";
 import { operationalStore } from "./operationalStore";
 import { normalizeServiceRequest, normalizeWorkOrder } from "./dispatcherService";
 import { checkCreditEligibility, getSubscriptionEntitlement, SubscriptionEntitlement, getCustomerActivePlan } from "./subscriptionService";
+import { buildWorkOrderInvoiceItems, calculateWorkOrderInvoiceTotal } from "../utils/billing";
 
 export interface CreateServiceRequestDTO {
   category: ServiceCategory;
@@ -42,6 +43,7 @@ export interface CustomerApiResponse<T> {
   data: T;
   isOffline: boolean;
   message?: string;
+  outstandingBalance?: number;
   timestamp: string;
 }
 
@@ -438,36 +440,32 @@ export const customerService = {
       }));
 
       if (items.length === 0) {
-        if (visitFee > 0) {
-          items.push({
-            id: `${id}-visit`,
-            description: "Visit / Labor Fee",
-            quantity: 1,
-            unitPrice: visitFee,
-            totalPrice: visitFee,
-          });
-        }
-        if (extraPartsCost > 0) {
-          items.push({
-            id: `${id}-parts`,
-            description: extraPartsDescription
-              ? `Extra Parts — ${extraPartsDescription}`
-              : "Extra Parts / Equipment",
-            quantity: 1,
-            unitPrice: extraPartsCost,
-            totalPrice: extraPartsCost,
-          });
-        }
+        items = buildWorkOrderInvoiceItems(id, {
+          technicianFee: visitFee,
+          extraPartsCost,
+          extraPartsDescription,
+        });
         if (items.length === 0) {
           const fallbackAmt = Number(raw.totalAmount ?? raw.amount ?? raw.subtotal ?? 0) || 0;
           items.push({
             id: `${id}-base`,
-            description: String(raw.description || "Commercial Service Charge"),
+            description: String(raw.description || "Service Charge"),
             quantity: 1,
             unitPrice: fallbackAmt,
             totalPrice: fallbackAmt,
           });
         }
+      } else {
+        items = items.map((it) => {
+          const desc = it.description.trim();
+          if (/^(visit\s*\/\s*labor\s*fee|labor\s*fee|visit\s*fee)$/i.test(desc)) {
+            return { ...it, description: "Technician Fee" };
+          }
+          if (/^extra\s*parts\s*\/\s*equipment$/i.test(desc)) {
+            return { ...it, description: "Extra Parts" };
+          }
+          return it;
+        });
       }
 
       const itemsSum = items.reduce((s, it) => s + it.totalPrice, 0);
@@ -526,32 +524,21 @@ export const customerService = {
       for (const wo of localOrders) {
         if (seenWoIds.has(wo.id)) continue;
         if (wo.status !== "COMPLETED") continue;
-        const extraCost = Number((wo.completionReport as any)?.extraPartsCost || 0);
-        const isPayg = wo.coveragePlan === "8hr";
-        const visitFee = isPayg ? 350 : 0;
-        if (extraCost <= 0 && visitFee <= 0) continue;
+        const bill = calculateWorkOrderInvoiceTotal({
+          coveragePlan: wo.coveragePlan,
+          extraPartsCost: (wo.completionReport as any)?.extraPartsCost,
+        });
+        if (bill.totalAmount <= 0) continue;
 
-        const items: Invoice["items"] = [];
-        if (visitFee > 0) {
-          items.push({
-            id: `${wo.id}-visit`,
-            description: "Visit / Labor Fee",
-            quantity: 1,
-            unitPrice: visitFee,
-            totalPrice: visitFee,
-          });
-        }
-        if (extraCost > 0) {
-          const partsLabel = wo.completionReport?.materialsUsed?.trim();
-          items.push({
-            id: `${wo.id}-parts`,
-            description: partsLabel ? `Extra Parts — ${partsLabel}` : "Extra Parts / Equipment",
-            quantity: 1,
-            unitPrice: extraCost,
-            totalPrice: extraCost,
-          });
-        }
-        const subtotal = visitFee + extraCost;
+        const partsLabel =
+          wo.completionReport?.partsUsed?.trim() ||
+          wo.completionReport?.materialsUsed?.trim() ||
+          "";
+        const items = buildWorkOrderInvoiceItems(wo.id, {
+          technicianFee: bill.technicianFee,
+          extraPartsCost: bill.extraPartsCost,
+          extraPartsDescription: partsLabel,
+        });
         const woCode = wo.id.startsWith("WO-") ? wo.id : `WO-${wo.id.slice(-6).toUpperCase()}`;
         derived.push({
           id: `INV-${wo.id.slice(-6).toUpperCase()}`,
@@ -567,12 +554,13 @@ export const customerService = {
           dueDate: "Upon Receipt",
           status: "UNPAID",
           items,
-          subtotal,
+          subtotal: bill.totalAmount,
           taxRate: 0,
           taxAmount: 0,
-          totalAmount: subtotal,
-          visitFee: visitFee || undefined,
-          extraPartsCost: extraCost || undefined,
+          totalAmount: bill.totalAmount,
+          visitFee: bill.technicianFee || undefined,
+          extraPartsCost: bill.extraPartsCost || undefined,
+          extraPartsDescription: partsLabel || undefined,
         });
       }
       return [...existing, ...derived];
@@ -584,7 +572,15 @@ export const customerService = {
         res = await api.get("/invoices");
       } catch (err: any) {
         if (err?.response?.status === 404) {
-          res = await api.get("/customers/invoices");
+          try {
+            res = await api.get("/customers/invoices");
+          } catch (err2: any) {
+            if (err2?.response?.status === 404) {
+              res = await api.get("/customer/invoices");
+            } else {
+              throw err2;
+            }
+          }
         } else {
           throw err;
         }
@@ -594,21 +590,33 @@ export const customerService = {
         ? rawData
         : Array.isArray(rawData?.invoices)
         ? rawData.invoices
+        : Array.isArray(res.data?.invoices)
+        ? res.data.invoices
         : [];
       const normalized = list.map((row: any, idx: number) => normalizeInvoice(row, idx));
+      const rawOutstanding =
+        res.data?.outstandingBalance ??
+        rawData?.outstandingBalance ??
+        res.data?.summary?.outstandingBalance;
+      const outstandingBalance =
+        typeof rawOutstanding === "number" && Number.isFinite(rawOutstanding)
+          ? rawOutstanding
+          : undefined;
       return {
         success: true,
-        data: mergeDerivedWorkOrderInvoices(normalized),
+        data: normalized,
         isOffline: false,
+        outstandingBalance,
         timestamp: new Date().toISOString(),
       };
     } catch {
       const localStored = operationalStore
         .getInvoices()
         .map((row: any, idx: number) => normalizeInvoice(row, idx));
+      const merged = mergeDerivedWorkOrderInvoices(localStored);
       return {
         success: true,
-        data: mergeDerivedWorkOrderInvoices(localStored),
+        data: merged,
         isOffline: true,
         timestamp: new Date().toISOString(),
       };
@@ -645,7 +653,14 @@ export const customerService = {
           throw err;
         }
       }
-      const data = res.data?.data ?? res.data ?? {};
+      const data = res.data?.invoice ?? res.data?.data?.invoice ?? res.data?.data ?? res.data ?? {};
+      const rawOutstanding =
+        res.data?.outstandingBalance ??
+        res.data?.data?.outstandingBalance;
+      const outstandingBalance =
+        typeof rawOutstanding === "number" && Number.isFinite(rawOutstanding)
+          ? rawOutstanding
+          : undefined;
       const paidInvoice: Invoice = {
         ...invoice,
         status: "PAID",
@@ -658,6 +673,7 @@ export const customerService = {
         success: true,
         data: paidInvoice,
         isOffline: false,
+        outstandingBalance,
         timestamp: new Date().toISOString(),
       };
     } catch (err: any) {

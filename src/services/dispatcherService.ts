@@ -33,6 +33,11 @@ import {
 import { operationalStore, reconcileTechnicianOperationalStatus } from "./operationalStore";
 import { notificationService } from "./notificationService";
 import { filterAuditNoise } from "../utils/auditLog";
+import {
+  buildWorkOrderInvoiceItems,
+  calculateWorkOrderInvoiceTotal,
+  normalizePlanCodeToCoveragePlan,
+} from "../utils/billing";
 
 /**
  * Custom error class for Dispatcher API operations with explicit classification flags.
@@ -348,6 +353,17 @@ export function normalizeWorkOrder(raw: any): WorkOrder {
       }
     : undefined;
 
+  const coveragePlan = normalizePlanCodeToCoveragePlan(
+    raw?.coveragePlan ??
+      raw?.planCode ??
+      sr?.coveragePlan ??
+      sr?.planCode ??
+      cust?.coveragePlan ??
+      cust?.subscription?.plan?.code ??
+      cust?.activeSubscription?.plan?.code ??
+      null
+  );
+
   return {
     ...raw,
     id: raw.id,
@@ -366,6 +382,7 @@ export function normalizeWorkOrder(raw: any): WorkOrder {
     assignedTechnicianName: techName,
     assignedTechnicianStatus: raw.assignedTechnicianStatus ?? tech?.status ?? undefined,
     dispatcher: raw.dispatcher ?? undefined,
+    coveragePlan: coveragePlan ?? raw?.coveragePlan ?? undefined,
     completionReport,
     slaDeadline: raw.slaDeadline ?? null,
     createdAt: raw.createdAt ?? new Date().toISOString(),
@@ -1565,41 +1582,46 @@ export const dispatcherService = {
         setLocalTechnicians(localTechnicians);
       }
 
-      // Generate invoice in operational store for the customer
-      const invoices = operationalStore.getInvoices();
-      const invoiceId = `INV-${4100 + invoices.length + 1}`;
-      const newInvoice = {
-        id: invoiceId,
-        workOrderId: localOrder.id,
-        customerId: "cust-epz-01",
-        customerName: localOrder.customerName,
-        assetName: localOrder.assetName,
-        billingDate: new Date().toISOString().split("T")[0],
-        dueDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-        status: "PAYMENT_DUE" as const,
-        items: [
-          {
-            id: `li-${Date.now()}-1`,
-            description: `Commercial Field Service: ${localOrder.category}`,
-            quantity: 1,
-            unitPrice: 150,
-            totalPrice: 150,
-          },
-          {
-            id: `li-${Date.now()}-2`,
-            description: `On-Site Technical Resolution: ${localOrder.problemSummary}`,
-            quantity: 1,
-            unitPrice: 320,
-            totalPrice: 320,
-          },
-        ],
-        subtotal: 470,
-        taxRate: 0.05,
-        taxAmount: 23.5,
-        totalAmount: 493.5,
-        paymentNotice: "Payment is a UI preview only. No real banking transaction will be processed.",
-      };
-      operationalStore.setInvoices([newInvoice, ...invoices]);
+      // Generate invoice in operational store using deterministic plan billing rules
+      const bill = calculateWorkOrderInvoiceTotal({
+        coveragePlan: localOrder.coveragePlan,
+        extraPartsCost: localOrder.completionReport?.extraPartsCost,
+      });
+      if (bill.totalAmount > 0) {
+        const invoices = operationalStore.getInvoices();
+        const invoiceId = `INV-${4100 + invoices.length + 1}`;
+        const items = buildWorkOrderInvoiceItems(invoiceId, {
+          technicianFee: bill.technicianFee,
+          extraPartsCost: bill.extraPartsCost,
+          extraPartsDescription:
+            localOrder.completionReport?.extraPartsDescription ||
+            localOrder.completionReport?.materialsUsed,
+        });
+        const newInvoice = {
+          id: invoiceId,
+          invoiceCode: invoiceId,
+          workOrderId: localOrder.id,
+          workOrderCode: formatWorkOrderCode(localOrder),
+          customerId: "cust-epz-01",
+          customerName: localOrder.customerName,
+          assetName: localOrder.assetName,
+          billingDate: new Date().toISOString().split("T")[0],
+          dueDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+          status: "UNPAID" as const,
+          items,
+          subtotal: bill.totalAmount,
+          taxRate: 0,
+          taxAmount: 0,
+          totalAmount: bill.totalAmount,
+          visitFee: bill.technicianFee || undefined,
+          extraPartsCost: bill.extraPartsCost || undefined,
+          extraPartsDescription:
+            localOrder.completionReport?.extraPartsDescription ||
+            localOrder.completionReport?.materialsUsed ||
+            undefined,
+        };
+        operationalStore.setInvoices([newInvoice, ...invoices]);
+      }
     }
 
     if (notes) {
@@ -1672,6 +1694,7 @@ export const dispatcherService = {
           dispatcherName?: string;
           extraPartsDescription?: string;
           extraPartsCost?: number;
+          laborFee?: number;
           noteForCustomer?: string;
         } = "Tania Akter (Dispatcher)"
   ): Promise<DispatcherApiResponse<WorkOrder>> {
@@ -1688,6 +1711,9 @@ export const dispatcherService = {
       }
       if (typeof opts.extraPartsCost === "number" && !Number.isNaN(opts.extraPartsCost)) {
         payload.extraPartsCost = opts.extraPartsCost;
+      }
+      if (typeof opts.laborFee === "number" && !Number.isNaN(opts.laborFee)) {
+        payload.laborFee = opts.laborFee;
       }
       if (opts.noteForCustomer) {
         payload.noteForCustomer = opts.noteForCustomer;
@@ -1762,41 +1788,49 @@ export const dispatcherService = {
       operationalStore.setRequests([...requests]);
     }
 
-    // Generate invoice in operational store for the customer
-    const invoices = operationalStore.getInvoices();
-    const invoiceId = `INV-${4100 + invoices.length + 1}`;
-    const newInvoice = {
-      id: invoiceId,
-      workOrderId: order.id,
-      customerId: "cust-epz-01",
-      customerName: order.customerName,
-      assetName: order.assetName,
-      billingDate: new Date().toISOString().split("T")[0],
-      dueDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      status: "PAYMENT_DUE" as const,
-      items: [
-        {
-          id: `li-${Date.now()}-1`,
-          description: `Commercial Field Service: ${order.category}`,
-          quantity: 1,
-          unitPrice: 150,
-          totalPrice: 150,
-        },
-        {
-          id: `li-${Date.now()}-2`,
-          description: `On-Site Technical Resolution: ${order.problemSummary}`,
-          quantity: 1,
-          unitPrice: 320,
-          totalPrice: 320,
-        },
-      ],
-      subtotal: 470,
-      taxRate: 0.05,
-      taxAmount: 23.5,
-      totalAmount: 493.5,
-      paymentNotice: "Payment is a UI preview only. No real banking transaction will be processed.",
-    };
-    operationalStore.setInvoices([newInvoice, ...invoices]);
+    // Generate invoice in operational store using deterministic plan billing rules
+    const bill = calculateWorkOrderInvoiceTotal({
+      coveragePlan: order.coveragePlan,
+      extraPartsCost: opts.extraPartsCost ?? order.completionReport?.extraPartsCost,
+      laborFee: opts.laborFee,
+    });
+    if (bill.totalAmount > 0) {
+      const invoices = operationalStore.getInvoices();
+      const invoiceId = `INV-${4100 + invoices.length + 1}`;
+      const items = buildWorkOrderInvoiceItems(invoiceId, {
+        technicianFee: bill.technicianFee,
+        extraPartsCost: bill.extraPartsCost,
+        extraPartsDescription:
+          opts.extraPartsDescription ||
+          order.completionReport?.extraPartsDescription ||
+          order.completionReport?.materialsUsed,
+      });
+      const newInvoice = {
+        id: invoiceId,
+        invoiceCode: invoiceId,
+        workOrderId: order.id,
+        workOrderCode: formatWorkOrderCode(order),
+        customerId: "cust-epz-01",
+        customerName: order.customerName,
+        assetName: order.assetName,
+        billingDate: new Date().toISOString().split("T")[0],
+        dueDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+        status: "UNPAID" as const,
+        items,
+        subtotal: bill.totalAmount,
+        taxRate: 0,
+        taxAmount: 0,
+        totalAmount: bill.totalAmount,
+        visitFee: bill.technicianFee || undefined,
+        extraPartsCost: bill.extraPartsCost || undefined,
+        extraPartsDescription:
+          opts.extraPartsDescription ||
+          order.completionReport?.extraPartsDescription ||
+          order.completionReport?.materialsUsed ||
+          undefined,
+      };
+      operationalStore.setInvoices([newInvoice, ...invoices]);
+    }
     setLocalWorkOrders(localWorkOrders);
 
     // Notify Customer
