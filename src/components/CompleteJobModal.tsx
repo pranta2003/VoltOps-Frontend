@@ -7,6 +7,8 @@ interface CompleteJobModalProps {
   onNotesChange: (value: string) => void;
   materialsUsed: string;
   onMaterialsUsedChange: (value: string) => void;
+  extraPartsCost: string;
+  onExtraPartsCostChange: (value: string) => void;
   error: string | null;
   isSubmitting: boolean;
   onClose: () => void;
@@ -19,12 +21,15 @@ export function CompleteJobModal({
   onNotesChange,
   materialsUsed,
   onMaterialsUsedChange,
+  extraPartsCost,
+  onExtraPartsCostChange,
   error,
   isSubmitting,
   onClose,
   onSubmit,
 }: CompleteJobModalProps) {
   const headingId = useId();
+  const costInputId = useId();
 
   return (
     <div
@@ -62,7 +67,7 @@ export function CompleteJobModal({
         <form onSubmit={onSubmit} className="space-y-3.5 text-xs">
           <div>
             <label className="block font-semibold text-slate-800 dark:text-zinc-200 mb-1">
-              Work done <span className="text-red-500">*</span>
+              Work Summary <span className="text-red-500">*</span>
             </label>
             <textarea
               rows={3}
@@ -76,7 +81,7 @@ export function CompleteJobModal({
 
           <div>
             <label className="block font-semibold text-slate-800 dark:text-zinc-200 mb-1">
-              Extra parts (optional)
+              Parts Used (optional)
             </label>
             <input
               type="text"
@@ -85,6 +90,31 @@ export function CompleteJobModal({
               placeholder="e.g. Seal kit"
               className="w-full text-xs p-2.5 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 placeholder-slate-400 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             />
+          </div>
+
+          <div>
+            <label
+              htmlFor={costInputId}
+              className="block font-semibold text-slate-800 dark:text-zinc-200 mb-1"
+            >
+              Extra Parts Cost (৳)
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                ৳
+              </span>
+              <input
+                id={costInputId}
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                value={extraPartsCost}
+                onChange={(e) => onExtraPartsCostChange(e.target.value)}
+                placeholder="0"
+                className="w-full text-xs py-2.5 pl-7 pr-3 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-zinc-950 text-slate-950 dark:text-zinc-50 font-mono tabular-nums placeholder-slate-400 focus:bg-white dark:focus:bg-zinc-950 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-white/10">
