@@ -13,6 +13,7 @@ import { WorkOrder, WorkOrderStatus, Invoice } from "../types";
 import { VALID_WORK_ORDER_TRANSITIONS, normalizeWorkOrder } from "./dispatcherService";
 import { operationalStore, reconcileTechnicianOperationalStatus } from "./operationalStore";
 import { notificationService } from "./notificationService";
+import { parseNonNegativeBdt } from "../utils/billing";
 
 export interface TechnicianApiResponse<T> {
   success: boolean;
@@ -474,12 +475,14 @@ export const technicianService = {
     report: {
       notes: string;
       materialsUsed?: string;
+      extraPartsCost?: number;
       workPerformed?: string;
       diagnosis?: string;
       technicianName?: string;
     }
   ): Promise<TechnicianApiResponse<WorkOrder>> {
     const actorName = report.technicianName || "Technician";
+    const normalizedExtraPartsCost = parseNonNegativeBdt(report.extraPartsCost);
 
     if (isLiveAuthenticatedSession()) {
       try {
@@ -487,6 +490,7 @@ export const technicianService = {
           diagnosticFindings: report.diagnosis || report.notes,
           workPerformed: report.workPerformed || report.notes,
           materialsUsed: report.materialsUsed,
+          extraPartsCost: normalizedExtraPartsCost,
         });
       } catch (err: any) {
         // Ignore 409 if completion report was already submitted and only status transition remains
@@ -520,6 +524,7 @@ export const technicianService = {
 
     if (order.completionReport) {
       if (report.materialsUsed) order.completionReport.materialsUsed = report.materialsUsed;
+      order.completionReport.extraPartsCost = normalizedExtraPartsCost;
       if (report.workPerformed) order.completionReport.workPerformed = report.workPerformed;
       if (report.diagnosis) order.completionReport.diagnosis = report.diagnosis;
       order.completionReport.dispatcherApproved = false;
