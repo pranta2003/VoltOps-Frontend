@@ -7,6 +7,7 @@ import { technicianService } from "../services/technicianService";
 import { formatWorkOrderCode } from "../services/dispatcherService";
 import { operationalStore } from "../services/operationalStore";
 import { CompleteJobModal } from "../components/CompleteJobModal";
+import { parseNonNegativeBdt } from "../utils/billing";
 import { WorkOrder } from "../types";
 import {
   WrenchIcon,
@@ -47,6 +48,7 @@ export function TechnicianDashboard() {
   const [completionModalJob, setCompletionModalJob] = useState<TechnicianJobItem | null>(null);
   const [completionNotes, setCompletionNotes] = useState("");
   const [materialsUsed, setMaterialsUsed] = useState("");
+  const [extraPartsCost, setExtraPartsCost] = useState("0");
   const [completionError, setCompletionError] = useState<string | null>(null);
   const [isSubmittingCompletion, setIsSubmittingCompletion] = useState(false);
   const [interimNote, setInterimNote] = useState("");
@@ -197,6 +199,7 @@ export function TechnicianDashboard() {
         notes: cleanNotes,
         workPerformed: cleanNotes,
         materialsUsed: materialsUsed.trim() || undefined,
+        extraPartsCost: parseNonNegativeBdt(extraPartsCost),
         technicianName: user?.name || "Technician",
       });
 
@@ -209,6 +212,7 @@ export function TechnicianDashboard() {
       }
       setCompletionNotes("");
       setMaterialsUsed("");
+      setExtraPartsCost("0");
       loadTechJobs();
       setTimeout(() => setActionSuccess(null), 5000);
     } catch (err: any) {
@@ -379,6 +383,7 @@ export function TechnicianDashboard() {
                     setCompletionModalJob(enRouteJob);
                     setCompletionNotes("");
                     setMaterialsUsed("");
+                    setExtraPartsCost("0");
                     setCompletionError(null);
                   }}
                   className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-all shadow-sm"
@@ -661,6 +666,7 @@ export function TechnicianDashboard() {
                         setCompletionModalJob(selectedJob);
                         setCompletionNotes("");
                         setMaterialsUsed("");
+                        setExtraPartsCost("0");
                         setCompletionError(null);
                       }}
                       className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-all shadow-sm"
@@ -682,6 +688,8 @@ export function TechnicianDashboard() {
             onNotesChange={setCompletionNotes}
             materialsUsed={materialsUsed}
             onMaterialsUsedChange={setMaterialsUsed}
+            extraPartsCost={extraPartsCost}
+            onExtraPartsCostChange={setExtraPartsCost}
             error={completionError}
             isSubmitting={isSubmittingCompletion}
             onClose={() => setCompletionModalJob(null)}
